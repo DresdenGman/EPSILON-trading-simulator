@@ -28,6 +28,8 @@ DEEPSEEK_API_KEY=
 TAVILY_API_KEY=
 ```
 
+Web search for the critic is optional and uses one server-side key. `TAVILY_API_KEY` selects Tavily. `KEENABLE_API_KEY` selects [Keenable](https://docs.keenable.ai) instead (it wins if both are set). With neither key, the critic answers without external search results.
+
 Apply provider spend limits before enabling a public model endpoint. Do not send user secrets, account data or private research to a model provider. Model output is critique, not evidence and not financial advice.
 
 ## Accounts and cloud persistence
