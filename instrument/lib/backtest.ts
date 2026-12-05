@@ -16,10 +16,16 @@ function signal(strategy: Strategy, closes: number[], index: number) {
   if (strategy === "Buy & Hold") return 1;
   if (index < 20) return 0;
   if (strategy === "Moving Average (20-day)") {
+    // Mean of the 20 closes before the current bar (closes[index - 20] .. closes[index - 1]).
     const history = closes.slice(index - 20, index);
     const average = history.reduce((sum, value) => sum + value, 0) / history.length;
     return closes[index - 1] > average ? 1 : 0;
   }
+  // Momentum (2%): long when the return from closes[index - 20] to the prior
+  // close closes[index - 1] exceeds 2%. That span is 19 close-to-close
+  // intervals (a 19-trading-day return over a 20-close window), not a
+  // 20-interval return. Recorded results, including case 001, were produced
+  // with this definition, so it is kept as-is and pinned by a unit test.
   return closes[index - 1] / closes[index - 20] - 1 > 0.02 ? 1 : 0;
 }
 
