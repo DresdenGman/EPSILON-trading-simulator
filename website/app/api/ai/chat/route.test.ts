@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("ai", () => ({ streamText: mocks.streamText }));
 vi.mock("@/lib/ai/client", () => ({ deepseek: mocks.deepseek, MODELS: { chat: "deepseek-chat" } }));
-vi.mock("@/lib/search/tavily", () => ({ tavilySearch: vi.fn(), formatSearchResults: vi.fn() }));
+vi.mock("@/lib/search/web-search", () => ({ searchWebContext: vi.fn() }));
 
 import { POST } from "./route";
 

@@ -1,6 +1,6 @@
 import { streamText } from "ai";
 import { deepseek, MODELS } from "@/lib/ai/client";
-import { tavilySearch, formatSearchResults } from "@/lib/search/tavily";
+import { searchWebContext } from "@/lib/search/web-search";
 
 export const maxDuration = 60;
 const AI_CHAT_UPSTREAM_TIMEOUT_MS = 45_000;
@@ -243,12 +243,7 @@ export async function POST(req: Request) {
         .find((m: { role: string }) => m.role === "user");
       if (lastUserMessage?.content) {
         try {
-          const searchResult = await tavilySearch({
-            query: lastUserMessage.content.slice(0, 400),
-            searchDepth: "basic",
-            maxResults: 3,
-          });
-          searchContext = formatSearchResults(searchResult);
+          searchContext = await searchWebContext(lastUserMessage.content.slice(0, 400), 3);
         } catch {
           // Search failure is non-fatal
         }
