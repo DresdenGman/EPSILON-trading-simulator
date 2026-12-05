@@ -28,3 +28,15 @@ void test("zero synthetic fees and slippage create zero cost perturbation", () =
   assert.equal(runs[1].returnPct, runs[0].returnPct);
   assert.equal(runs[2].returnPct, runs[0].returnPct);
 });
+
+void test("momentum compares the prior close with the close 20 bars back (19 intervals)", () => {
+  // Index 1 dips to 97; everything else is 100. Only a window whose start is
+  // closes[index - 20] === closes[1] sees a return above 2%, which happens at
+  // index 21 (2024-01-22). A 20-interval return (closes[index - 21]) would first
+  // trigger one bar later (2024-01-23), so this test pins the window. No
+  // position is taken before index 20.
+  const closes = [100, 97, ...Array(49).fill(100)];
+  const result = runBacktest(config("Momentum (2%)"), { TEST: bars(closes) });
+  const longDates = result.ledger.filter((entry) => entry.activePositions > 0).map((entry) => entry.date);
+  assert.deepEqual(longDates, ["2024-01-22"]);
+});

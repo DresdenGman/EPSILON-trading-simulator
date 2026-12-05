@@ -14,7 +14,7 @@
 | Input | Fixed value |
 |---|---|
 | Universe, in order | SPY, QQQ |
-| Strategy | Momentum (2%) — 20-day lookback, 2% threshold; signals use information through the prior close; positions apply to the next close-to-close return |
+| Strategy | Momentum (2%) — return from the close 20 bars back to the prior close (19 trading-day intervals; originally written here as "20-day lookback", see note below), 2% threshold; signals use information through the prior close; positions apply to the next close-to-close return |
 | Baseline window | 2025-09-01 through 2026-02-27 |
 | Fee rate | 0.0001 (per unit turnover) |
 | Slippage | $0.01 per share |
@@ -22,6 +22,12 @@
 | Perturbations | Fee ×5; slippage ×5; window +30d; narrow universe (SPY only); joint fee×5 + slippage×5 + window +30d |
 
 Nothing was changed after observing the results.
+
+Wording correction (documentation only): this table originally described the
+momentum lookback as "20-day". The engine computes
+`closes[index - 1] / closes[index - 20] - 1`, which is a 19-interval return
+over a 20-close window. The run used that engine code unchanged, so no input or
+result in this document is affected; only the description was corrected.
 
 ## Data provenance
 
