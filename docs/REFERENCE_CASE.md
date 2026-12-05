@@ -22,8 +22,10 @@ Fee ×5 and slippage ×5 only increase execution cost. They leave positions and
 gross returns unchanged, so their net return can only be equal to or lower than
 the baseline's. When the baseline net return is already at or below zero, these
 two perturbations cannot pass the "strictly greater than 0" rule; they fail by
-construction rather than by revealing new sensitivity. Only the date shift and
-the SPY-only universe can change the signal path itself. Read the 0/5 result
+construction rather than by revealing new sensitivity. The window shift (on
+its own and inside the joint stress) and the narrower universe can change the
+signal path itself; the joint stress also carries the fee and slippage
+multipliers, so it is not a pure signal test. Read the 0/5 result
 with this in mind: for case 001, two of the five failures follow directly from
 the negative baseline.
 
