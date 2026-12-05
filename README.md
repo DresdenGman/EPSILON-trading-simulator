@@ -152,6 +152,8 @@ A failed historical request is not silently replaced with synthetic data. The +3
 
 The baseline was already negative. This is **not** a profitable strategy overturned by stress testing, a proof that all momentum fails, or an external reproduction. Its value is that the inputs and unfavorable result remain inspectable.
 
+With a negative baseline, the fee ×5 and slippage ×5 perturbations only add cost and cannot turn the return positive, so two of the five failures follow by construction from the baseline (see the [perturbation design note](docs/REFERENCE_CASE.md#perturbation-design-note)).
+
 **[Inspect case 001, the source record, and reporting template →](docs/REFERENCE_CASE.md)**
 
 ## Development and recognition

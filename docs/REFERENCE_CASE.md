@@ -7,7 +7,7 @@ Source of truth: [`historical-sensitivity-001.json`](../instrument/data/cases/hi
 | Input | Fixed value |
 |---|---|
 | Universe, in order | SPY, QQQ |
-| Strategy | Momentum (2%) |
+| Strategy | Momentum (2%): long a symbol when its return from the close 20 bars back to the prior close (19 trading-day intervals) exceeds 2%; otherwise flat |
 | Baseline window | 2025-09-01 through 2026-02-27 |
 | Fee rate | 0.0001 |
 | Slippage per share | $0.01 |
@@ -15,6 +15,22 @@ Source of truth: [`historical-sensitivity-001.json`](../instrument/data/cases/hi
 | Stresses | Fee ×5; slippage ×5; dates +30d; SPY only; joint fee/slippage/window |
 
 Warm-up data begins 2025-07-18; the shifted end is 2026-03-29. Two uncached symbols require two provider requests, not one per stress. Access/shared capacity can still fail. The shifted window overlaps the baseline; it is not out-of-sample replication. Choosing two existing ETFs does not remove selection or survivorship bias.
+
+### Perturbation design note
+
+Fee ×5 and slippage ×5 only increase execution cost. They leave positions and
+gross returns unchanged, so their net return can only be equal to or lower than
+the baseline's. When the baseline net return is already at or below zero, these
+two perturbations cannot pass the "strictly greater than 0" rule; they fail by
+construction rather than by revealing new sensitivity. Only the date shift and
+the SPY-only universe can change the signal path itself. Read the 0/5 result
+with this in mind: for case 001, two of the five failures follow directly from
+the negative baseline.
+
+Planned addition (not yet computed): a buy-and-hold comparison row for the same
+universe, window and costs, so the baseline can be read against simply holding
+the assets. No such number is reported here until it has been run and recorded
+under its own identifier.
 
 ## Browser attempt
 
