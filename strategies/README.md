@@ -116,6 +116,18 @@ Additional metrics displayed:
 4. **Error Handling**: Wrap your logic in try-except to avoid crashes
 5. **Test First**: Use `test_strategies.py` to test your strategy before tournament
 
+## Legacy engine limitation: history cap
+
+`strategies/backtest_engine.py` is the legacy Python engine (desktop simulator,
+tournament runner, FastAPI backtest service). It is not the engine behind the
+published evidence cases, which use `instrument/lib/backtest.ts`.
+
+It loads at most 90 calendar days of history before the end date (the range plus
+a 60-day warm-up, capped at 90). For ranges longer than 30 days the early part of
+the range has little or no history and no indicator warm-up. The engine emits a
+`HistoryTruncationWarning` and a log warning when this happens; treat results for
+such ranges as unreliable for the early dates.
+
 ## Troubleshooting
 
 **Strategy not loading?**
