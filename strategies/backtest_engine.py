@@ -1,6 +1,21 @@
-"""Backtest engine for running trading strategies on historical data."""
+"""Legacy backtest engine for running trading strategies on synthetic/demo data.
+
+This is the legacy Python engine used by the desktop simulator, the tournament
+runner and the FastAPI backtest service. It is not the engine behind the
+published evidence cases (that is ``instrument/lib/backtest.ts``).
+
+Known limitation: the price history loaded for a run is capped at
+``MAX_HISTORY_WINDOW_DAYS`` calendar days before the end date. For ranges longer
+than ``MAX_HISTORY_WINDOW_DAYS - WARMUP_BUFFER_DAYS`` days the early part of the
+requested range has little or no history (and no indicator warm-up), so early
+signals and equity values are not a faithful backtest of the full range. The
+engine emits a ``HistoryTruncationWarning`` (and a log warning) when this
+happens instead of truncating silently.
+"""
 
 import datetime
+import logging
+import warnings
 from typing import Dict, List, Optional, Tuple
 import pandas as pd
 import numpy as np
@@ -8,6 +23,17 @@ import numpy as np
 from trading.trade_manager import TradeManager
 from data.stock_data_manager import StockDataManager
 from strategies.base_strategy import BaseStrategy
+
+logger = logging.getLogger(__name__)
+
+# Calendar days of history requested before the backtest range (indicator warm-up).
+WARMUP_BUFFER_DAYS = 60
+# Legacy hard cap on calendar days of history fetched per symbol.
+MAX_HISTORY_WINDOW_DAYS = 90
+
+
+class HistoryTruncationWarning(UserWarning):
+    """Raised as a warning when the legacy engine's history cap truncates a run."""
 
 
 class BacktestEngine:
@@ -95,11 +121,22 @@ class BacktestEngine:
         
         # Load historical data for all stocks
         # Calculate window: need enough history for technical indicators (e.g., 20-day MA)
-        # But limit to reasonable amount to avoid excessive data fetching
+        # plus a warm-up buffer. The legacy engine caps this at MAX_HISTORY_WINDOW_DAYS;
+        # when the cap binds, warn loudly rather than truncating silently.
         days_needed = (end_date - start_date).days
-        # Strategy needs lookback period (typically 20-30 days), so add buffer
-        # But cap at 90 days to avoid fetching too much data
-        window_days = min(days_needed + 60, 90)
+        requested_window = days_needed + WARMUP_BUFFER_DAYS
+        window_days = min(requested_window, MAX_HISTORY_WINDOW_DAYS)
+        if requested_window > MAX_HISTORY_WINDOW_DAYS:
+            message = (
+                f"Legacy BacktestEngine history truncated: range {start_date} to {end_date} "
+                f"needs {requested_window} calendar days of history (including "
+                f"{WARMUP_BUFFER_DAYS} warm-up days) but only {MAX_HISTORY_WINDOW_DAYS} are "
+                f"loaded. History starts at {end_date - datetime.timedelta(days=window_days)}; "
+                "results for earlier dates in the range lack price history and indicator "
+                "warm-up and should not be read as a backtest of the full range."
+            )
+            logger.warning(message)
+            warnings.warn(message, HistoryTruncationWarning, stacklevel=2)
         
         history_data = {}
         for code in stock_codes:
