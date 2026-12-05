@@ -7,8 +7,9 @@ published evidence cases (that is ``instrument/lib/backtest.ts``).
 Known limitation: the price history loaded for a run is capped at
 ``MAX_HISTORY_WINDOW_DAYS`` calendar days before the end date. For ranges longer
 than ``MAX_HISTORY_WINDOW_DAYS - WARMUP_BUFFER_DAYS`` days the early part of the
-requested range has little or no history (and no indicator warm-up), so early
-signals and equity values are not a faithful backtest of the full range. The
+requested range has a shortened indicator warm-up (ranges of 31-89 days) or no
+history at all (ranges of 90 days or more), so early signals and equity values
+are not a faithful backtest of the full range. The
 engine emits a ``HistoryTruncationWarning`` (and a log warning) when this
 happens instead of truncating silently.
 """
@@ -131,9 +132,15 @@ class BacktestEngine:
                 f"Legacy BacktestEngine history truncated: range {start_date} to {end_date} "
                 f"needs {requested_window} calendar days of history (including "
                 f"{WARMUP_BUFFER_DAYS} warm-up days) but only {MAX_HISTORY_WINDOW_DAYS} are "
-                f"loaded. History starts at {end_date - datetime.timedelta(days=window_days)}; "
-                "results for earlier dates in the range lack price history and indicator "
-                "warm-up and should not be read as a backtest of the full range."
+                f"loaded. History starts at {end_date - datetime.timedelta(days=window_days)}. "
+                + (
+                    f"The warm-up before {start_date} is shortened to "
+                    f"{window_days - days_needed} of {WARMUP_BUFFER_DAYS} days, so early "
+                    "indicator values are less reliable."
+                    if days_needed < window_days
+                    else "Dates in the range before that have no price history or indicator "
+                    "warm-up; results should not be read as a backtest of the full range."
+                )
             )
             logger.warning(message)
             warnings.warn(message, HistoryTruncationWarning, stacklevel=2)

@@ -123,8 +123,9 @@ tournament runner, FastAPI backtest service). It is not the engine behind the
 published evidence cases, which use `instrument/lib/backtest.ts`.
 
 It loads at most 90 calendar days of history before the end date (the range plus
-a 60-day warm-up, capped at 90). For ranges longer than 30 days the early part of
-the range has little or no history and no indicator warm-up. The engine emits a
+a 60-day warm-up, capped at 90). For ranges of 31-89 days the indicator warm-up before
+the start date is shortened; for ranges of 90 days or more the earliest dates in
+the range have no price history at all. The engine emits a
 `HistoryTruncationWarning` and a log warning when this happens; treat results for
 such ranges as unreliable for the early dates.
 
