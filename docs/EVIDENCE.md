@@ -21,6 +21,8 @@ Status: working tree contains the documented CSP-v1 and `/demo` changes; this sn
 
 The snapshot was produced through the read-only backtest path and rechecked in the browser. It is an observed result, not a value embedded in the UI source.
 
+Limitation found later: if these values came from the backend `/api/backtest` path, they were computed by the legacy Python engine, which loads at most 90 calendar days of history per run. In that case the primary window (91 days) has no price history for 2026-04-01, and the replication window (89 days) has 1 day of indicator warm-up instead of 60. The values have not been regenerated with a longer history window.
+
 ## Claim → evidence → limitation
 
 | Claim | Evidence | Limitation |
