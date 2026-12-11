@@ -163,6 +163,23 @@ describe("POST /api/ai/chat", () => {
     expect(systemPrompt).toMatch(/external web search block below only when relevant/i);
   });
 
+  it("answers without search results when the search times out", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ id: 1 }), { status: 200 }));
+    searchMocks.searchWebContext.mockRejectedValueOnce(
+      new DOMException("The operation was aborted due to timeout", "TimeoutError"),
+    );
+
+    const response = await POST(request("epsilon_session=valid", {
+      messages: [{ role: "user", content: "What moved markets?" }],
+      searchEnabled: true,
+    }));
+
+    expect(response.status).toBe(200);
+    expect(mocks.streamText).toHaveBeenCalledOnce();
+    const systemPrompt = mocks.streamText.mock.calls[0][0].messages[0].content;
+    expect(systemPrompt).not.toMatch(/External web search results/i);
+  });
+
   it("does not imply external evidence when web search is disabled", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ id: 1 }), { status: 200 }));
 
