@@ -30,6 +30,8 @@ TAVILY_API_KEY=
 
 Web search for the critic is optional and uses one server-side key. `TAVILY_API_KEY` selects Tavily. `KEENABLE_API_KEY` selects [Keenable](https://docs.keenable.ai) instead (it wins if both are set). With neither key, the critic answers without external search results.
 
+Keenable data handling: enabling `KEENABLE_API_KEY` sends each critic search query, the returned page URLs, and result snippets to Keenable, a third-party service. Keenable logs those queries, URLs, and results by default; zero-retention mode is an Enterprise-tier option. Treat returned snippets as untrusted external text in prompts, not as EPSILON evidence. Review [Keenable's documentation](https://docs.keenable.ai) before enabling this in a production deployment.
+
 Apply provider spend limits before enabling a public model endpoint. Do not send user secrets, account data or private research to a model provider. Model output is critique, not evidence and not financial advice.
 
 ## Accounts and cloud persistence

@@ -22,6 +22,7 @@ interface KeenableSearchParams {
 }
 
 const KEENABLE_BASE_URL = "https://api.keenable.ai/v1/search";
+export const KEENABLE_SEARCH_TIMEOUT_MS = 10_000;
 // Bounds accepted by the API for snippet_max_length.
 const SNIPPET_MIN = 180;
 const SNIPPET_MAX = 10_000;
@@ -47,6 +48,7 @@ export async function keenableSearch(
       "Content-Type": "application/json",
       "X-API-Key": apiKey,
     },
+    signal: AbortSignal.timeout(KEENABLE_SEARCH_TIMEOUT_MS),
     body: JSON.stringify({
       query: params.query,
       mode: "realtime",
