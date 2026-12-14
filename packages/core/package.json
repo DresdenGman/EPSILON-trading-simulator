@@ -1,0 +1,26 @@
+{
+  "name": "@epsilon/core",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "EPSILON evidence protocol core: engine, strategy DSL, perturbations, epsilon-star search, statistics and evidence v3.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "quickstart": "node bin/epsilon.ts quickstart"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "22.19.19",
+    "typescript": "5.9.3"
+  },
+  "bin": {
+    "epsilon": "./bin/epsilon.ts"
+  }
+}
