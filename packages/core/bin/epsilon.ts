@@ -1,0 +1,89 @@
+#!/usr/bin/env node
+// EPSILON command line.
+//   node packages/core/bin/epsilon.ts quickstart [--out artifact.json]
+//   node packages/core/bin/epsilon.ts run claim.json [--out artifact.json] [--csv data.csv] [--fail-on rejected,fragile] [--summary summary.md]
+//   node packages/core/bin/epsilon.ts verify artifact.json
+//   node packages/core/bin/epsilon.ts prosecute artifact.json
+//   node packages/core/bin/epsilon.ts badge artifact.json > badge.svg
+
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, resolve } from "node:path";
+import { badgeSvg, describeAxis, investigate, isRule, parseCsv, csvProvenance, prosecute, quickstart, verifyEvidence, verifyEvidenceV2, type EvidenceV3, type InvestigationInput } from "../src/index.ts";
+
+const args = process.argv.slice(2);
+const option = (name: string) => { const index = args.indexOf(name); return index >= 0 ? args[index + 1] : undefined; };
+const positional = args.filter((arg, index) => !arg.startsWith("--") && !(index > 0 && args[index - 1].startsWith("--")));
+const [command, file] = positional;
+
+function summary(artifact: EvidenceV3): string {
+  const lines = [
+    `Claim     ${artifact.claim}`,
+    `Data      ${artifact.data.mode} · ${artifact.data.source}`,
+    `Verdict   ${artifact.verdict.verdict.toUpperCase()} · ${artifact.verdict.survivalCount}/${artifact.verdict.testedCount} perturbations pass the rule`,
+    "",
+    "Run                         Return %   Sharpe   Max DD %",
+    ...[...artifact.runs, ...(artifact.benchmark ? [artifact.benchmark] : [])].map((run) => `${run.label.padEnd(26).slice(0, 26)}  ${run.status === "succeeded" ? `${run.returnPct.toFixed(2).padStart(8)}  ${run.sharpe.toFixed(3).padStart(7)}  ${run.drawdown.toFixed(2).padStart(9)}` : `failed: ${run.error}`}`),
+  ];
+  if (artifact.epsilon) {
+    lines.push("", "Breaking distance ε* (how far each assumption can move before the rule fails)");
+    for (const axis of artifact.epsilon.axes) lines.push(`  ${describeAxis(axis)}`);
+    if (artifact.epsilon.weakest) lines.push(`  Weakest axis: ${artifact.epsilon.weakest.axis}`);
+  }
+  if (artifact.statistics?.nullTwin) lines.push("", `Null twin  p = ${artifact.statistics.nullTwin.pValue} (${artifact.statistics.nullTwin.samples} ${artifact.statistics.nullTwin.method} surrogates)`);
+  if (artifact.statistics?.deflatedSharpe) lines.push(`Deflated Sharpe confidence ${(artifact.statistics.deflatedSharpe.dsr * 100).toFixed(1)}% over ${artifact.statistics.trialCount} trial(s)`);
+  lines.push("", `evidenceId   ${artifact.evidenceId}`, `artifactHash ${artifact.artifactHash}`);
+  return lines.join("\n");
+}
+
+/** One Markdown table row per artifact, for CI job summaries. */
+function markdownRow(artifact: EvidenceV3, source: string): string {
+  const weakest = artifact.epsilon?.weakest ? artifact.epsilon.axes.find((axis) => axis.axis === artifact.epsilon?.weakest?.axis) : undefined;
+  const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/\n/g, " ");
+  return `| ${cell(source)} | ${cell(artifact.claim)} | **${artifact.verdict.verdict}** ${artifact.verdict.survivalCount}/${artifact.verdict.testedCount} | ${weakest ? cell(describeAxis(weakest)) : "—"} | \`${artifact.artifactHash.slice(0, 16)}\` |`;
+}
+
+function gate(artifact: EvidenceV3, source: string) {
+  const summaryFile = option("--summary");
+  if (summaryFile) appendFileSync(summaryFile, markdownRow(artifact, source) + "\n");
+  const failOn = (option("--fail-on") ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+  if (failOn.includes(artifact.verdict.verdict)) {
+    console.error(`\nverdict ${artifact.verdict.verdict} is listed in --fail-on`);
+    process.exitCode = 3;
+  }
+}
+
+function save(artifact: EvidenceV3) {
+  const out = option("--out");
+  if (out) { writeFileSync(out, JSON.stringify(artifact, null, 2) + "\n"); console.log(`\nWrote ${out}`); }
+}
+
+try {
+  if (command === "quickstart") {
+    const artifact = quickstart();
+    console.log(summary(artifact));
+    save(artifact);
+  } else if (command === "run" && file) {
+    const input = JSON.parse(readFileSync(file, "utf8")) as InvestigationInput & { csv?: string };
+    if (!isRule(input.rule)) throw new Error("claim file needs a valid `rule` {metric, operator, threshold, perturbationScope}.");
+    const csv = option("--csv") ?? (input.csv ? resolve(dirname(file), input.csv) : undefined);
+    if (csv) { const parsed = parseCsv(readFileSync(csv, "utf8"), basename(csv).replace(/\..*$/, "").toUpperCase()); input.data = { series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, basename(csv)) }; }
+    const artifact = investigate(input);
+    console.log(summary(artifact));
+    save(artifact);
+    gate(artifact, file);
+  } else if (command === "verify" && file) {
+    const artifact = JSON.parse(readFileSync(file, "utf8"));
+    if (artifact.format === "epsilon.evidence.v2") { const ok = verifyEvidenceV2(artifact); console.log(ok ? "OK  evidence v2 checksum matches" : "FAIL  evidence v2 checksum does not match"); process.exitCode = ok ? 0 : 1; }
+    else { const result = verifyEvidence(artifact); console.log(result.ok ? `OK  ${result.format} evidenceId and artifactHash match` : `FAIL  ${result.reason}`); process.exitCode = result.ok ? 0 : 1; }
+  } else if (command === "prosecute" && file) {
+    console.log(prosecute(JSON.parse(readFileSync(file, "utf8"))));
+  } else if (command === "badge" && file) {
+    process.stdout.write(badgeSvg(JSON.parse(readFileSync(file, "utf8"))));
+  } else {
+    console.log("usage: epsilon <quickstart | run claim.json | verify artifact.json | prosecute artifact.json | badge artifact.json> [--out file] [--csv file] [--fail-on verdicts] [--summary file]");
+    process.exitCode = command ? 2 : 0;
+  }
+} catch (error) {
+  console.error(`error: ${error instanceof Error ? error.message : String(error)}`);
+  process.exitCode = 1;
+}
