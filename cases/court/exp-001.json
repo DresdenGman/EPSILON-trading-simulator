@@ -1,0 +1,108 @@
+{
+ "id": "exp-001",
+ "title": "EXP-001 · Momentum's sign under +$0.01 slippage (CSP-v1, primary + replication)",
+ "scope": "method",
+ "filedAt": "2026-08-10",
+ "claim": "On AAPL, MSFT and NVDA, the service momentum strategy's return keeps its sign when slippage rises by $0.01 per share, in the primary quarter and in the previous-quarter replication.",
+ "rule": {
+  "metric": "net_return",
+  "operator": "lte",
+  "threshold": 0,
+  "perturbationScope": "all"
+ },
+ "exhibits": [
+  {
+   "id": "EXP-A",
+   "kind": "recorded-snapshot",
+   "title": "Recorded primary 2026-04-01..07-01 (legacy Python engine)",
+   "hash": "aa9208d365e217c7dea6411567d178cf2a42e1962a1d54567fbaaf3a26cf51ca",
+   "dataMode": "controlled-synthetic",
+   "dataFingerprint": "050a9a96ebf9b83cfecf78c9625850b98aa84eb2dda2a2f7d34b349113c88191",
+   "verdict": "preserved",
+   "summary": "−0.57% → −0.58%, 11 → 11 trades, PRESERVED. Possibly computed with a 90-day history cap that leaves no warm-up.",
+   "location": "docs/EVIDENCE.md",
+   "recordedAt": "2026-08-10",
+   "verified": false
+  },
+  {
+   "id": "EXP-B",
+   "kind": "recorded-snapshot",
+   "title": "Recorded replication 2026-01-01..03-31 (legacy Python engine)",
+   "hash": "baf1419f83009d4476a34c35639a72020a388fd5d885e368cb52c55cc0a509c3",
+   "dataMode": "controlled-synthetic",
+   "dataFingerprint": "230363efd9d54f82b590496d3f161f1fca6ffe80a4f36b10d6c34372e61be7f3",
+   "verdict": "preserved",
+   "summary": "−0.61% → −0.62%, 16 → 16 trades, PRESERVED.",
+   "location": "docs/EVIDENCE.md",
+   "recordedAt": "2026-08-10",
+   "verified": false
+  },
+  {
+   "id": "EXP-C",
+   "kind": "evidence-v3",
+   "title": "v3 re-trial, primary quarter (weight engine, full warm-up)",
+   "hash": "cf6abbde0d80916eb993a5644a64e71f5e93fdf759b06aa2264d7626b7c66be1",
+   "dataMode": "controlled-synthetic",
+   "dataFingerprint": "050a9a96ebf9b83cfecf78c9625850b98aa84eb2dda2a2f7d34b349113c88191",
+   "verdict": "preserved",
+   "summary": "Baseline -0.15% · 1/1 perturbations pass · survives. Recomputed by this repository; the artifact verifies.",
+   "location": "cases/artifacts/cf6abbde0d80916eb993a5644a64e71f5e93fdf759b06aa2264d7626b7c66be1.json",
+   "recordedAt": "2026-12-12T00:00:00.000Z",
+   "verified": true
+  },
+  {
+   "id": "EXP-D",
+   "kind": "evidence-v3",
+   "title": "v3 re-trial, replication quarter (weight engine, full warm-up)",
+   "hash": "ea703c18e6bcfc02783cf49ab47a920758712f0359bb85a9e1bc8247cef0e0a7",
+   "dataMode": "controlled-synthetic",
+   "dataFingerprint": "230363efd9d54f82b590496d3f161f1fca6ffe80a4f36b10d6c34372e61be7f3",
+   "verdict": "preserved",
+   "summary": "Baseline -0.19% · 1/1 perturbations pass · survives. Recomputed by this repository; the artifact verifies.",
+   "location": "cases/artifacts/ea703c18e6bcfc02783cf49ab47a920758712f0359bb85a9e1bc8247cef0e0a7.json",
+   "recordedAt": "2026-12-12T00:00:00.000Z",
+   "verified": true
+  }
+ ],
+ "arguments": [
+  {
+   "by": "prosecution",
+   "text": "The recorded snapshot may have been computed with only 90 days of history, leaving the primary window without indicator warm-up. Its numbers are not comparable to a run with warm-up.",
+   "exhibit": "EXP-A"
+  },
+  {
+   "by": "defence",
+   "text": "The v3 re-trials use full warm-up and keep the recorded result rather than overwriting it; both are filed side by side."
+  },
+  {
+   "by": "prosecution",
+   "text": "A sign rule on a near-zero, non-positive baseline is weak: preserving 'non-positive' needs no edge at all.",
+   "exhibit": "EXP-C"
+  },
+  {
+   "by": "prosecution",
+   "text": "The v3 rule (return ≤ 0 under the perturbation) specialises the sign rule to the recorded non-positive baseline; it was written after that baseline was known."
+  }
+ ],
+ "caveats": [
+  "Recorded snapshots and v3 re-trials of the same window share one CSP-v1 dataset fingerprint, so the four exhibits count as two independent datasets.",
+  "All EXP-001 exhibits use the CSP-v1 synthetic market; the case is about the method, not about the three stocks.",
+  "v3 translates the legacy cash-and-shares strategy into the weight engine (target weight 0.15, lag 1 for the original next-close fills); trade counts are not directly comparable."
+ ],
+ "ruleText": "Reject the claim unless net total return ≤ 0% for every required perturbation.",
+ "status": "ruled",
+ "ruling": {
+  "outcome": "claim-stands",
+  "reasons": [
+   "2 exhibit(s) are recorded snapshots that this repository cannot recompute: EXP-A, EXP-B.",
+   "4 exhibit(s) on 2 independent datasets meet the rule under every tested perturbation. This is local evidence, not proof."
+  ],
+  "decisive": [
+   "EXP-A",
+   "EXP-B",
+   "EXP-C",
+   "EXP-D"
+  ]
+ },
+ "caseHash": "c4a8d03d5f766fc5e456c4a7b1a4826442df14fc4ae577c3773cb03b7588f6a2"
+}

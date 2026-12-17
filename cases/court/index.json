@@ -1,0 +1,26 @@
+[
+ {
+  "id": "case-001",
+  "title": "Case 001 · Momentum (2%) on SPY + QQQ survives execution costs",
+  "scope": "market",
+  "outcome": "claim-falls",
+  "exhibits": 2,
+  "caseHash": "78097aca80de1cd877f477ea5e15bb3a8db28300a3a3903587759e4320e56a7f"
+ },
+ {
+  "id": "case-d1",
+  "title": "Case D1 · The case 001 method on public Yahoo Finance data",
+  "scope": "market",
+  "outcome": "claim-falls",
+  "exhibits": 2,
+  "caseHash": "1309525b0884319941afbc26f679ac2c012f498d78edea90133213094c1c1eba"
+ },
+ {
+  "id": "exp-001",
+  "title": "EXP-001 · Momentum's sign under +$0.01 slippage (CSP-v1, primary + replication)",
+  "scope": "method",
+  "outcome": "claim-stands",
+  "exhibits": 4,
+  "caseHash": "c4a8d03d5f766fc5e456c4a7b1a4826442df14fc4ae577c3773cb03b7588f6a2"
+ }
+]

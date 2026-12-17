@@ -1,0 +1,1070 @@
+{
+ "format": "epsilon.evidence.v3",
+ "claim": "EXP-001 primary: the sign of the result is preserved under +$0.01/share slippage.",
+ "falsification": "",
+ "falsificationRule": {
+  "metric": "net_return",
+  "operator": "lte",
+  "threshold": 0,
+  "perturbationScope": "all"
+ },
+ "strategy": {
+  "id": "legacy-service-momentum",
+  "name": "Legacy service · Momentum (EXP-001)",
+  "entry": "close[-1] / close[-lookback] - 1 > threshold",
+  "exit": "close[-1] / close[-lookback] - 1 < -threshold",
+  "weight": 0.15,
+  "params": {
+   "lookback": {
+    "default": 5,
+    "axis": [
+     3,
+     5,
+     10,
+     20
+    ],
+    "min": 2,
+    "max": 250,
+    "integer": true,
+    "description": "closes[-1] vs closes[-5] in the original: 4 intervals"
+   },
+   "threshold": {
+    "default": 0.02,
+    "axis": [
+     0.01,
+     0.02,
+     0.05
+    ],
+    "min": 0,
+    "max": 1
+   }
+  },
+  "source": "archive/backend/services/backtest_service.py momentum (translated; the EXP-001 strategy)",
+  "notes": "Original sized each buy at 15% of cash (min 1 share) with fills at the next close; translated as a 0.15 target weight per asset."
+ },
+ "config": {
+  "strategy": "legacy-service-momentum",
+  "universe": [
+   "AAPL",
+   "MSFT",
+   "NVDA"
+  ],
+  "fee": 0.0001,
+  "slippage": 0.01,
+  "minFee": 1,
+  "capital": 100000,
+  "lag": 1,
+  "start": "2026-04-01",
+  "end": "2026-07-01"
+ },
+ "data": {
+  "mode": "controlled-synthetic",
+  "source": "EPSILON CSP-v1 controlled synthetic market (deterministic per ticker and date)",
+  "adjusted": null,
+  "symbols": [
+   "AAPL",
+   "MSFT",
+   "NVDA"
+  ],
+  "fingerprint": "050a9a96ebf9b83cfecf78c9625850b98aa84eb2dda2a2f7d34b349113c88191",
+  "timing": "Signals use information through the prior close (plus any declared lag); positions apply to the next close-to-close return.",
+  "notes": [
+   "Synthetic bars are a teaching instrument, not market history. Ticker names only seed the generator."
+  ]
+ },
+ "perturbations": [
+  {
+   "id": "epsilon-slippage",
+   "label": "Slippage +$0.01 (×2)",
+   "edits": [
+    {
+     "category": "cost",
+     "slippage": 2
+    }
+   ]
+  }
+ ],
+ "runs": [
+  {
+   "id": "baseline",
+   "label": "Baseline",
+   "changed": "None",
+   "category": "baseline",
+   "returnPct": -0.15,
+   "sharpe": -0.627,
+   "drawdown": -0.48,
+   "annualizedVol": 0.9,
+   "observations": 66,
+   "turnover": 0.75,
+   "costPct": 0.021,
+   "trades": 15,
+   "path": [
+    100,
+    100.1676,
+    100.28,
+    100.1886,
+    100.2599,
+    100.0765,
+    99.9593,
+    99.9563,
+    99.9563,
+    99.9563,
+    99.9563,
+    99.9563,
+    99.9343,
+    100.0325,
+    100.0197,
+    99.9973,
+    99.9668,
+    100.0371,
+    99.9637,
+    100.034,
+    100.0878,
+    100.0229,
+    100.0939,
+    100.1539,
+    100.1348,
+    100.2032,
+    100.1815,
+    100.0839,
+    99.907,
+    99.8171,
+    99.8732,
+    99.8518
+   ],
+   "status": "succeeded"
+  },
+  {
+   "id": "epsilon-slippage",
+   "label": "Slippage +$0.01 (×2)",
+   "changed": "slippage ×2",
+   "category": "cost",
+   "returnPct": -0.15,
+   "sharpe": -0.65,
+   "drawdown": -0.49,
+   "annualizedVol": 0.9,
+   "observations": 66,
+   "turnover": 0.75,
+   "costPct": 0.026,
+   "trades": 15,
+   "path": [
+    100,
+    100.1676,
+    100.2796,
+    100.1882,
+    100.2595,
+    100.0754,
+    99.9582,
+    99.9543,
+    99.9543,
+    99.9543,
+    99.9543,
+    99.9543,
+    99.9319,
+    100.0301,
+    100.0173,
+    99.9949,
+    99.9644,
+    100.0348,
+    99.9613,
+    100.0311,
+    100.0848,
+    100.0199,
+    100.0903,
+    100.1503,
+    100.1312,
+    100.1991,
+    100.1772,
+    100.0797,
+    99.9028,
+    99.812,
+    99.8679,
+    99.8462
+   ],
+   "status": "succeeded"
+  }
+ ],
+ "benchmark": {
+  "id": "benchmark",
+  "label": "Benchmark · buy & hold",
+  "changed": "Strategy → buy & hold (reference, not a test)",
+  "category": "benchmark",
+  "returnPct": -0.71,
+  "sharpe": -0.217,
+  "drawdown": -6.15,
+  "annualizedVol": 10.2,
+  "observations": 66,
+  "turnover": 1,
+  "costPct": 0.017,
+  "trades": 3,
+  "path": [
+   100,
+   102.5982,
+   103.4213,
+   102.7546,
+   104.1018,
+   102.7961,
+   101.4,
+   102.3643,
+   101.2776,
+   100.9278,
+   101.264,
+   101.8457,
+   100.0429,
+   101.6419,
+   100.5216,
+   100.3402,
+   99.3193,
+   100.1593,
+   100.0221,
+   99.4815,
+   99.1303,
+   98.3969,
+   97.7084,
+   98.763,
+   99.4007,
+   101.2373,
+   101.3588,
+   100.7015,
+   99.5112,
+   99.5238,
+   99.8697,
+   99.2881
+  ],
+  "status": "succeeded"
+ },
+ "verdict": {
+  "survivalCount": 1,
+  "testedCount": 1,
+  "failedCount": 0,
+  "worstCase": -0.15,
+  "worstMargin": 0.15,
+  "largestSensitivity": {
+   "runId": "epsilon-slippage",
+   "label": "Slippage +$0.01 (×2)",
+   "delta": 0
+  },
+  "nearestFailure": null,
+  "verdict": "survives",
+  "reasons": []
+ },
+ "epsilon": {
+  "rule": {
+   "metric": "net_return",
+   "operator": "lte",
+   "threshold": 0,
+   "perturbationScope": "all"
+  },
+  "baselineMetric": -0.14818093944873878,
+  "baselinePasses": true,
+  "axes": [
+   {
+    "axis": "slippage",
+    "unit": "× baseline",
+    "status": "unbreakable",
+    "epsilonStar": null,
+    "detail": "holds up to ×64",
+    "bracket": null,
+    "nonMonotonic": false,
+    "transitions": 0,
+    "fragility": 0,
+    "scanned": [
+     {
+      "value": 1,
+      "metric": -0.14818093944873878,
+      "pass": true
+     },
+     {
+      "value": 1.5,
+      "metric": -0.1509736501853265,
+      "pass": true
+     },
+     {
+      "value": 2,
+      "metric": -0.15376629183654345,
+      "pass": true
+     },
+     {
+      "value": 3,
+      "metric": -0.15935136788874926,
+      "pass": true
+     },
+     {
+      "value": 4,
+      "metric": -0.16493616761728003,
+      "pass": true
+     },
+     {
+      "value": 6,
+      "metric": -0.17610493815142236,
+      "pass": true
+     },
+     {
+      "value": 8,
+      "metric": -0.18727260353437192,
+      "pass": true
+     },
+     {
+      "value": 12,
+      "metric": -0.2096046192296086,
+      "pass": true
+     },
+     {
+      "value": 16,
+      "metric": -0.2319322154681669,
+      "pass": true
+     },
+     {
+      "value": 24,
+      "metric": -0.27657415263355745,
+      "pass": true
+     },
+     {
+      "value": 32,
+      "metric": -0.3211984211476615,
+      "pass": true
+     },
+     {
+      "value": 48,
+      "metric": -0.41039397668106714,
+      "pass": true
+     },
+     {
+      "value": 64,
+      "metric": -0.49951893096777944,
+      "pass": true
+     }
+    ]
+   },
+   {
+    "axis": "fee",
+    "unit": "× baseline",
+    "status": "unbreakable",
+    "epsilonStar": null,
+    "detail": "holds up to ×64",
+    "bracket": null,
+    "nonMonotonic": false,
+    "transitions": 0,
+    "fragility": 0,
+    "scanned": [
+     {
+      "value": 1,
+      "metric": -0.14818093944873878,
+      "pass": true
+     },
+     {
+      "value": 1.5,
+      "metric": -0.14818093944873878,
+      "pass": true
+     },
+     {
+      "value": 2,
+      "metric": -0.1481925288695729,
+      "pass": true
+     },
+     {
+      "value": 3,
+      "metric": -0.15567503431683782,
+      "pass": true
+     },
+     {
+      "value": 4,
+      "metric": -0.16316302772778624,
+      "pass": true
+     },
+     {
+      "value": 6,
+      "metric": -0.17813748710863164,
+      "pass": true
+     },
+     {
+      "value": 8,
+      "metric": -0.1931099101089906,
+      "pass": true
+     },
+     {
+      "value": 12,
+      "metric": -0.22304864796492962,
+      "pass": true
+     },
+     {
+      "value": 16,
+      "metric": -0.2529792432885092,
+      "pass": true
+     },
+     {
+      "value": 24,
+      "metric": -0.3128160143072489,
+      "pass": true
+     },
+     {
+      "value": 32,
+      "metric": -0.3726202390989086,
+      "pass": true
+     },
+     {
+      "value": 48,
+      "metric": -0.4921311137003226,
+      "pass": true
+     },
+     {
+      "value": 64,
+      "metric": -0.6115119944229641,
+      "pass": true
+     }
+    ]
+   },
+   {
+    "axis": "lag",
+    "unit": "bars of extra signal delay",
+    "status": "breaks",
+    "epsilonStar": 5,
+    "detail": null,
+    "bracket": [
+     4,
+     5
+    ],
+    "nonMonotonic": false,
+    "transitions": 1,
+    "fragility": 0.5,
+    "scanned": [
+     {
+      "value": 0,
+      "metric": -0.14818093944873878,
+      "pass": true
+     },
+     {
+      "value": 1,
+      "metric": -0.48721440058627774,
+      "pass": true
+     },
+     {
+      "value": 2,
+      "metric": -0.24928332958091826,
+      "pass": true
+     },
+     {
+      "value": 3,
+      "metric": -0.37873640706053147,
+      "pass": true
+     },
+     {
+      "value": 4,
+      "metric": -0.27773718419870086,
+      "pass": true
+     },
+     {
+      "value": 5,
+      "metric": 0.09277625167751768,
+      "pass": false
+     },
+     {
+      "value": 6,
+      "metric": 0.09392659919635893,
+      "pass": false
+     },
+     {
+      "value": 7,
+      "metric": 0.36077441258157705,
+      "pass": false
+     },
+     {
+      "value": 8,
+      "metric": 0.3981355711263346,
+      "pass": false
+     },
+     {
+      "value": 9,
+      "metric": 0.2468009198726584,
+      "pass": false
+     },
+     {
+      "value": 10,
+      "metric": 0.1873640210950267,
+      "pass": false
+     }
+    ]
+   }
+  ],
+  "weakest": {
+   "axis": "lag",
+   "fragility": 0.5,
+   "epsilonStar": 5,
+   "detail": null
+  },
+  "evaluations": 38
+ },
+ "surface": null,
+ "statistics": {
+  "deflatedSharpe": {
+   "trials": 1,
+   "sharpePerPeriod": -0.039472120883500564,
+   "annualizedSharpe": -0.6266004934681297,
+   "trialSharpeVariance": 0,
+   "expectedMaxNullSharpe": 0,
+   "psr": 0.3729860563367414,
+   "dsr": 0.3729860563367414,
+   "note": "One configuration was tried, so no selection adjustment applies."
+  },
+  "trialCount": 1,
+  "trialHashes": [
+   "aaa83fb519a1b7b066de6559acc9493a7708612d19bb66b19263548cdfe2895e"
+  ],
+  "nullTwin": null
+ },
+ "baselineLedger": [
+  {
+   "date": "2026-04-01",
+   "grossReturn": 0.0009146799873030686,
+   "netReturn": 0.0009038446631137507,
+   "turnover": 0.049999999999999996,
+   "executionCost": 0.000010835324189317874,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-04-02",
+   "grossReturn": 0.0007719188869930393,
+   "netReturn": 0.0007719188869930393,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-04-03",
+   "grossReturn": 0.0003772639878500072,
+   "netReturn": 0.0003772639878500072,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-04-06",
+   "grossReturn": 0.0007575505222645161,
+   "netReturn": 0.0007441468352568631,
+   "turnover": 0.049999999999999996,
+   "executionCost": 0.000013403687007653042,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-04-07",
+   "grossReturn": 0.0002188233336020806,
+   "netReturn": 0.0002188233336020806,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-04-08",
+   "grossReturn": -0.0011301874581911952,
+   "netReturn": -0.0011301874581911952,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-04-09",
+   "grossReturn": -0.00030212846751255236,
+   "netReturn": -0.00030212846751255236,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-04-10",
+   "grossReturn": 0.0007090304348502996,
+   "netReturn": 0.0007090304348502996,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-04-13",
+   "grossReturn": 0.000304906654337539,
+   "netReturn": 0.000304906654337539,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-04-14",
+   "grossReturn": -0.00022073381355573466,
+   "netReturn": -0.00024724092098175714,
+   "turnover": 0.09999999999999999,
+   "executionCost": 0.000026507107426022436,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-04-15",
+   "grossReturn": -0.001582144186761719,
+   "netReturn": -0.001582144186761719,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-04-16",
+   "grossReturn": -0.0005029998627573306,
+   "netReturn": -0.0005029998627573306,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-04-17",
+   "grossReturn": -0.0006687288600580433,
+   "netReturn": -0.0006687288600580433,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-04-20",
+   "grossReturn": 0,
+   "netReturn": -0.000029421712201506352,
+   "turnover": 0.09999999999999999,
+   "executionCost": 0.000029421712201506352,
+   "activePositions": 0
+  },
+  {
+   "date": "2026-04-21",
+   "grossReturn": 0,
+   "netReturn": 0,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 0
+  },
+  {
+   "date": "2026-04-22",
+   "grossReturn": 0,
+   "netReturn": 0,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 0
+  },
+  {
+   "date": "2026-04-23",
+   "grossReturn": 0,
+   "netReturn": 0,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 0
+  },
+  {
+   "date": "2026-04-24",
+   "grossReturn": 0,
+   "netReturn": 0,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 0
+  },
+  {
+   "date": "2026-04-27",
+   "grossReturn": 0,
+   "netReturn": 0,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 0
+  },
+  {
+   "date": "2026-04-28",
+   "grossReturn": 0,
+   "netReturn": 0,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 0
+  },
+  {
+   "date": "2026-04-29",
+   "grossReturn": 0,
+   "netReturn": 0,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 0
+  },
+  {
+   "date": "2026-04-30",
+   "grossReturn": 0,
+   "netReturn": 0,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 0
+  },
+  {
+   "date": "2026-05-01",
+   "grossReturn": 0,
+   "netReturn": 0,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 0
+  },
+  {
+   "date": "2026-05-04",
+   "grossReturn": 0,
+   "netReturn": 0,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 0
+  },
+  {
+   "date": "2026-05-05",
+   "grossReturn": 0.0003062678062678015,
+   "netReturn": 0.0002927021856416071,
+   "turnover": 0.049999999999999996,
+   "executionCost": 0.000013565620626194345,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-05-06",
+   "grossReturn": -0.0005132380008494919,
+   "netReturn": -0.0005132380008494919,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-05-07",
+   "grossReturn": 0.0006222730849009372,
+   "netReturn": 0.0006222730849009372,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-05-08",
+   "grossReturn": 0.0003602967149417102,
+   "netReturn": 0.0003602967149417102,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-05-11",
+   "grossReturn": -0.0003471978677140996,
+   "netReturn": -0.0003471978677140996,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-05-12",
+   "grossReturn": 0.00021895747987002998,
+   "netReturn": 0.00021895747987002998,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-05-13",
+   "grossReturn": -0.00037974683544303445,
+   "netReturn": -0.00037974683544303445,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-05-14",
+   "grossReturn": 0.00015589569160997518,
+   "netReturn": 0.00015589569160997518,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-05-15",
+   "grossReturn": -0.0005227465385702123,
+   "netReturn": -0.0005227465385702123,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-05-18",
+   "grossReturn": 0.00021773272415761546,
+   "netReturn": 0.00021773272415761546,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-05-19",
+   "grossReturn": 0.0007285521359016279,
+   "netReturn": 0.0007285521359016279,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-05-20",
+   "grossReturn": -0.000024520106487324613,
+   "netReturn": -0.000024520106487324613,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-05-21",
+   "grossReturn": -0.0006097988364757778,
+   "netReturn": -0.0006097988364757778,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-05-22",
+   "grossReturn": -0.00012417512240118776,
+   "netReturn": -0.00012417512240118776,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-05-25",
+   "grossReturn": -0.000056075908493907756,
+   "netReturn": -0.00007195428793184851,
+   "turnover": 0.049999999999999996,
+   "executionCost": 0.000015878379437940773,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-05-26",
+   "grossReturn": 0.0007754837153344018,
+   "netReturn": 0.0007754837153344018,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-05-27",
+   "grossReturn": 0.0010004549651714044,
+   "netReturn": 0.0010004549651714044,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-05-28",
+   "grossReturn": 0.00011988117588531686,
+   "netReturn": 0.00011988117588531686,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-05-29",
+   "grossReturn": -0.0005823772435521569,
+   "netReturn": -0.0005823772435521569,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-06-01",
+   "grossReturn": -0.000503947442415803,
+   "netReturn": -0.000503947442415803,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-06-02",
+   "grossReturn": -0.00014500802502425133,
+   "netReturn": -0.00014500802502425133,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-06-03",
+   "grossReturn": 0.00023936533989877827,
+   "netReturn": 0.00022332678928183754,
+   "turnover": 0.049999999999999996,
+   "executionCost": 0.00001603855061694074,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-06-04",
+   "grossReturn": 0.000486659406479717,
+   "netReturn": 0.000486659406479717,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-06-05",
+   "grossReturn": -0.0001988540613414247,
+   "netReturn": -0.0001988540613414247,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-06-08",
+   "grossReturn": 0.0007985923118570714,
+   "netReturn": 0.0007985923118570714,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-06-09",
+   "grossReturn": 0.00047628563815614865,
+   "netReturn": 0.00047628563815614865,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-06-10",
+   "grossReturn": -0.000666446717255037,
+   "netReturn": -0.000666446717255037,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-06-11",
+   "grossReturn": 0.0008493278940680748,
+   "netReturn": 0.0008493278940680748,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-06-12",
+   "grossReturn": -0.00015028147473045706,
+   "netReturn": -0.00016607619491194975,
+   "turnover": 0.049999999999999996,
+   "executionCost": 0.00001579472018149267,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-06-15",
+   "grossReturn": -0.00007971011434191877,
+   "netReturn": -0.00007971011434191877,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 2
+  },
+  {
+   "date": "2026-06-16",
+   "grossReturn": -0.0001264155424376967,
+   "netReturn": -0.0001372795893669155,
+   "turnover": 0.049999999999999996,
+   "executionCost": 0.000010864046929218793,
+   "activePositions": 3
+  },
+  {
+   "date": "2026-06-17",
+   "grossReturn": -0.00036689421472075326,
+   "netReturn": -0.00036689421472075326,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 3
+  },
+  {
+   "date": "2026-06-18",
+   "grossReturn": -0.0006072795661877572,
+   "netReturn": -0.0006072795661877572,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 3
+  },
+  {
+   "date": "2026-06-19",
+   "grossReturn": -0.00004552792019181243,
+   "netReturn": -0.00004552792019181243,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 3
+  },
+  {
+   "date": "2026-06-22",
+   "grossReturn": -0.0021926069849977138,
+   "netReturn": -0.0021926069849977138,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 3
+  },
+  {
+   "date": "2026-06-23",
+   "grossReturn": 0.0004714104429540287,
+   "netReturn": 0.0004714104429540287,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 3
+  },
+  {
+   "date": "2026-06-24",
+   "grossReturn": -0.0003458269620568222,
+   "netReturn": -0.0003751836533587715,
+   "turnover": 0.09999999999999999,
+   "executionCost": 0.000029356691301949406,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-06-25",
+   "grossReturn": -0.0005245913379764766,
+   "netReturn": -0.0005245913379764766,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-06-26",
+   "grossReturn": 0.0005726744712034382,
+   "netReturn": 0.0005726744712034382,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 1
+  },
+  {
+   "date": "2026-06-29",
+   "grossReturn": 0,
+   "netReturn": -0.00001090704181011446,
+   "turnover": 0.049999999999999996,
+   "executionCost": 0.00001090704181011446,
+   "activePositions": 0
+  },
+  {
+   "date": "2026-06-30",
+   "grossReturn": 0,
+   "netReturn": 0,
+   "turnover": 0,
+   "executionCost": 0,
+   "activePositions": 0
+  },
+  {
+   "date": "2026-07-01",
+   "grossReturn": -0.0002007239223428714,
+   "netReturn": -0.0002140271750830418,
+   "turnover": 0.049999999999999996,
+   "executionCost": 0.000013303252740170399,
+   "activePositions": 1
+  }
+ ],
+ "lineage": {
+  "parent": null,
+  "root": null,
+  "depth": 0,
+  "change": null
+ },
+ "limitations": [
+  "Daily close-to-close simulation does not model intraday liquidity, market impact, taxes, borrow constraints, or partial fills.",
+  "ε* and the survival surface describe a finite neighbourhood of nearby assumptions; they are not proof of general robustness.",
+  "The artifact hash detects any change to the covered content. Only an attached Ed25519 signature says who vouched for it; a signature is not a review.",
+  "Independent reproduction requires equivalent source data (same data fingerprint) and a conforming engine."
+ ],
+ "software": {
+  "protocol": "3.0.0",
+  "engine": "epsilon-core-3.0.0"
+ },
+ "evidenceId": "94353bb2dc468fa1132621f6fd2698d36968554cfaa1e578e6dde553082c7072",
+ "generatedAt": "2026-12-12T00:00:00.000Z",
+ "integrity": {
+  "algorithm": "SHA-256",
+  "canonicalization": "epsilon-canonical-json-v1",
+  "scope": "every field except artifactHash and signatures; evidenceId additionally excludes evidenceId, generatedAt and integrity",
+  "authenticity": "checksum only; authorship requires an Ed25519 signature"
+ },
+ "artifactHash": "cf6abbde0d80916eb993a5644a64e71f5e93fdf759b06aa2264d7626b7c66be1"
+}

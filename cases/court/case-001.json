@@ -1,0 +1,89 @@
+{
+ "id": "case-001",
+ "title": "Case 001 · Momentum (2%) on SPY + QQQ survives execution costs",
+ "scope": "market",
+ "filedAt": "2026-09-13",
+ "claim": "This fixed momentum configuration has positive net total return in all five predefined perturbations.",
+ "rule": {
+  "metric": "net_return",
+  "operator": "gt",
+  "threshold": 0,
+  "perturbationScope": "all"
+ },
+ "exhibits": [
+  {
+   "id": "001-A",
+   "kind": "recorded-snapshot",
+   "title": "Maintainer observation, Massive adjusted daily bars",
+   "hash": "8a32b3266ebdb5a46c317d2d11046d8e29a284f78106c507d82060728a4ab683",
+   "dataMode": "provider",
+   "dataFingerprint": null,
+   "verdict": "rejected",
+   "summary": "Baseline −7.75%; fee ×5 −8.67%; slippage ×5 −7.89%; window +30d −8.35%; SPY only −7.22%; joint −9.24%; 0/5 pass; rejected. Hash covers the transcribed figures only.",
+   "location": "https://github.com/DresdenGman/EPSILON-trading-simulator/pull/24#issuecomment-5652344901",
+   "recordedAt": "2026-09-13",
+   "verified": false
+  },
+  {
+   "id": "001-B",
+   "kind": "evidence-v3",
+   "title": "v3 method re-trial on the CSP-v1 synthetic market (same inputs, different data)",
+   "hash": "d4c919fdb00e963cac965ba4aba106046e9df26456b7d54f3d4f2bad0b4987c1",
+   "dataMode": "controlled-synthetic",
+   "dataFingerprint": "e967f55c61a5c17f8a62d7aba12b2e89d8c07ca9938701ef2443b86f07df3869",
+   "verdict": "rejected",
+   "summary": "Baseline -1.33% · 0/5 perturbations pass · rejected. Recomputed by this repository; the artifact verifies.",
+   "location": "cases/artifacts/d4c919fdb00e963cac965ba4aba106046e9df26456b7d54f3d4f2bad0b4987c1.json",
+   "recordedAt": "2026-12-12T00:00:00.000Z",
+   "verified": true
+  }
+ ],
+ "arguments": [
+  {
+   "by": "prosecution",
+   "text": "The baseline already fails the rule (−7.75%). Fee ×5 and slippage ×5 only add cost, so with a negative baseline they fail by construction: two of the five failures carry no new information.",
+   "exhibit": "001-A"
+  },
+  {
+   "by": "defence",
+   "text": "Inputs were fixed before the first recorded run and were not changed after the result; the rejection is retained, not hidden (docs/REFERENCE_CASE.md)."
+  },
+  {
+   "by": "prosecution",
+   "text": "The claim fails before any perturbation: the baseline itself does not meet the rule. (ε*(fee) = 0 — the baseline already fails the rule)",
+   "exhibit": "001-B"
+  },
+  {
+   "by": "prosecution",
+   "text": "The claim fails before any perturbation: the baseline itself does not meet the rule. (ε*(slippage) = 0 — the baseline already fails the rule)",
+   "exhibit": "001-B"
+  },
+  {
+   "by": "prosecution",
+   "text": "The claim fails before any perturbation: the baseline itself does not meet the rule. (ε*(signal lag) = 0 — the baseline already fails the rule)",
+   "exhibit": "001-B"
+  },
+  {
+   "by": "defence",
+   "text": "The synthetic re-trial exercises the same configuration through the v3 engine; it says nothing about SPY or QQQ and is excluded from the ruling by rule."
+  }
+ ],
+ "caveats": [
+  "001-A is a maintainer observation, not an independent reproduction.",
+  "Provider bars are licensed and not redistributed; 001-A cannot be recomputed from this repository."
+ ],
+ "ruleText": "Reject the claim unless net total return > 0% for every required perturbation.",
+ "status": "ruled",
+ "ruling": {
+  "outcome": "claim-falls",
+  "reasons": [
+   "1 exhibit(s) use synthetic data; they demonstrate the method and do not count toward a ruling about markets.",
+   "1 exhibit(s) are recorded snapshots that this repository cannot recompute: 001-A.",
+   "1 exhibit(s) fail the pre-committed rule and none support it."
+  ],
+  "decisive": [
+   "001-A"
+  ]
+ },
+ "caseHash": "78097aca80de1cd877f477ea5e15bb3a8db28300a3a3903587759e4320e56a7f"
+}

@@ -1,0 +1,73 @@
+{
+ "id": "case-d1",
+ "title": "Case D1 · The case 001 method on public Yahoo Finance data",
+ "scope": "market",
+ "filedAt": "2026-09-25",
+ "claim": "This fixed momentum configuration has positive net total return in all five predefined perturbations.",
+ "rule": {
+  "metric": "net_return",
+  "operator": "gt",
+  "threshold": 0,
+  "perturbationScope": "all"
+ },
+ "exhibits": [
+  {
+   "id": "D1-A",
+   "kind": "recorded-snapshot",
+   "title": "Public-data run (Yahoo adjclose, engine b5ab906)",
+   "hash": "7a8d5a654f3ef68254f63ae9521b20a686bb11de71cd63ad1bc17be178e1a61d",
+   "dataMode": "provider",
+   "dataFingerprint": "8043ab5d4445d6b7d7669cc7cc0a049dbefbb26c58a463c296be1a182a3dce1a",
+   "verdict": "rejected",
+   "summary": "Baseline -8.53%; 0/5 pass; nearest failure Narrow universe; largest sensitivity Joint execution stress (-1.7).",
+   "location": "docs/demo-run-d1.json",
+   "recordedAt": "2026-09-25",
+   "verified": false
+  },
+  {
+   "id": "D1-B",
+   "kind": "replication",
+   "title": "Verdict recomputed by the v3 verdict rules from D1's recorded runs",
+   "hash": "6b3363a80ac39bccf1e6b8d9bfc67bc343fca91ed5ee2e8ee72b26b631e30a70",
+   "dataMode": "provider",
+   "dataFingerprint": "8043ab5d4445d6b7d7669cc7cc0a049dbefbb26c58a463c296be1a182a3dce1a",
+   "verdict": "rejected",
+   "summary": "v3 rules reproduce the recorded verdict: rejected, 0/5, nearest failure Narrow universe.",
+   "location": "cases/build.ts",
+   "recordedAt": "2026-12-12T00:00:00.000Z",
+   "verified": true
+  }
+ ],
+ "arguments": [
+  {
+   "by": "prosecution",
+   "text": "Same method, different vendor: −8.53% here against −7.75% in case 001. The 0.78-point gap shows vendor adjustment alone moves the baseline by about a tenth of its size."
+  },
+  {
+   "by": "defence",
+   "text": "Both datasets give a negative baseline and 0/5; the qualitative outcome does not depend on the vendor (docs/PUBLIC_DATA_DEMONSTRATION_D1.md)."
+  },
+  {
+   "by": "prosecution",
+   "text": "D1-A and D1-B share one dataset; they are one piece of evidence, not two. Raw Yahoo bars are not stored, so the engine result itself cannot be recomputed here.",
+   "exhibit": "D1-B"
+  }
+ ],
+ "caveats": [
+  "D1 is a same-method / different-data demonstration, not an independent reproduction of case 001."
+ ],
+ "ruleText": "Reject the claim unless net total return > 0% for every required perturbation.",
+ "status": "ruled",
+ "ruling": {
+  "outcome": "claim-falls",
+  "reasons": [
+   "1 exhibit(s) are recorded snapshots that this repository cannot recompute: D1-A.",
+   "2 exhibit(s) fail the pre-committed rule and none support it."
+  ],
+  "decisive": [
+   "D1-A",
+   "D1-B"
+  ]
+ },
+ "caseHash": "1309525b0884319941afbc26f679ac2c012f498d78edea90133213094c1c1eba"
+}
