@@ -1,0 +1,12 @@
+{
+ "preregistrationId": "HVP-1",
+ "preregistrationHash": "5f14457e1e3508b8f2f690eb5d39e57f345c063e67cb1284dc9704c347c21f91",
+ "sealedFrom": "2027-01-04",
+ "sealedUntil": "2027-07-02",
+ "anchor": {
+  "at": "2026-12-12T11:48:52Z",
+  "method": "git commit containing hvp/vault.json, pushed to the public repository",
+  "reference": "667dc3209f37a07381fa0589264fd1e10d8aea60"
+ },
+ "opened": null
+}

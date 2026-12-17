@@ -1,0 +1,45 @@
+{
+ "id": "HVP-1",
+ "version": "1.0.0",
+ "title": "EPSILON Historical Validation Protocol, first execution: EXP-001 momentum on future market data",
+ "createdAt": "2026-12-12T00:00:00.000Z",
+ "claim": "On AAPL, MSFT and NVDA daily adjusted bars, the EXP-001 momentum strategy's total return keeps its sign when execution slippage rises from $0.010 to $0.020 per share, in the primary window and in the replication window.",
+ "decisionRule": "For each window: PRESERVED if baseline and +epsilon total returns are both valid and have the same sign (zero counts as non-positive); REVERSED if both are valid and the sign differs; INCONCLUSIVE if any run fails, any required bar is missing or invalid, or the locked comparison cannot be made. Report each window separately. The narrow claim is falsified by any valid REVERSED window.",
+ "protocol": {
+  "strategy": "legacy-service-momentum",
+  "strategySource": "spec/stdlib.json (translation of archive/backend/services/backtest_service.py momentum)",
+  "parameters": { "lookback": 5, "threshold": 0.02 },
+  "targetWeightPerAsset": 0.15,
+  "universe": ["AAPL", "MSFT", "NVDA"],
+  "capital": 100000,
+  "frequency": "daily",
+  "fee": 0.0001,
+  "minFee": 1,
+  "baselineSlippagePerShare": 0.01,
+  "perturbedSlippagePerShare": 0.02,
+  "epsilon": "+$0.010 per share",
+  "signalTiming": "Signal on day t executes no earlier than day t+1: engine lag 1 (spec/ENGINE.md Timing), so a signal formed from the close of day t first earns the return from close t+1 to close t+2.",
+  "lag": 1,
+  "warmup": "Data loaded from 45 calendar days before each window start so the lookback is defined on the first day.",
+  "engine": "packages/core weight engine, ENGINE_REVISION epsilon-core-3.0.0, at the commit that anchors this file",
+  "decisionMetric": "net total return over the window (rule metric net_return)"
+ },
+ "windows": {
+  "primary": ["2027-01-04", "2027-04-02"],
+  "replication": ["2027-04-05", "2027-07-02"],
+  "selectionRule": "Primary: the first full calendar quarter of trading days that begins after this preregistration is anchored (Q1 2027, first trading day to last trading day). Replication: the immediately following non-overlapping quarter (Q2 2027). Both were fixed before any of their bars existed."
+ },
+ "dataPolicy": {
+  "provider": "Massive (Polygon-compatible) daily aggregates, adjusted=true",
+  "adjusted": true,
+  "snapshotRule": "Download once, no earlier than 2027-07-09 (five trading days after the replication window ends), covering 2026-11-15 through 2027-07-02 for all three symbols. Record the SHA-256 of each raw provider response and the dataset fingerprint from packages/core before computing any result. Never re-download to replace a snapshot after a result is visible.",
+  "missingData": "Any symbol missing a bar on a date when the others trade, or any non-positive or non-finite close, makes the affected window INCONCLUSIVE. No interpolation, no forward fill, no symbol substitution."
+ },
+ "strongestCounterargument": "A $0.01 slippage change is small relative to large-cap prices, so preserving the sign may say little; a near-zero baseline makes the sign itself fragile for reasons unrelated to cost; one quarter of a three-stock universe is a very small sample; adjusted prices may be revised by the provider after the fact. A rule-based replication and a recorded snapshot address part of this; nothing here establishes profitability, significance or general robustness.",
+ "freezeRule": [
+  "After this file is anchored, any change to any field is a new protocol version with a new id; the anchored version stays in the record.",
+  "Do not run the strategy on any bar dated on or after 2027-01-04 before the vault is opened under the rules in packages/core/src/vault.ts.",
+  "After a result is visible, do not change the windows, universe, strategy, parameters, costs, timing, provider, adjustment, snapshot, missing-data policy, decision metric or decision rule.",
+  "Report every window, including unfavorable or INCONCLUSIVE ones."
+ ]
+}

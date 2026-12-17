@@ -1,0 +1,9 @@
+{
+  "claim": "Momentum (2%) on SPY and QQQ keeps a positive net return under execution stress.",
+  "falsification": "Reject unless net return is positive in every standard perturbation.",
+  "rule": { "metric": "net_return", "operator": "gt", "threshold": 0, "perturbationScope": "all" },
+  "config": { "strategy": "momentum-2pct", "start": "2025-09-01", "end": "2026-02-27", "universe": ["SPY", "QQQ"], "fee": 0.0001, "slippage": 0.01 },
+  "epsilon": ["fee", "slippage", "lag"],
+  "nullTwin": false,
+  "generatedAt": "2026-01-01T00:00:00.000Z"
+}

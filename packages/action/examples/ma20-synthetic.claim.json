@@ -1,0 +1,8 @@
+{
+  "claim": "A 20-day moving-average filter on SPY and QQQ stays profitable after realistic costs.",
+  "falsification": "Reject unless net return stays above 0% under every standard perturbation.",
+  "rule": { "metric": "net_return", "operator": "gt", "threshold": 0, "perturbationScope": "all" },
+  "config": { "strategy": "moving-average-20", "start": "2025-01-02", "end": "2025-12-31", "universe": ["SPY", "QQQ"], "fee": 0.0005, "slippage": 0.01 },
+  "nullTwin": { "samples": 40, "seed": "action-example" },
+  "generatedAt": "2026-01-01T00:00:00.000Z"
+}

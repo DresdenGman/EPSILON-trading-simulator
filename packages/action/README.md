@@ -1,0 +1,55 @@
+# EPSILON evidence action
+
+Run EPSILON claims in CI. Each claim file fixes a rejection rule before the run; the action computes the perturbation field and the ε* profile, writes a v3 evidence artifact per claim, adds a table to the job summary, and fails the job on the verdicts you choose.
+
+```yaml
+- uses: actions/checkout@v4
+- uses: DresdenGman/EPSILON-protocol/packages/action@main   # pin a commit SHA in production
+  with:
+    claims: "research/**/*.claim.json"
+    fail-on: rejected,inconclusive
+    verify: "evidence/**/*.artifact.json"
+- uses: actions/upload-artifact@v4
+  with:
+    name: epsilon-evidence
+    path: epsilon-evidence/
+```
+
+
+## Inputs
+
+| Input | Default | Meaning |
+|---|---|---|
+| `claims` | `**/*.claim.json` | Bash globstar pattern of claim files |
+| `fail-on` | `rejected` | Comma-separated verdicts that fail the job: `survives`, `fragile`, `rejected`, `inconclusive`. Empty never fails on a verdict |
+| `verify` | empty | Glob of existing artifacts (v2 or v3) to verify; any mismatch fails the job |
+| `output-dir` | `epsilon-evidence` | Where `<claim>.artifact.json` files are written |
+
+Output `verdicts`: a JSON object mapping each claim file to its verdict.
+
+## Claim files
+
+A claim file is the input of `investigate()` in `packages/core`:
+
+```json
+{
+  "claim": "A 20-day moving-average filter on SPY and QQQ stays profitable after realistic costs.",
+  "rule": { "metric": "net_return", "operator": "gt", "threshold": 0, "perturbationScope": "all" },
+  "config": { "strategy": "moving-average-20", "start": "2025-01-02", "end": "2025-12-31", "universe": ["SPY", "QQQ"], "fee": 0.0005, "slippage": 0.01 },
+  "csv": "data/prices.csv",
+  "generatedAt": "2026-01-01T00:00:00.000Z"
+}
+```
+
+- Without `csv` the claim runs on the synthetic CSP-v1 market, which demonstrates the method and says nothing about real tickers.
+- `csv` (relative to the claim file) runs on your own daily closes; the artifact records the file's fingerprint.
+- Optional: `strategy` (a DSL specification instead of a standard-library id), `perturbations`, `epsilon` (axes, or `false`), `surface`, `nullTwin`.
+- A fixed `generatedAt` makes the artifact hash reproducible across runs.
+
+See [`examples/`](examples/). Locally, without GitHub:
+
+```bash
+CLAIMS='packages/action/examples/*.claim.json' FAIL_ON=rejected bash packages/action/run.sh
+```
+
+Exit codes of `epsilon run`: 0 ran, 1 error, 3 verdict listed in `--fail-on`.

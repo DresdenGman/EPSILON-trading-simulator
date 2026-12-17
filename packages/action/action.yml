@@ -1,0 +1,41 @@
+name: EPSILON evidence
+description: Run EPSILON claims (falsification rule + strategy + perturbations) in CI, verify evidence artifacts, and fail the job on the verdicts you choose.
+author: EPSILON contributors
+branding:
+  icon: shield
+  color: purple
+inputs:
+  claims:
+    description: Glob (bash globstar) of claim files to run. Each is an InvestigationInput JSON (see packages/action/README.md).
+    required: false
+    default: "**/*.claim.json"
+  fail-on:
+    description: Comma-separated verdicts that fail the job (survives, fragile, rejected, inconclusive). Empty never fails on a verdict.
+    required: false
+    default: rejected
+  verify:
+    description: Optional glob of existing evidence artifacts (v2 or v3) to verify; any mismatch fails the job.
+    required: false
+    default: ""
+  output-dir:
+    description: Directory that receives one <claim>.artifact.json per claim.
+    required: false
+    default: epsilon-evidence
+outputs:
+  verdicts:
+    description: JSON object mapping each claim file to its verdict.
+    value: ${{ steps.run.outputs.verdicts }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+    - id: run
+      shell: bash
+      env:
+        CLAIMS: ${{ inputs.claims }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        VERIFY: ${{ inputs.verify }}
+        OUTPUT_DIR: ${{ inputs.output-dir }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh"
