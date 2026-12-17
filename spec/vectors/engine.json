@@ -1,0 +1,550 @@
+{
+ "description": "Weight-engine runs on CSP-v1 data [dataFrom, end]. Floating-point results must agree within the tolerances of spec/CONFORMANCE.md.",
+ "cases": [
+  {
+   "config": {
+    "strategy": "buy-and-hold",
+    "start": "2024-03-01",
+    "end": "2024-12-31",
+    "universe": [
+     "SPY",
+     "QQQ"
+    ],
+    "fee": 0.0005,
+    "slippage": 0.01
+   },
+   "dataFrom": "2024-01-01",
+   "metrics": {
+    "totalReturn": -0.06130284282545484,
+    "sharpe": -0.5352640838674305,
+    "maxDrawdown": -0.13778267444962533,
+    "annualizedVol": 0.12261375244359393,
+    "meanReturn": -0.0002604394359970961,
+    "stdReturn": 0.007723940387671138,
+    "skew": -0.06963082754994271,
+    "kurtosis": 2.3739109219761487
+   },
+   "observations": 218,
+   "trades": 2,
+   "turnover": 1,
+   "cost": 0.0005255768929946981,
+   "finalPath": 93.86971571745451,
+   "ledgerSample": [
+    {
+     "index": 0,
+     "date": "2024-03-01",
+     "grossReturn": -0.010601483614408214,
+     "netReturn": -0.011127060507402912,
+     "turnover": 1,
+     "executionCost": 0.0005255768929946981,
+     "activePositions": 2
+    },
+    {
+     "index": 1,
+     "date": "2024-03-04",
+     "grossReturn": 0.012436614995632644,
+     "netReturn": 0.012436614995632644,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 2
+    },
+    {
+     "index": 109,
+     "date": "2024-08-01",
+     "grossReturn": -0.015958009486063074,
+     "netReturn": -0.015958009486063074,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 2
+    },
+    {
+     "index": 217,
+     "date": "2024-12-31",
+     "grossReturn": 0.010498374730781856,
+     "netReturn": 0.010498374730781856,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 2
+    }
+   ]
+  },
+  {
+   "config": {
+    "strategy": "moving-average-20",
+    "start": "2024-03-01",
+    "end": "2024-12-31",
+    "universe": [
+     "SPY",
+     "QQQ",
+     "IWM"
+    ],
+    "fee": 0.001,
+    "slippage": 0.02
+   },
+   "dataFrom": "2024-01-01",
+   "metrics": {
+    "totalReturn": -0.00945029125611574,
+    "sharpe": -0.13387150221683047,
+    "maxDrawdown": -0.07187928605194294,
+    "annualizedVol": 0.0658616733906323,
+    "meanReturn": -0.000034988099822691255,
+    "stdReturn": 0.0041488954457660305,
+    "skew": 0.02590417263138135,
+    "kurtosis": 2.84729366265165
+   },
+   "observations": 218,
+   "trades": 80,
+   "turnover": 26.666666666666643,
+   "cost": 0.028830844968404858,
+   "finalPath": 99.05497087438843,
+   "ledgerSample": [
+    {
+     "index": 0,
+     "date": "2024-03-01",
+     "grossReturn": -0.007067655742938809,
+     "netReturn": -0.007768424933598407,
+     "turnover": 0.6666666666666666,
+     "executionCost": 0.0007007691906595974,
+     "activePositions": 2
+    },
+    {
+     "index": 1,
+     "date": "2024-03-04",
+     "grossReturn": 0.008291076663755096,
+     "netReturn": 0.008291076663755096,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 2
+    },
+    {
+     "index": 109,
+     "date": "2024-08-01",
+     "grossReturn": -0.002074978904911521,
+     "netReturn": -0.002074978904911521,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 2
+    },
+    {
+     "index": 217,
+     "date": "2024-12-31",
+     "grossReturn": 0.004494467529755131,
+     "netReturn": 0.004494467529755131,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 2
+    }
+   ]
+  },
+  {
+   "config": {
+    "strategy": "momentum-2pct",
+    "start": "2025-09-01",
+    "end": "2026-02-27",
+    "universe": [
+     "SPY",
+     "QQQ"
+    ],
+    "fee": 0.0001,
+    "slippage": 0.01
+   },
+   "dataFrom": "2025-06-01",
+   "metrics": {
+    "totalReturn": -0.013305743429663841,
+    "sharpe": -0.42719766901406253,
+    "maxDrawdown": -0.04833269101059112,
+    "annualizedVol": 0.05700465064177544,
+    "meanReturn": -0.0000966359280838391,
+    "stdReturn": 0.0035909554564822936,
+    "skew": 0.06409562520051104,
+    "kurtosis": 4.077133469686055
+   },
+   "observations": 130,
+   "trades": 26,
+   "turnover": 13,
+   "cost": 0.001598362090385975,
+   "finalPath": 98.66942565703361,
+   "ledgerSample": [
+    {
+     "index": 0,
+     "date": "2025-09-01",
+     "grossReturn": 0.007716203030725399,
+     "netReturn": 0.0076562466397180114,
+     "turnover": 0.5,
+     "executionCost": 0.00005995639100738765,
+     "activePositions": 1
+    },
+    {
+     "index": 1,
+     "date": "2025-09-02",
+     "grossReturn": 0.005520257285170804,
+     "netReturn": 0.005520257285170804,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 1
+    },
+    {
+     "index": 65,
+     "date": "2025-12-01",
+     "grossReturn": 0,
+     "netReturn": 0,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 0
+    },
+    {
+     "index": 129,
+     "date": "2026-02-27",
+     "grossReturn": 0,
+     "netReturn": 0,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 0
+    }
+   ]
+  },
+  {
+   "config": {
+    "strategy": "momentum-2pct",
+    "params": {
+     "lookback": 10,
+     "threshold": 0
+    },
+    "lag": 2,
+    "start": "2025-01-02",
+    "end": "2025-06-30",
+    "universe": [
+     "NVDA"
+    ],
+    "fee": 0.0003,
+    "slippage": 0.05
+   },
+   "dataFrom": "2024-10-01",
+   "metrics": {
+    "totalReturn": 0.030641617525547282,
+    "sharpe": 0.5269613019959564,
+    "maxDrawdown": -0.09801162776938488,
+    "annualizedVol": 0.12826858297432545,
+    "meanReturn": 0.0002682245217830432,
+    "stdReturn": 0.008080161227921875,
+    "skew": -0.11426029629074087,
+    "kurtosis": 3.188696314123881
+   },
+   "observations": 128,
+   "trades": 17,
+   "turnover": 17,
+   "cost": 0.016891370286139504,
+   "finalPath": 103.06416175255472,
+   "ledgerSample": [
+    {
+     "index": 0,
+     "date": "2025-01-02",
+     "grossReturn": 0,
+     "netReturn": 0,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 0
+    },
+    {
+     "index": 1,
+     "date": "2025-01-03",
+     "grossReturn": 0,
+     "netReturn": 0,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 0
+    },
+    {
+     "index": 64,
+     "date": "2025-04-02",
+     "grossReturn": 0.006079027355623046,
+     "netReturn": 0.006079027355623046,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 1
+    },
+    {
+     "index": 127,
+     "date": "2025-06-30",
+     "grossReturn": 0.010255127563781885,
+     "netReturn": 0.010255127563781885,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 1
+    }
+   ]
+  },
+  {
+   "config": {
+    "strategy": "legacy-example-moving-average",
+    "start": "2024-03-01",
+    "end": "2024-09-30",
+    "universe": [
+     "AAPL",
+     "MSFT"
+    ],
+    "fee": 0.0001,
+    "slippage": 0.01
+   },
+   "dataFrom": "2024-01-01",
+   "metrics": {
+    "totalReturn": -0.0015495975253112526,
+    "sharpe": -0.2900663326487587,
+    "maxDrawdown": -0.008648313861876256,
+    "annualizedVol": 0.008733065942452135,
+    "meanReturn": -0.00001005225559804312,
+    "stdReturn": 0.0005501314444489586,
+    "skew": 0.15266942707517694,
+    "kurtosis": 3.146430559039183
+   },
+   "observations": 152,
+   "trades": 45,
+   "turnover": 2.25,
+   "cost": 0.00030348346546847427,
+   "finalPath": 99.84504024746887,
+   "ledgerSample": [
+    {
+     "index": 0,
+     "date": "2024-03-01",
+     "grossReturn": -0.0007596673091281648,
+     "netReturn": -0.000765535500338597,
+     "turnover": 0.05,
+     "executionCost": 0.000005868191210432186,
+     "activePositions": 1
+    },
+    {
+     "index": 1,
+     "date": "2024-03-04",
+     "grossReturn": 0.0005298328513999584,
+     "netReturn": 0.0005298328513999584,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 1
+    },
+    {
+     "index": 76,
+     "date": "2024-06-17",
+     "grossReturn": 0.0004631538876375907,
+     "netReturn": 0.0004552645492960709,
+     "turnover": 0.05,
+     "executionCost": 0.000007889338341519793,
+     "activePositions": 1
+    },
+    {
+     "index": 151,
+     "date": "2024-09-30",
+     "grossReturn": 0.00037703863915357073,
+     "netReturn": 0.00037703863915357073,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 1
+    }
+   ]
+  },
+  {
+   "config": {
+    "strategy": "legacy-service-ma-crossover",
+    "start": "2024-03-01",
+    "end": "2024-09-30",
+    "universe": [
+     "AAPL",
+     "MSFT",
+     "NVDA"
+    ],
+    "fee": 0.0001,
+    "slippage": 0.01
+   },
+   "dataFrom": "2024-01-01",
+   "metrics": {
+    "totalReturn": -0.0013434802478876628,
+    "sharpe": -0.3372225739945004,
+    "maxDrawdown": -0.0057717935145440435,
+    "annualizedVol": 0.006546272894175877,
+    "meanReturn": -0.000008760122997795306,
+    "stdReturn": 0.0004123764307702957,
+    "skew": 0.09391628644169019,
+    "kurtosis": 2.697744666161971
+   },
+   "observations": 152,
+   "trades": 29,
+   "turnover": 0.9666666666666666,
+   "cost": 0.00015700557814126245,
+   "finalPath": 99.86565197521124,
+   "ledgerSample": [
+    {
+     "index": 0,
+     "date": "2024-03-01",
+     "grossReturn": -0.0008925266255632652,
+     "netReturn": -0.0009045981082803593,
+     "turnover": 0.06666666666666667,
+     "executionCost": 0.000012071482717094263,
+     "activePositions": 2
+    },
+    {
+     "index": 1,
+     "date": "2024-03-04",
+     "grossReturn": -0.00013015293427981467,
+     "netReturn": -0.00013015293427981467,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 2
+    },
+    {
+     "index": 76,
+     "date": "2024-06-17",
+     "grossReturn": -0.0001901231618773573,
+     "netReturn": -0.0001901231618773573,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 2
+    },
+    {
+     "index": 151,
+     "date": "2024-09-30",
+     "grossReturn": 0.00025135909276904715,
+     "netReturn": 0.00025135909276904715,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 1
+    }
+   ]
+  },
+  {
+   "config": {
+    "strategy": "legacy-service-momentum",
+    "start": "2026-01-01",
+    "end": "2026-03-31",
+    "universe": [
+     "AAPL",
+     "MSFT",
+     "NVDA"
+    ],
+    "fee": 0.0001,
+    "slippage": 0.01,
+    "minFee": 1,
+    "capital": 100000
+   },
+   "dataFrom": "2025-11-01",
+   "metrics": {
+    "totalReturn": -0.0058243515595459705,
+    "sharpe": -2.4857630952935916,
+    "maxDrawdown": -0.007833557342612485,
+    "annualizedVol": 0.009235550065607062,
+    "meanReturn": -0.00009110075205485057,
+    "stdReturn": 0.0005817849689162512,
+    "skew": -0.40044862935727893,
+    "kurtosis": 4.4447528015587645
+   },
+   "observations": 64,
+   "trades": 16,
+   "turnover": 0.8000000000000002,
+   "cost": 0.00020190706384076997,
+   "finalPath": 99.4175648440454,
+   "ledgerSample": [
+    {
+     "index": 0,
+     "date": "2026-01-01",
+     "grossReturn": 0,
+     "netReturn": 0,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 0
+    },
+    {
+     "index": 1,
+     "date": "2026-01-02",
+     "grossReturn": 0,
+     "netReturn": 0,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 0
+    },
+    {
+     "index": 32,
+     "date": "2026-02-16",
+     "grossReturn": 0,
+     "netReturn": 0,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 0
+    },
+    {
+     "index": 63,
+     "date": "2026-03-31",
+     "grossReturn": -0.000346891149962808,
+     "netReturn": -0.0003577796776580478,
+     "turnover": 0.049999999999999996,
+     "executionCost": 0.000010888527695239749,
+     "activePositions": 2
+    }
+   ]
+  },
+  {
+   "config": {
+    "strategy": "legacy-service-buy-and-hold",
+    "start": "2024-03-01",
+    "end": "2024-06-28",
+    "universe": [
+     "SPY",
+     "QQQ"
+    ],
+    "fee": 0.0001,
+    "slippage": 0.01
+   },
+   "dataFrom": "2024-01-01",
+   "metrics": {
+    "totalReturn": -0.008333895290602022,
+    "sharpe": -0.3149470519059022,
+    "maxDrawdown": -0.03495990773563751,
+    "annualizedVol": 0.07014094197298337,
+    "meanReturn": -0.00008766144004878598,
+    "stdReturn": 0.004418464028198241,
+    "skew": 0.11486444919031451,
+    "kurtosis": 1.9624079058161235
+   },
+   "observations": 86,
+   "trades": 1,
+   "turnover": 0.475,
+   "cost": 0.00005667643876900489,
+   "finalPath": 99.1666104709398,
+   "ledgerSample": [
+    {
+     "index": 0,
+     "date": "2024-03-01",
+     "grossReturn": -0.0035237524872978984,
+     "netReturn": -0.0035804289260669034,
+     "turnover": 0.475,
+     "executionCost": 0.00005667643876900489,
+     "activePositions": 1
+    },
+    {
+     "index": 1,
+     "date": "2024-03-04",
+     "grossReturn": 0.0035963136690087103,
+     "netReturn": 0.0035963136690087103,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 1
+    },
+    {
+     "index": 43,
+     "date": "2024-05-01",
+     "grossReturn": -0.0017070340283756784,
+     "netReturn": -0.0017070340283756784,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 1
+    },
+    {
+     "index": 85,
+     "date": "2024-06-28",
+     "grossReturn": -0.004623434635040727,
+     "netReturn": -0.004623434635040727,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 1
+    }
+   ]
+  }
+ ]
+}

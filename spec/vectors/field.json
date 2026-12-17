@@ -1,0 +1,434 @@
+{
+ "description": "A perturbation field across cost, timing, window, universe, tail, scenario and regime categories, with verdict. Data: CSP-v1 2024-12-01..2025-11-30.",
+ "config": {
+  "strategy": "moving-average-20",
+  "start": "2025-03-03",
+  "end": "2025-09-30",
+  "universe": [
+   "SPY",
+   "QQQ",
+   "IWM"
+  ],
+  "fee": 0.0005,
+  "slippage": 0.01
+ },
+ "rule": {
+  "metric": "net_return",
+  "operator": "gt",
+  "threshold": 0,
+  "perturbationScope": "all"
+ },
+ "dataFrom": "2024-12-01",
+ "dataTo": "2025-11-30",
+ "perturbations": [
+  {
+   "id": "epsilon-1",
+   "label": "Fee ×5",
+   "edits": [
+    {
+     "category": "cost",
+     "fee": 5
+    }
+   ]
+  },
+  {
+   "id": "epsilon-2",
+   "label": "Slippage ×5",
+   "edits": [
+    {
+     "category": "cost",
+     "slippage": 5
+    }
+   ]
+  },
+  {
+   "id": "epsilon-3",
+   "label": "Window +30d",
+   "edits": [
+    {
+     "category": "window",
+     "shiftDays": 30
+    }
+   ]
+  },
+  {
+   "id": "epsilon-4",
+   "label": "Narrow universe",
+   "edits": [
+    {
+     "category": "universe",
+     "mode": "narrow-half"
+    }
+   ]
+  },
+  {
+   "id": "epsilon-5",
+   "label": "Joint execution stress",
+   "edits": [
+    {
+     "category": "cost",
+     "fee": 5,
+     "slippage": 5
+    },
+    {
+     "category": "window",
+     "shiftDays": 30
+    }
+   ]
+  },
+  {
+   "id": "lag-1",
+   "label": "Signal lag +1 bar",
+   "edits": [
+    {
+     "category": "timing",
+     "lag": 1
+    }
+   ]
+  },
+  {
+   "id": "window-minus-30",
+   "label": "Window −30d",
+   "edits": [
+    {
+     "category": "window",
+     "shiftDays": -30
+    }
+   ]
+  },
+  {
+   "id": "drop-spy",
+   "label": "Drop SPY",
+   "edits": [
+    {
+     "category": "universe",
+     "mode": "drop",
+     "symbol": "SPY"
+    }
+   ]
+  },
+  {
+   "id": "drop-qqq",
+   "label": "Drop QQQ",
+   "edits": [
+    {
+     "category": "universe",
+     "mode": "drop",
+     "symbol": "QQQ"
+    }
+   ]
+  },
+  {
+   "id": "drop-iwm",
+   "label": "Drop IWM",
+   "edits": [
+    {
+     "category": "universe",
+     "mode": "drop",
+     "symbol": "IWM"
+    }
+   ]
+  },
+  {
+   "id": "tail-default",
+   "label": "Jump tail (default preset, q10)",
+   "edits": [
+    {
+     "category": "tail",
+     "model": "jump",
+     "probability": 0.02,
+     "jumpSizes": [
+      -0.2,
+      -0.15,
+      -0.1
+     ],
+     "direction": "down",
+     "seeds": 8,
+     "quantile": 0.1
+    }
+   ]
+  },
+  {
+   "id": "scenario-shock",
+   "label": "Market-wide −10% over 10 days",
+   "edits": [
+    {
+     "category": "scenario",
+     "events": [
+      {
+       "code": "ALL",
+       "start": "2025-03-23",
+       "days": 10,
+       "impactPct": -10
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "regime-covid",
+   "label": "COVID-2020 shock template",
+   "edits": [
+    {
+     "category": "regime",
+     "template": "COVID-2020",
+     "anchor": "2025-03-17"
+    }
+   ]
+  }
+ ],
+ "runs": [
+  {
+   "id": "baseline",
+   "label": "Baseline",
+   "changed": "None",
+   "category": "baseline",
+   "returnPct": 5.32,
+   "sharpe": 1.116,
+   "drawdown": -5.58,
+   "annualizedVol": 7.99,
+   "observations": 152,
+   "turnover": 25.333,
+   "costPct": 1.371,
+   "trades": 76,
+   "status": "succeeded"
+  },
+  {
+   "id": "epsilon-1",
+   "label": "Fee ×5",
+   "changed": "fee ×5",
+   "category": "cost",
+   "returnPct": 0.12,
+   "sharpe": 0.064,
+   "drawdown": -7.7,
+   "annualizedVol": 8.01,
+   "observations": 152,
+   "turnover": 25.333,
+   "costPct": 6.438,
+   "trades": 76,
+   "status": "succeeded"
+  },
+  {
+   "id": "epsilon-2",
+   "label": "Slippage ×5",
+   "changed": "slippage ×5",
+   "category": "cost",
+   "returnPct": 4.88,
+   "sharpe": 1.029,
+   "drawdown": -5.75,
+   "annualizedVol": 7.99,
+   "observations": 152,
+   "turnover": 25.333,
+   "costPct": 1.789,
+   "trades": 76,
+   "status": "succeeded"
+  },
+  {
+   "id": "epsilon-3",
+   "label": "Window +30d",
+   "changed": "window +30d",
+   "category": "window",
+   "returnPct": 3.48,
+   "sharpe": 0.766,
+   "drawdown": -5.58,
+   "annualizedVol": 7.81,
+   "observations": 152,
+   "turnover": 23,
+   "costPct": 1.237,
+   "trades": 69,
+   "status": "succeeded"
+  },
+  {
+   "id": "epsilon-4",
+   "label": "Narrow universe",
+   "changed": "SPY,QQQ,IWM → SPY,QQQ",
+   "category": "universe",
+   "returnPct": 9.26,
+   "sharpe": 1.562,
+   "drawdown": -5.89,
+   "annualizedVol": 9.7,
+   "observations": 152,
+   "turnover": 23.5,
+   "costPct": 1.231,
+   "trades": 47,
+   "status": "succeeded"
+  },
+  {
+   "id": "epsilon-5",
+   "label": "Joint execution stress",
+   "changed": "fee ×5 + slippage ×5 + window +30d",
+   "category": "joint",
+   "returnPct": -1.51,
+   "sharpe": -0.284,
+   "drawdown": -7.87,
+   "annualizedVol": 7.82,
+   "observations": 152,
+   "turnover": 23,
+   "costPct": 6.184,
+   "trades": 69,
+   "status": "succeeded"
+  },
+  {
+   "id": "lag-1",
+   "label": "Signal lag +1 bar",
+   "changed": "signal lag +1 bar",
+   "category": "timing",
+   "returnPct": 4.22,
+   "sharpe": 0.958,
+   "drawdown": -7.05,
+   "annualizedVol": 7.45,
+   "observations": 152,
+   "turnover": 26,
+   "costPct": 1.406,
+   "trades": 78,
+   "status": "succeeded"
+  },
+  {
+   "id": "window-minus-30",
+   "label": "Window −30d",
+   "changed": "window -30d",
+   "category": "window",
+   "returnPct": 5.63,
+   "sharpe": 1.222,
+   "drawdown": -5.58,
+   "annualizedVol": 7.77,
+   "observations": 150,
+   "turnover": 22.333,
+   "costPct": 1.21,
+   "trades": 67,
+   "status": "succeeded"
+  },
+  {
+   "id": "drop-spy",
+   "label": "Drop SPY",
+   "changed": "drop SPY",
+   "category": "universe",
+   "returnPct": 2.57,
+   "sharpe": 0.503,
+   "drawdown": -7.06,
+   "annualizedVol": 9.21,
+   "observations": 152,
+   "turnover": 28.5,
+   "costPct": 1.562,
+   "trades": 57,
+   "status": "succeeded"
+  },
+  {
+   "id": "drop-qqq",
+   "label": "Drop QQQ",
+   "changed": "drop QQQ",
+   "category": "universe",
+   "returnPct": 4.02,
+   "sharpe": 0.745,
+   "drawdown": -6.36,
+   "annualizedVol": 9.35,
+   "observations": 152,
+   "turnover": 24,
+   "costPct": 1.32,
+   "trades": 48,
+   "status": "succeeded"
+  },
+  {
+   "id": "drop-iwm",
+   "label": "Drop IWM",
+   "changed": "drop IWM",
+   "category": "universe",
+   "returnPct": 9.26,
+   "sharpe": 1.562,
+   "drawdown": -5.89,
+   "annualizedVol": 9.7,
+   "observations": 152,
+   "turnover": 23.5,
+   "costPct": 1.231,
+   "trades": 47,
+   "status": "succeeded"
+  },
+  {
+   "id": "tail-default",
+   "label": "Jump tail (default preset, q10)",
+   "changed": "jump tail p=0.02 × 8 seeds (q10)",
+   "category": "tail",
+   "returnPct": -24.4,
+   "sharpe": -2.842,
+   "drawdown": -26.38,
+   "annualizedVol": 15.85,
+   "observations": 152,
+   "turnover": 23.667,
+   "costPct": 1.296,
+   "trades": 71,
+   "status": "succeeded",
+   "distribution": {
+    "seeds": 8,
+    "quantile": 0.1,
+    "min": -25.38,
+    "median": -14.49,
+    "max": -3.47,
+    "metric": "net_return"
+   }
+  },
+  {
+   "id": "scenario-shock",
+   "label": "Market-wide −10% over 10 days",
+   "changed": "1 scripted event",
+   "category": "scenario",
+   "returnPct": 2.09,
+   "sharpe": 0.487,
+   "drawdown": -5.59,
+   "annualizedVol": 7.61,
+   "observations": 152,
+   "turnover": 23.333,
+   "costPct": 1.269,
+   "trades": 70,
+   "status": "succeeded"
+  },
+  {
+   "id": "regime-covid",
+   "label": "COVID-2020 shock template",
+   "changed": "2020 COVID-19 shock template from 2025-03-17",
+   "category": "regime",
+   "returnPct": -1.39,
+   "sharpe": -0.285,
+   "drawdown": -8.64,
+   "annualizedVol": 7.21,
+   "observations": 152,
+   "turnover": 20,
+   "costPct": 1.136,
+   "trades": 60,
+   "status": "succeeded"
+  }
+ ],
+ "benchmark": {
+  "id": "benchmark",
+  "label": "Benchmark · buy & hold",
+  "changed": "Strategy → buy & hold (reference, not a test)",
+  "category": "benchmark",
+  "returnPct": 14.62,
+  "sharpe": 2.317,
+  "drawdown": -6.56,
+  "annualizedVol": 9.98,
+  "observations": 152,
+  "turnover": 1,
+  "costPct": 0.054,
+  "trades": 3,
+  "status": "succeeded"
+ },
+ "verdict": {
+  "survivalCount": 10,
+  "testedCount": 13,
+  "failedCount": 0,
+  "worstCase": -24.4,
+  "worstMargin": -24.4,
+  "largestSensitivity": {
+   "runId": "tail-default",
+   "label": "Jump tail (default preset, q10)",
+   "delta": -29.72
+  },
+  "nearestFailure": {
+   "runId": "regime-covid",
+   "label": "COVID-2020 shock template",
+   "value": -1.39
+  },
+  "verdict": "fragile",
+  "reasons": []
+ }
+}

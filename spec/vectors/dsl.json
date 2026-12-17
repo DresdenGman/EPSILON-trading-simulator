@@ -1,0 +1,279 @@
+{
+ "description": "DSL evaluation on CSP-v1 MSFT 2024-01-01..2024-06-28 with params {k: 3}. 'insufficient-history' means flat (warm-up); NaN is reported as the string NaN.",
+ "series": {
+  "symbol": "MSFT",
+  "start": "2024-01-01",
+  "end": "2024-06-28"
+ },
+ "params": {
+  "k": 3
+ },
+ "cases": [
+  {
+   "source": "close",
+   "anchor": 25,
+   "value": 185.48
+  },
+  {
+   "source": "close",
+   "anchor": 60,
+   "value": 168.55
+  },
+  {
+   "source": "close",
+   "anchor": 120,
+   "value": 173.05
+  },
+  {
+   "source": "close[-1]",
+   "anchor": 25,
+   "value": 185.48
+  },
+  {
+   "source": "close[-1]",
+   "anchor": 60,
+   "value": 168.55
+  },
+  {
+   "source": "close[-1]",
+   "anchor": 120,
+   "value": 173.05
+  },
+  {
+   "source": "close[-k]",
+   "anchor": 25,
+   "value": 183.72
+  },
+  {
+   "source": "close[-k]",
+   "anchor": 60,
+   "value": 167.3
+  },
+  {
+   "source": "close[-k]",
+   "anchor": 120,
+   "value": 179.15
+  },
+  {
+   "source": "sma(close, 20)",
+   "anchor": 25,
+   "value": 185.236
+  },
+  {
+   "source": "sma(close, 20)",
+   "anchor": 60,
+   "value": 175.00150000000002
+  },
+  {
+   "source": "sma(close, 20)",
+   "anchor": 120,
+   "value": 174.792
+  },
+  {
+   "source": "highest(high, 10) - lowest(low, 10)",
+   "anchor": 25,
+   "value": 6.800000000000011
+  },
+  {
+   "source": "highest(high, 10) - lowest(low, 10)",
+   "anchor": 60,
+   "value": 11.72999999999999
+  },
+  {
+   "source": "highest(high, 10) - lowest(low, 10)",
+   "anchor": 120,
+   "value": 10.319999999999993
+  },
+  {
+   "source": "stdev(close, 15)",
+   "anchor": 25,
+   "value": 2.374111763726945
+  },
+  {
+   "source": "stdev(close, 15)",
+   "anchor": 60,
+   "value": 3.9763752338027634
+  },
+  {
+   "source": "stdev(close, 15)",
+   "anchor": 120,
+   "value": 2.378434258879047
+  },
+  {
+   "source": "ret(5)",
+   "anchor": 25,
+   "value": 0.01471634115651832
+  },
+  {
+   "source": "ret(5)",
+   "anchor": 60,
+   "value": -0.026959935342339203
+  },
+  {
+   "source": "ret(5)",
+   "anchor": 120,
+   "value": -0.030314916507900858
+  },
+  {
+   "source": "close[-1] / close[-20] - 1 > 0.02",
+   "anchor": 25,
+   "value": 0
+  },
+  {
+   "source": "close[-1] / close[-20] - 1 > 0.02",
+   "anchor": 60,
+   "value": 0
+  },
+  {
+   "source": "close[-1] / close[-20] - 1 > 0.02",
+   "anchor": 120,
+   "value": 0
+  },
+  {
+   "source": "abs(ret(3)) < 0.05 and not (close > sma(close, 50))",
+   "anchor": 25,
+   "value": "insufficient-history"
+  },
+  {
+   "source": "abs(ret(3)) < 0.05 and not (close > sma(close, 50))",
+   "anchor": 60,
+   "value": 1
+  },
+  {
+   "source": "abs(ret(3)) < 0.05 and not (close > sma(close, 50))",
+   "anchor": 120,
+   "value": 0
+  },
+  {
+   "source": "min(close, open) * 2 - max(high, low)",
+   "anchor": 25,
+   "value": 178.67
+  },
+  {
+   "source": "min(close, open) * 2 - max(high, low)",
+   "anchor": 60,
+   "value": 165.67000000000002
+  },
+  {
+   "source": "min(close, open) * 2 - max(high, low)",
+   "anchor": 120,
+   "value": 168.3
+  },
+  {
+   "source": "volume / sma(volume, 5)",
+   "anchor": 25,
+   "value": 1.0830932217747402
+  },
+  {
+   "source": "volume / sma(volume, 5)",
+   "anchor": 60,
+   "value": 1.034931662377264
+  },
+  {
+   "source": "volume / sma(volume, 5)",
+   "anchor": 120,
+   "value": 0.9061708477150536
+  },
+  {
+   "source": "-close[-2] + 3 * 4 / 2",
+   "anchor": 25,
+   "value": -176.67
+  },
+  {
+   "source": "-close[-2] + 3 * 4 / 2",
+   "anchor": 60,
+   "value": -163.76
+  },
+  {
+   "source": "-close[-2] + 3 * 4 / 2",
+   "anchor": 120,
+   "value": -169.49
+  },
+  {
+   "source": "close[-1] == close[-1] or 0",
+   "anchor": 25,
+   "value": 1
+  },
+  {
+   "source": "close[-1] == close[-1] or 0",
+   "anchor": 60,
+   "value": 1
+  },
+  {
+   "source": "close[-1] == close[-1] or 0",
+   "anchor": 120,
+   "value": 1
+  },
+  {
+   "source": "1 / 0",
+   "anchor": 25,
+   "value": "NaN"
+  },
+  {
+   "source": "1 / 0",
+   "anchor": 60,
+   "value": "NaN"
+  },
+  {
+   "source": "1 / 0",
+   "anchor": 120,
+   "value": "NaN"
+  },
+  {
+   "source": "not (1 / 0)",
+   "anchor": 25,
+   "value": 1
+  },
+  {
+   "source": "not (1 / 0)",
+   "anchor": 60,
+   "value": 1
+  },
+  {
+   "source": "not (1 / 0)",
+   "anchor": 120,
+   "value": 1
+  },
+  {
+   "source": "(1 / 0) and 1",
+   "anchor": 25,
+   "value": 0
+  },
+  {
+   "source": "(1 / 0) and 1",
+   "anchor": 60,
+   "value": 0
+  },
+  {
+   "source": "(1 / 0) and 1",
+   "anchor": 120,
+   "value": 0
+  },
+  {
+   "source": "sma(close, 130)",
+   "anchor": 25,
+   "value": "insufficient-history"
+  },
+  {
+   "source": "sma(close, 130)",
+   "anchor": 60,
+   "value": "insufficient-history"
+  },
+  {
+   "source": "sma(close, 130)",
+   "anchor": 120,
+   "value": "insufficient-history"
+  }
+ ],
+ "invalid": [
+  "close >",
+  "sma(close)",
+  "sma(1, 2)",
+  "foo(1)",
+  "(1",
+  "1 $ 2",
+  "close[1][2]",
+  "and",
+  "ret(1, 2)"
+ ]
+}

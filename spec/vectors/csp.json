@@ -1,0 +1,97 @@
+{
+ "description": "CSP-v1 controlled synthetic bars. Values must match exactly (they are rounded to cents; volume is an integer).",
+ "cases": [
+  {
+   "symbol": "AAPL",
+   "start": "2020-01-01",
+   "end": "2020-03-31",
+   "count": 65,
+   "sha256": "e19a129e5c4ea735be3c67d679351bc0806247fd1c82c116982150116bd7709d",
+   "first": {
+    "date": "2020-01-01",
+    "open": 218.82,
+    "high": 220.76,
+    "low": 213.2,
+    "close": 215.15,
+    "volume": 1331700
+   },
+   "last": {
+    "date": "2020-03-31",
+    "open": 225.47,
+    "high": 227.4,
+    "low": 224.81,
+    "close": 226.75,
+    "volume": 990513
+   }
+  },
+  {
+   "symbol": "SPY",
+   "start": "2024-12-20",
+   "end": "2025-01-10",
+   "count": 16,
+   "sha256": "612592a62ada3c68164bfc105926211ac1735efe60f3ed5256f53e1a26f01ff9",
+   "first": {
+    "date": "2024-12-20",
+    "open": 451.73,
+    "high": 453.58,
+    "low": 444.46,
+    "close": 446.31,
+    "volume": 1362177
+   },
+   "last": {
+    "date": "2025-01-10",
+    "open": 472.74,
+    "high": 475.28,
+    "low": 462.51,
+    "close": 465.05,
+    "volume": 1065191
+   }
+  },
+  {
+   "symbol": "BRK.B",
+   "start": "2026-06-01",
+   "end": "2026-06-30",
+   "count": 22,
+   "sha256": "fcd33edfd838220619cda81bc6ace969b32d92c05a6ce60bc338827998129dcf",
+   "first": {
+    "date": "2026-06-01",
+    "open": 120.54,
+    "high": 121.45,
+    "low": 119.27,
+    "close": 120.19,
+    "volume": 1128544
+   },
+   "last": {
+    "date": "2026-06-30",
+    "open": 120.89,
+    "high": 121.84,
+    "low": 119.89,
+    "close": 120.84,
+    "volume": 1382197
+   }
+  },
+  {
+   "symbol": "Q",
+   "start": "2021-02-26",
+   "end": "2021-03-03",
+   "count": 4,
+   "sha256": "18231af4deaec4523b1ff4fd535b7644a65153b5b9a33e71fef1706f10333e27",
+   "first": {
+    "date": "2021-02-26",
+    "open": 152.7,
+    "high": 153.39,
+    "low": 150.02,
+    "close": 150.71,
+    "volume": 1301431
+   },
+   "last": {
+    "date": "2021-03-03",
+    "open": 151.55,
+    "high": 152.2,
+    "low": 149.09,
+    "close": 149.75,
+    "volume": 946824
+   }
+  }
+ ]
+}
