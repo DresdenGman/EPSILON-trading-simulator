@@ -2,7 +2,10 @@
 
 import { useEffect } from "react";
 
-export type ImpactEvent = "site_visit" | "lab_opened" | "challenge_opened" | "reproduce_opened";
+import type { ClientImpactEventName } from "../lib/impact-contract";
+
+export type ImpactEvent = ClientImpactEventName;
+export type ImpactDetail = { verdict?: string; axis?: string; mode?: string };
 
 const SESSION_KEY = "epsilon_impact_session_v1";
 const SOURCE_KEY = "epsilon_impact_source_v1";
@@ -43,6 +46,7 @@ function sourceLabel() {
 
 export async function recordImpactEvent(
   event: ImpactEvent,
+  options: { detail?: ImpactDetail; artifactHash?: string } = {},
 ) {
   if (typeof window === "undefined") return;
   const payload = {
@@ -50,6 +54,8 @@ export async function recordImpactEvent(
     sessionId: sessionId(),
     source: sourceLabel(),
     path: window.location.pathname.slice(0, 120),
+    ...(options.detail ? { detail: options.detail } : {}),
+    ...(options.artifactHash ? { artifactHash: options.artifactHash } : {}),
   };
   try {
     await fetch("/api/impact/events", {

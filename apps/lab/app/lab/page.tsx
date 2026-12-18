@@ -1,158 +1,237 @@
 "use client";
 
 import Link from "next/link";
+import { ProtocolHeader } from "../../components/protocol/protocol-shell";
 import { useEffect, useMemo, useState } from "react";
-import { stripLedger, type LedgerEntry, type Strategy } from "../../lib/backtest";
-import { createEvidenceArtifact, describeRule, evidenceDigest, EVIDENCE_LIMITATIONS, EPSILON_SOFTWARE_REVISION, EPSILON_EVIDENCE_FORMAT, evaluateEvidence, type EvidenceRun, type EvidenceVerdict, type FalsificationRule, type Metric, type Operator } from "../../lib/evidence-contract";
-import { makeSyntheticRuns } from "../../lib/synthetic";
+import {
+  AXES, csvProvenance, describeRule, draftFromText, encodePortable, extendedSet, forkLineage, isRule, openDataPack, parseCsv, registerCustom,
+  standardSetV1, STDLIB, TAIL_PRESETS, compileStrategy, type AxisId, type DataPack, type DataProvenance, type Draft, type EvidenceV3,
+  type FalsificationRule, type Metric, type Operator, type Perturbation, type Series, type StrategySpec, type Trial,
+} from "../../lib/core";
+import { runInvestigation } from "../../lib/run-client";
+import { signInBrowser } from "../../lib/signing";
 import { recordImpactEvent } from "../../components/impact-tracker";
+import { EvidenceView } from "../../components/protocol/evidence-view";
 import referenceCase from "../../data/cases/historical-sensitivity-001.json";
-import type { SoftwareBuild } from "../../lib/build-info";
 
-type Evidence = {
-  format: string;
-  generatedAt: string;
-  artifactHash: string;
-  evidenceId: string;
-  integrity: { algorithm: "SHA-256"; scope: string; authenticity: string };
-  softwareRevision: string;
-  software?: SoftwareBuild;
-  claim: string;
-  falsification: string;
-  config: { strategy: string; start: string; end: string; universe: string; fee: number; slippage: number };
-  mode: "controlled-synthetic" | "historical-market-data";
-  provenance: { provider: string; adjusted: boolean; symbols: string[]; dataFingerprint: string; timing: string };
-  falsificationRule: FalsificationRule;
-  verdict: EvidenceVerdict;
-  runs: EvidenceRun[];
-  baselineLedger: LedgerEntry[];
-  limitations: string[];
-};
+type DataMode = "synthetic" | "csv" | "pack" | "provider";
+type LoadedData = { series: Series; provenance: DataProvenance; label: string } | null;
 
-const metricLabels: Record<Metric, string> = { net_return: "Net total return", max_drawdown: "Maximum drawdown", sharpe: "Annualized Sharpe" };
+const TRIALS_KEY = "epsilon_trials_v1";
+const metricLabels: Record<Metric, string> = { net_return: "Net total return (%)", max_drawdown: "Maximum drawdown (%)", sharpe: "Annualized Sharpe" };
 const operatorLabels: Record<Operator, string> = { gt: ">", gte: "≥", lt: "<", lte: "≤" };
+const V2_TO_ID: Record<string, string> = { "Buy & Hold": "buy-and-hold", "Moving Average (20-day)": "moving-average-20", "Momentum (2%)": "momentum-2pct" };
 
-function polyline(path: number[]) {
-  const min = Math.min(...path) - 1;
-  const max = Math.max(...path) + 1;
-  return path.map((value, index) => `${(index / (path.length - 1)) * 640},${190 - ((value - min) / (max - min || 1)) * 150}`).join(" ");
-}
-
-function displayMetric(value: number, metric: Metric) {
-  return `${value > 0 ? "+" : ""}${value.toFixed(metric === "sharpe" ? 3 : 2)}${metric === "sharpe" ? "" : "%"}`;
+function catalogue(universe: string[], start: string): Array<{ group: string; items: Perturbation[] }> {
+  const extended = extendedSet(universe, start);
+  return [
+    { group: "Standard set v1 (comparable with evidence v2)", items: standardSetV1() },
+    { group: "Timing · window · universe", items: extended.filter((item) => ["lag-1", "window-minus-30"].includes(item.id) || item.id.startsWith("drop-")) },
+    { group: "Tail · scenario · regime", items: [
+      ...extended.filter((item) => ["tail-default", "scenario-shock", "regime-covid"].includes(item.id)),
+      { id: "tail-aggressive", label: "Aggressive jump tail (q10)", edits: [{ category: "tail", ...TAIL_PRESETS.aggressive, seeds: 40, quantile: 0.1 }] },
+      { id: "regime-gfc", label: "GFC-2008 shock template", edits: [{ category: "regime", template: "GFC-2008" }] },
+      { id: "regime-tech", label: "2021 tech correction template", edits: [{ category: "regime", template: "TECH-2021" }] },
+    ] },
+  ];
 }
 
 export default function LabPage() {
-  const [claim, setClaim] = useState("Momentum remains positive after plausible execution costs.");
+  const [prompt, setPrompt] = useState("A 20-day moving average on SPY and QQQ keeps net return above 0% from 2025-01-02 to 2025-12-31 under every stress.");
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [claim, setClaim] = useState("A 20-day moving-average filter on SPY and QQQ stays profitable after realistic costs.");
   const [metric, setMetric] = useState<Metric>("net_return");
   const [operator, setOperator] = useState<Operator>("gt");
   const [threshold, setThreshold] = useState(0);
-  const [strategy, setStrategy] = useState<Strategy>("Momentum (2%)");
-  const [start, setStart] = useState("2024-01-01");
-  const [end, setEnd] = useState("2024-06-30");
-  const [universe, setUniverse] = useState("AAPL,MSFT,GOOGL");
-  const [fee, setFee] = useState(0.0001);
+  const [scope, setScope] = useState<"all" | "any">("all");
+  const [strategyId, setStrategyId] = useState("moving-average-20");
+  const [customSpec, setCustomSpec] = useState(JSON.stringify({ id: "my-breakout", name: "Breakout", signal: "close[-1] > highest(close, lookback)", params: { lookback: { default: 20, min: 2, max: 250, integer: true } } }, null, 2));
+  const [paramOverrides, setParamOverrides] = useState<Record<string, number>>({});
+  const [universe, setUniverse] = useState("SPY,QQQ");
+  const [start, setStart] = useState("2025-01-02");
+  const [end, setEnd] = useState("2025-12-31");
+  const [fee, setFee] = useState(0.0005);
   const [slippage, setSlippage] = useState(0.01);
-  const [dataMode, setDataMode] = useState<"synthetic" | "historical">("synthetic");
-  const [historicalAvailable, setHistoricalAvailable] = useState(false);
-  const [evidence, setEvidence] = useState<Evidence | null>(null);
-  const [status, setStatus] = useState("Ready / define the rejection rule");
-  const [locked, setLocked] = useState(false);
+  const [lag, setLag] = useState(0);
+  const [dataMode, setDataMode] = useState<DataMode>("synthetic");
+  const [loaded, setLoaded] = useState<LoadedData>(null);
+  const [providerAvailable, setProviderAvailable] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(["epsilon-1", "epsilon-2", "epsilon-3", "epsilon-4", "epsilon-5", "lag-1", "tail-default", "regime-covid"]));
+  const [customPerturbations, setCustomPerturbations] = useState<Perturbation[]>([]);
+  const [customDraft, setCustomDraft] = useState({ label: "", rationale: "", fee: "", slippage: "", lag: "" });
+  const [axes, setAxes] = useState<Set<AxisId>>(() => new Set(AXES));
+  const [surface, setSurface] = useState(true);
+  const [nullSamples, setNullSamples] = useState(100);
+  const [parent, setParent] = useState<EvidenceV3 | null>(null);
+  const [forkChange, setForkChange] = useState("");
+  const [evidence, setEvidence] = useState<EvidenceV3 | null>(null);
+  const [trials, setTrials] = useState<Trial[]>([]);
+  const [status, setStatus] = useState("Ready / state the claim and the rule that would reject it");
   const [pending, setPending] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const rule = useMemo<FalsificationRule>(() => ({ metric, operator, threshold, perturbationScope: "all" }), [metric, operator, threshold]);
-  const controlsDisabled = locked || pending;
+  const [locked, setLocked] = useState(false);
+  const [permalink, setPermalink] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+
+  const symbols = useMemo(() => universe.split(",").map((item) => item.trim().toUpperCase()).filter(Boolean), [universe]);
+  const rule = useMemo<FalsificationRule>(() => ({ metric, operator, threshold, perturbationScope: scope }), [metric, operator, threshold, scope]);
+  const groups = useMemo(() => catalogue(symbols, start), [symbols, start]);
+  const baseSpec = useMemo<StrategySpec | null>(() => {
+    if (strategyId !== "custom") return STDLIB.find((item) => item.id === strategyId) ?? null;
+    try { return JSON.parse(customSpec) as StrategySpec; } catch { return null; }
+  }, [strategyId, customSpec]);
+  const strategyError = useMemo(() => {
+    if (!baseSpec) return "Strategy JSON does not parse.";
+    try { compileStrategy(baseSpec, paramOverrides); return null; } catch (error) { return error instanceof Error ? error.message : "Invalid strategy."; }
+  }, [baseSpec, paramOverrides]);
+  const disabled = pending || locked;
 
   useEffect(() => {
+    // The trial ledger lives in sessionStorage (an external store); read it after mount.
+    queueMicrotask(() => { try { setTrials(JSON.parse(window.sessionStorage.getItem(TRIALS_KEY) ?? "[]") as Trial[]); } catch { setTrials([]); } });
     fetch("/api/health", { cache: "no-store" }).then((response) => response.json()).then((payload) => {
-      const health = payload as { historicalAdapter?: { configured?: boolean; enabled?: boolean; suggestedRange?: { start?: string; end?: string } } };
-      const available = Boolean(health.historicalAdapter?.configured && health.historicalAdapter?.enabled);
-      setHistoricalAvailable(available);
-      if (available) {
-        const suggested = health.historicalAdapter?.suggestedRange;
-        if (suggested?.start && suggested.end) {
-          setStart(suggested.start);
-          setEnd(suggested.end);
-        }
-        setDataMode("historical");
-      }
-    }).catch(() => setHistoricalAvailable(false));
+      const health = payload as { historicalAdapter?: { configured?: boolean; enabled?: boolean } };
+      setProviderAvailable(Boolean(health.historicalAdapter?.configured && health.historicalAdapter?.enabled));
+    }).catch(() => setProviderAvailable(false));
   }, []);
 
-  function validateInputs() {
-    const symbols = universe.split(",").map((symbol) => symbol.trim()).filter(Boolean);
-    if (!claim.trim() || claim.trim().length > 240) return "Claim must contain 1–240 characters";
-    if (!symbols.length || symbols.length > 5 || symbols.some((symbol) => !/^[A-Z][A-Z0-9.-]{0,9}$/.test(symbol))) return "Use one to five valid ticker symbols";
-    const range = (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000;
-    if (!Number.isFinite(range) || range < 30 || range > 730) return "Date range must be between 30 days and 2 years";
-    if (fee < 0 || fee > 0.02 || slippage < 0 || slippage > 10) return "Execution assumptions are outside supported bounds";
+  function applyDraft() {
+    if (!draft) return;
+    if (draft.rule) { setMetric(draft.rule.metric); setOperator(draft.rule.operator); setThreshold(draft.rule.threshold); setScope(draft.rule.perturbationScope); }
+    if (draft.strategy) {
+      const known = STDLIB.find((item) => item.signal === draft.strategy?.signal && item.id !== draft.strategy?.id);
+      if (known) { setStrategyId(known.id); setParamOverrides(Object.fromEntries(Object.entries(draft.strategy.params ?? {}).map(([name, spec]) => [name, spec.default]))); }
+      else { setStrategyId("custom"); setCustomSpec(JSON.stringify(draft.strategy, null, 2)); }
+    }
+    if (draft.universe.length) setUniverse(draft.universe.join(","));
+    if (draft.window) { setStart(draft.window.start); setEnd(draft.window.end); }
+    setClaim(prompt.slice(0, 240));
+    setDraft(null);
+    setStatus("Draft applied / review every field before locking — the draft is a reading, not a decision");
+  }
+
+  async function onCsv(file: File | undefined) {
+    if (!file) return;
+    try {
+      if (file.size > 20_000_000) throw new Error("CSV files are limited to 20 MB.");
+      const parsed = parseCsv(await file.text(), file.name.replace(/\..*$/, "").toUpperCase().replace(/[^A-Z0-9.-]/g, "").slice(0, 10) || "CSV");
+      setLoaded({ series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, file.name), label: `${file.name} · ${Object.keys(parsed.series).join(", ")}` });
+      setUniverse(Object.keys(parsed.series).slice(0, 8).join(","));
+      const dates = Object.values(parsed.series).flat().map((bar) => bar.date).sort();
+      if (dates.length) { setStart(dates[Math.min(dates.length - 1, 60)]); setEnd(dates[dates.length - 1]); }
+      setStatus("CSV parsed in this browser / bars never leave the page");
+      void recordImpactEvent("csv_loaded", { detail: { mode: parsed.adjusted ? "adjusted" : "unadjusted" } });
+    } catch (error) { setLoaded(null); setStatus(error instanceof Error ? error.message : "CSV could not be read."); }
+  }
+
+  async function onPack(file: File | undefined) {
+    if (!file) return;
+    try {
+      const opened = openDataPack(JSON.parse(await file.text()) as DataPack);
+      setLoaded({ ...opened, label: opened.provenance.source });
+      setUniverse(Object.keys(opened.series).slice(0, 8).join(","));
+      setStatus("Data pack verified (approved, licensed, hash matches)");
+    } catch (error) { setLoaded(null); setStatus(error instanceof Error ? error.message : "Pack could not be opened."); }
+  }
+
+  function registerCustomPerturbation() {
+    const { label, rationale } = customDraft;
+    const overrides: Record<string, number> = {};
+    if (customDraft.fee !== "") overrides.fee = Number(customDraft.fee);
+    if (customDraft.slippage !== "") overrides.slippage = Number(customDraft.slippage);
+    if (customDraft.lag !== "") overrides.lag = Number(customDraft.lag);
+    if (!label.trim() || !rationale.trim()) { setStatus("A custom perturbation needs a label and a rationale written before the run."); return; }
+    if (!Object.keys(overrides).length || Object.values(overrides).some((value) => !Number.isFinite(value) || value < 0)) { setStatus("Give at least one non-negative override (fee, slippage or lag)."); return; }
+    const edit = registerCustom({ category: "custom", label: label.trim().slice(0, 80), rationale: rationale.trim().slice(0, 500), overrides });
+    const perturbation: Perturbation = { id: `custom-${edit.registrationHash.slice(0, 8)}`, label: edit.label, edits: [edit] };
+    setCustomPerturbations((items) => [...items, perturbation]);
+    setSelected((items) => new Set(items).add(perturbation.id));
+    setCustomDraft({ label: "", rationale: "", fee: "", slippage: "", lag: "" });
+    setStatus(`Registered “${edit.label}” at ${edit.registeredAt} · hash ${edit.registrationHash.slice(0, 12)}`);
+  }
+
+  function chosenPerturbations(extra: Perturbation[] = []): Perturbation[] {
+    const all = [...groups.flatMap((group) => group.items), ...customPerturbations, ...extra];
+    const seen = new Set<string>();
+    return all.filter((item) => (selected.has(item.id) || extra.includes(item)) && !seen.has(item.id) && seen.add(item.id));
+  }
+
+  function validate(): string | null {
+    if (!claim.trim() || claim.length > 240) return "The claim must contain 1–240 characters.";
+    if (!isRule(rule)) return "The rule is incomplete.";
+    if (strategyError) return strategyError;
+    if (!symbols.length || symbols.length > 8 || symbols.some((item) => !/^[A-Z][A-Z0-9.-]{0,9}$/.test(item))) return "Use one to eight valid ticker symbols.";
+    const days = (Date.parse(end) - Date.parse(start)) / 86_400_000;
+    if (!Number.isFinite(days) || days < 30 || days > 3650) return "The window must span 30 days to 10 years.";
+    if (!(fee >= 0 && fee <= 0.05 && slippage >= 0 && slippage <= 10)) return "Costs are outside supported bounds.";
+    if ((dataMode === "csv" || dataMode === "pack") && !loaded) return "Load a data file first.";
+    if (parent && !forkChange.trim()) return "A fork must say what changed from its parent.";
     return null;
   }
 
-  function loadReferenceCase() {
-    if (controlsDisabled || !historicalAvailable) return;
-    setDataMode("historical");
-    setClaim(referenceCase.claim);
-    setMetric(referenceCase.falsificationRule.metric as Metric);
-    setOperator(referenceCase.falsificationRule.operator as Operator);
-    setThreshold(referenceCase.falsificationRule.threshold);
-    setStrategy(referenceCase.strategy as Strategy);
-    setStart(referenceCase.start);
-    setEnd(referenceCase.end);
-    setUniverse(referenceCase.universe.join(","));
-    setFee(referenceCase.fee);
-    setSlippage(referenceCase.slippage);
-    setStatus("Reference case 001 loaded / review the fixed inputs, then lock & run");
-  }
-
-  async function runEvidence() {
-    if (controlsDisabled) return;
-    const validation = validateInputs();
-    if (validation) { setStatus(validation); return; }
+  async function run(extra: Perturbation[] = []) {
+    const problem = validate();
+    if (problem) { setStatus(problem); return; }
+    const perturbations = chosenPerturbations(extra);
+    if (!perturbations.length) { setStatus("Choose at least one perturbation."); return; }
     setPending(true);
-    setCopied(false);
+    setPermalink(null);
+    setNotice("");
+    setStatus(`Running ${perturbations.length} perturbations, ε* on ${axes.size} axes${surface ? ", the survival surface" : ""}${nullSamples ? ` and ${nullSamples} null-twin markets` : ""}…`);
+    const strategy = { ...(baseSpec as StrategySpec), params: Object.fromEntries(Object.entries(baseSpec?.params ?? {}).map(([name, spec]) => [name, { ...spec, default: paramOverrides[name] ?? spec.default }])) };
+    const config = { strategy: strategy.id, start, end, universe: symbols, fee, slippage, lag };
+    const lineage = parent ? forkLineage(parent, forkChange) : undefined;
     try {
-      if (dataMode === "synthetic") {
-        const computed = makeSyntheticRuns({ strategy, start, end, universe, fee, slippage });
-        const baselineLedger = computed[0].ledger;
-        const runs = computed.map(stripLedger);
-        const core = {
-          format: EPSILON_EVIDENCE_FORMAT,
-          softwareRevision: EPSILON_SOFTWARE_REVISION,
-          claim: claim.trim(),
-          falsification: describeRule(rule),
-          config: { strategy, start, end, universe, fee, slippage },
-          mode: "controlled-synthetic" as const,
-          provenance: { provider: "EPSILON deterministic demonstration", adjusted: false, symbols: universe.split(","), dataFingerprint: await evidenceDigest({ strategy, start, end, universe }), timing: "Illustrative deterministic arithmetic; not observed market history." },
-          falsificationRule: rule,
-          verdict: evaluateEvidence(runs, rule),
-          runs,
-          baselineLedger,
-          limitations: [...EVIDENCE_LIMITATIONS],
-        };
-        setEvidence(await createEvidenceArtifact(core));
-        setLocked(true);
-        setStatus("Evidence field complete / six controlled computations");
-        return;
+      let artifact: EvidenceV3;
+      if (dataMode === "provider") {
+        const response = await fetch("/api/evidence/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ claim, falsification: describeRule(rule), rule, config, strategy, perturbations, epsilon: [...axes], lineage }) });
+        const payload = await response.json() as EvidenceV3 & { error?: string };
+        if (!response.ok) throw new Error(payload.error ?? "Provider run failed.");
+        artifact = payload;
+      } else {
+        const result = await runInvestigation({
+          claim, falsification: describeRule(rule), rule, config, strategy, perturbations,
+          data: loaded && (dataMode === "csv" || dataMode === "pack") ? { series: loaded.series, provenance: loaded.provenance } : undefined,
+          epsilon: [...axes], surface, nullTwin: nullSamples ? { samples: nullSamples } : false, lineage,
+        }, trials);
+        artifact = result.artifact;
+        setTrials(result.trials);
+        window.sessionStorage.setItem(TRIALS_KEY, JSON.stringify(result.trials));
       }
-      setStatus("Fetching adjusted daily bars / computing six server-side runs");
-      const result = await fetch("/api/evidence/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ claim, falsificationRule: rule, strategy, start, end, universe: universe.split(","), fee, slippage }) });
-      const payload = await result.json() as Evidence & { error?: string };
-      if (!result.ok) throw new Error(payload.error ?? "Historical evidence failed.");
-      setEvidence(payload);
+      setEvidence(artifact);
       setLocked(true);
-      setStatus("Historical evidence complete / six server-side computations");
+      setParent(null);
+      setForkChange("");
+      setStatus(`Done / ${artifact.verdict.verdict} · ${artifact.verdict.survivalCount}/${artifact.verdict.testedCount}`);
+      void recordImpactEvent("field_run", { detail: { verdict: artifact.verdict.verdict } });
+      if (artifact.epsilon?.weakest) void recordImpactEvent("epsilon_profile", { detail: { axis: artifact.epsilon.weakest.axis } });
+      if (lineage) void recordImpactEvent("evidence_forked", { detail: { verdict: artifact.verdict.verdict } });
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Historical evidence failed");
+      setStatus(error instanceof Error ? error.message : "The run failed.");
     } finally {
       setPending(false);
     }
   }
 
-  function downloadEvidence() {
+  function adopt(perturbation: Perturbation) {
     if (!evidence) return;
-    const blob = new Blob([JSON.stringify(evidence, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
+    setSelected((items) => new Set(items).add(perturbation.id));
+    if (!groups.some((group) => group.items.some((item) => item.id === perturbation.id))) setCustomPerturbations((items) => items.some((item) => item.id === perturbation.id) ? items : [...items, perturbation]);
+    setParent(evidence);
+    setForkChange(`Added red-team perturbation: ${perturbation.label}`);
+    setLocked(false);
+    setStatus("Red-team perturbation added / the next run is a fork of the current evidence — review and run");
+  }
+
+  function startFork() {
+    if (!evidence) return;
+    setParent(evidence);
+    setLocked(false);
+    setStatus("Forking / change one assumption, say what changed, then run");
+  }
+
+  function download() {
+    if (!evidence) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(evidence, null, 2)], { type: "application/json" }));
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = `epsilon-${evidence.artifactHash.slice(0, 12)}.json`;
@@ -160,81 +239,180 @@ export default function LabPage() {
     URL.revokeObjectURL(url);
   }
 
-  async function copySummary() {
+  async function sign() {
     if (!evidence) return;
-    await navigator.clipboard.writeText(`EPSILON ${evidence.verdict.verdict.toUpperCase()} · ${evidence.verdict.survivalCount}/${evidence.verdict.testedCount} perturbations survived · ${metricLabels[evidence.falsificationRule.metric]} worst case ${displayMetric(evidence.verdict.worstCase, evidence.falsificationRule.metric)} · artifact ${evidence.artifactHash.slice(0, 12)}`);
-    setCopied(true);
+    try {
+      const signed = await signInBrowser(evidence);
+      setEvidence(signed);
+      setNotice("Signed with this browser's Ed25519 key. The signature sits outside the hash, so the artifact hash is unchanged.");
+      void recordImpactEvent("evidence_signed", { artifactHash: evidence.artifactHash });
+    } catch { setNotice("This browser does not support Ed25519 signing."); }
   }
 
-  function editExperiment() {
-    setLocked(false);
-    setEvidence(null);
-    setCopied(false);
-    setStatus("Ready / revise the inputs and run a new evidence field");
+  async function publish() {
+    if (!evidence) return;
+    setNotice("Publishing…");
+    try {
+      const response = await fetch("/api/evidence", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(evidence) });
+      const payload = await response.json() as { url?: string; error?: string };
+      if (!response.ok || !payload.url) throw new Error(payload.error ?? "Publishing failed.");
+      setPermalink(`${window.location.origin}${payload.url}`);
+      setNotice("Published. Anyone can open the permalink and re-verify the hash in their own browser.");
+      void recordImpactEvent("evidence_published", { artifactHash: evidence.artifactHash });
+    } catch (error) {
+      const portable = await encodePortable(evidence);
+      const url = `${window.location.origin}/e/view#${portable}`;
+      setPermalink(url);
+      setNotice(`${error instanceof Error ? error.message : "Publishing is unavailable"} — a portable link that carries the whole artifact was made instead.`);
+    }
   }
+
+  async function portableLink() {
+    if (!evidence) return;
+    const url = `${window.location.origin}/e/view#${await encodePortable(evidence)}`;
+    await navigator.clipboard.writeText(url).catch(() => undefined);
+    setPermalink(url);
+    setNotice("Portable link copied. It contains the whole artifact; nothing is stored on a server.");
+  }
+
+  function loadCase001() {
+    setClaim(referenceCase.claim);
+    setMetric(referenceCase.falsificationRule.metric as Metric);
+    setOperator(referenceCase.falsificationRule.operator as Operator);
+    setThreshold(referenceCase.falsificationRule.threshold);
+    setScope(referenceCase.falsificationRule.perturbationScope as "all" | "any");
+    setStrategyId(V2_TO_ID[referenceCase.strategy] ?? "momentum-2pct");
+    setParamOverrides({});
+    setStart(referenceCase.start);
+    setEnd(referenceCase.end);
+    setUniverse(referenceCase.universe.join(","));
+    setFee(referenceCase.fee);
+    setSlippage(referenceCase.slippage);
+    setLag(0);
+    setSelected(new Set(["epsilon-1", "epsilon-2", "epsilon-3", "epsilon-4", "epsilon-5"]));
+    setStatus(dataMode === "provider" ? "Case 001 loaded / historical bars from the provider" : "Case 001 loaded / on synthetic data this is a method demonstration, not the recorded historical case");
+  }
+
+  const paramSpecs = Object.entries(baseSpec?.params ?? {});
 
   return (
     <main className="lab-shell" id="main-content">
       <a className="skip-link" href="#experiment">Skip to experiment</a>
-      <header className="lab-header">
-        <Link href="/" className="brand"><span className="epsilon-glyph">ε</span><span>EPSILON</span></Link>
-        <div className="lab-sequence"><span>01 Define</span><span>02 Perturb</span><span>03 Challenge</span></div>
-        <Link href="/status" className="quiet-link">System disclosure →</Link>
-      </header>
+      <ProtocolHeader />
       <section className="lab-intro">
-        <div><p className="eyebrow">Perturbation laboratory / ε</p><h1>Test the neighborhood,<br /><span>not only the line.</span></h1></div>
-        <p>Pre-register a machine-readable rejection rule, compute one baseline, then challenge it with atomic and joint stresses.</p>
+        <div><p className="eyebrow">Evidence protocol v3 / lab</p><h1>Find the distance<br /><span>at which it breaks.</span></h1></div>
+        <p>Fix the rule that would reject your claim, run it through eight kinds of perturbation, and measure ε* — how far each assumption can move before the claim fails. Everything computes in this browser.</p>
       </section>
 
       <div className="lab-grid" id="experiment">
         <section className="setup-panel" aria-label="Experiment setup">
-          <div className="panel-title"><div><p className="eyebrow">01 / Define</p><h2>One claim. One rejection rule.</h2></div><span className={`mode-pill ${dataMode === "historical" ? "mode-live" : ""}`}>{dataMode === "synthetic" ? "Demonstration" : "Historical / real data"}</span></div>
-          <label>Data mode<select disabled={controlsDisabled} value={dataMode} onChange={(event) => setDataMode(event.target.value as "synthetic" | "historical")}><option value="historical" disabled={!historicalAvailable}>Historical market data{historicalAvailable ? " · available" : " · unavailable"}</option><option value="synthetic">Deterministic demonstration</option></select></label>
-          <p className="field-note">{dataMode === "historical" ? "Adjusted daily bars are fetched server-side; the provider credential never enters the browser." : "A transparent deterministic sample for learning the workflow—not empirical market evidence."}</p>
-          <button className="edit-button" disabled={controlsDisabled || !historicalAvailable} onClick={loadReferenceCase}>Load fixed historical case 001</button>
-          <p className="field-note">SPY + QQQ · fixed dates and costs · no expected verdict. <a href="https://github.com/DresdenGman/EPSILON-trading-simulator/blob/main/docs/REFERENCE_CASE.md" target="_blank" rel="noreferrer">Reproduction guide ↗</a>{!historicalAvailable && " Historical configuration is required; this case will not run on synthetic data."}</p>
-          <label>Falsifiable claim<textarea disabled={controlsDisabled} maxLength={240} value={claim} onChange={(event) => setClaim(event.target.value)} rows={3} /></label>
-          <fieldset className="rule-fieldset" disabled={controlsDisabled}>
+          <div className="panel-title"><div><p className="eyebrow">00 / Say it in words</p><h2>Draft from a sentence</h2></div></div>
+          <label>Your claim, in plain language<textarea disabled={disabled} rows={3} maxLength={1000} value={prompt} onChange={(event) => setPrompt(event.target.value)} /></label>
+          <div className="run-actions"><button type="button" className="edit-button" disabled={disabled} onClick={() => setDraft(draftFromText(prompt))}>Draft rule & strategy</button></div>
+          {draft ? (
+            <section className="draft-box" aria-live="polite" aria-label="Draft">
+              <p className="eyebrow">Draft · {draft.confidence} · needs your confirmation</p>
+              <ul>{draft.explanation.map((line) => <li key={line}>{line}</li>)}{draft.unresolved.map((line) => <li key={line} className="unresolved">{line}</li>)}</ul>
+              <div className="run-actions"><button type="button" className="edit-button" onClick={applyDraft} disabled={draft.confidence === "none"}>I have read it — apply</button><button type="button" className="edit-button" onClick={() => setDraft(null)}>Discard</button></div>
+            </section>
+          ) : null}
+
+          <div className="panel-title"><div><p className="eyebrow">01 / Define</p><h2>One claim. One rejection rule.</h2></div><span className={`mode-pill ${dataMode !== "synthetic" ? "mode-live" : ""}`}>{{ synthetic: "Synthetic", csv: "Your CSV", pack: "Open pack", provider: "Provider" }[dataMode]}</span></div>
+          <label>Falsifiable claim<textarea disabled={disabled} maxLength={240} value={claim} onChange={(event) => setClaim(event.target.value)} rows={2} /></label>
+          <fieldset className="rule-fieldset" disabled={disabled}>
             <legend>Machine rejection rule</legend>
-            <div className="rule-grid">
-              <label>Metric<select value={metric} onChange={(event) => setMetric(event.target.value as Metric)}><option value="net_return">Net total return</option><option value="max_drawdown">Maximum drawdown</option><option value="sharpe">Annualized Sharpe</option></select></label>
+            <div className="rule-grid rule-grid-4">
+              <label>Metric<select value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>{Object.entries(metricLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
               <label>Must be<select value={operator} onChange={(event) => setOperator(event.target.value as Operator)}>{Object.entries(operatorLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <label>Threshold<input type="number" step={metric === "sharpe" ? "0.1" : "0.5"} min="-1000" max="1000" value={threshold} onChange={(event) => setThreshold(Number(event.target.value))} /></label>
+              <label>Threshold<input type="number" step={metric === "sharpe" ? "0.1" : "0.5"} value={threshold} onChange={(event) => setThreshold(Number(event.target.value))} /></label>
+              <label>Under<select value={scope} onChange={(event) => setScope(event.target.value as "all" | "any")}><option value="all">every perturbation</option><option value="any">any perturbation</option></select></label>
             </div>
             <p>{describeRule(rule)}</p>
           </fieldset>
+
+          <label>Data<select disabled={disabled} value={dataMode} onChange={(event) => { setDataMode(event.target.value as DataMode); setLoaded(null); }}>
+            <option value="synthetic">Controlled synthetic market (CSP-v1)</option>
+            <option value="csv">Your CSV — computed in this browser</option>
+            <option value="pack">Open data pack (verified by hash)</option>
+            <option value="provider" disabled={!providerAvailable}>Server data provider{providerAvailable ? "" : " · not configured"}</option>
+          </select></label>
+          {dataMode === "csv" ? <label className="file-input">CSV with date + close (or adj close), optional symbol column<input disabled={disabled} type="file" accept=".csv,text/csv" onChange={(event) => void onCsv(event.target.files?.[0])} /></label> : null}
+          {dataMode === "pack" ? <label className="file-input">Data pack JSON (manifest + series)<input disabled={disabled} type="file" accept=".json,application/json" onChange={(event) => void onPack(event.target.files?.[0])} /></label> : null}
+          <p className="field-note">{dataMode === "synthetic" ? "Deterministic per ticker and date; any symbol works. Learning the method, not market history." : dataMode === "provider" ? "Adjusted daily bars fetched server-side; the credential never reaches the browser." : loaded ? `Loaded: ${loaded.label} · fingerprint ${loaded.provenance.fingerprint.slice(0, 16)}` : "Nothing is uploaded; parsing happens on this page."}</p>
+          <button type="button" className="edit-button" disabled={disabled} onClick={loadCase001}>Load case 001 configuration</button>
+
           <div className="config-grid">
-            <label>Strategy<select disabled={controlsDisabled} value={strategy} onChange={(event) => setStrategy(event.target.value as Strategy)}><option>Buy & Hold</option><option>Moving Average (20-day)</option><option>Momentum (2%)</option></select></label>
-            <label>Universe<input disabled={controlsDisabled} value={universe} onChange={(event) => setUniverse(event.target.value.toUpperCase())} maxLength={54} spellCheck={false} /></label>
-            <label>Start<input disabled={controlsDisabled} type="date" value={start} onChange={(event) => setStart(event.target.value)} /></label>
-            <label>End<input disabled={controlsDisabled} type="date" value={end} onChange={(event) => setEnd(event.target.value)} /></label>
-            <label>Fee rate<input disabled={controlsDisabled} type="number" step="0.0001" min="0" max="0.02" value={fee} onChange={(event) => setFee(Number(event.target.value))} /></label>
-            <label>Slip / share<input disabled={controlsDisabled} type="number" step="0.01" min="0" max="10" value={slippage} onChange={(event) => setSlippage(Number(event.target.value))} /></label>
+            <label>Strategy<select disabled={disabled} value={strategyId} onChange={(event) => { setStrategyId(event.target.value); setParamOverrides({}); }}>{STDLIB.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}<option value="custom">Custom (strategy language)…</option></select></label>
+            <label>Universe<input disabled={disabled} value={universe} onChange={(event) => setUniverse(event.target.value.toUpperCase())} maxLength={80} spellCheck={false} /></label>
+            {paramSpecs.map(([name, spec]) => <label key={name}>{name}<input disabled={disabled} type="number" step={spec.integer ? 1 : 0.005} min={spec.min} max={spec.max} value={paramOverrides[name] ?? spec.default} onChange={(event) => setParamOverrides((items) => ({ ...items, [name]: Number(event.target.value) }))} /></label>)}
+            <label>Start<input disabled={disabled} type="date" value={start} onChange={(event) => setStart(event.target.value)} /></label>
+            <label>End<input disabled={disabled} type="date" value={end} onChange={(event) => setEnd(event.target.value)} /></label>
+            <label>Fee rate<input disabled={disabled} type="number" step="0.0001" min="0" max="0.05" value={fee} onChange={(event) => setFee(Number(event.target.value))} /></label>
+            <label>Slip / share<input disabled={disabled} type="number" step="0.01" min="0" max="10" value={slippage} onChange={(event) => setSlippage(Number(event.target.value))} /></label>
+            <label>Signal lag (bars)<input disabled={disabled} type="number" step="1" min="0" max="10" value={lag} onChange={(event) => setLag(Math.max(0, Math.min(10, Math.round(Number(event.target.value)))))} /></label>
           </div>
-          <div className="stress-list" aria-label="Stress plan"><span>Atomic</span><p>Fee ×5 · slippage ×5 · window +30d · narrow universe</p><span>Joint</span><p>Fee ×5 + slippage ×5 + window +30d</p></div>
-          <div className="run-actions"><button className="run-button" disabled={controlsDisabled} onClick={runEvidence}>{pending ? "Computing evidence…" : locked ? "Experiment locked" : "Lock & run evidence field"} <span>{pending ? "◌" : "→"}</span></button>{locked && <button className="edit-button" onClick={editExperiment}>Start a revised experiment</button>}</div>
+          {strategyId === "custom" ? <label>Strategy specification (JSON)<textarea className="code-input" disabled={disabled} rows={8} value={customSpec} onChange={(event) => setCustomSpec(event.target.value)} spellCheck={false} /></label> : <p className="field-note">{baseSpec?.signal ? `signal: ${baseSpec.signal}` : `entry: ${baseSpec?.entry} · exit: ${baseSpec?.exit}`}{baseSpec?.notes ? ` — ${baseSpec.notes}` : ""}</p>}
+          {strategyError ? <p className="field-error">{strategyError}</p> : null}
+
+          <div className="panel-title"><div><p className="eyebrow">02 / Perturb</p><h2>Choose the neighbourhood</h2></div></div>
+          {groups.map((group) => (
+            <fieldset key={group.group} className="perturb-group" disabled={disabled}>
+              <legend>{group.group}</legend>
+              {group.items.map((item) => <label key={item.id} className="check"><input type="checkbox" checked={selected.has(item.id)} onChange={(event) => setSelected((items) => { const next = new Set(items); if (event.target.checked) next.add(item.id); else next.delete(item.id); return next; })} />{item.label}</label>)}
+            </fieldset>
+          ))}
+          <fieldset className="perturb-group" disabled={disabled}>
+            <legend>Custom · registered before the run</legend>
+            {customPerturbations.map((item) => <label key={item.id} className="check"><input type="checkbox" checked={selected.has(item.id)} onChange={(event) => setSelected((items) => { const next = new Set(items); if (event.target.checked) next.add(item.id); else next.delete(item.id); return next; })} />{item.label}</label>)}
+            <div className="config-grid">
+              <label>Label<input value={customDraft.label} maxLength={80} onChange={(event) => setCustomDraft({ ...customDraft, label: event.target.value })} /></label>
+              <label>Fee (absolute)<input value={customDraft.fee} inputMode="decimal" onChange={(event) => setCustomDraft({ ...customDraft, fee: event.target.value })} /></label>
+              <label>Slippage (absolute)<input value={customDraft.slippage} inputMode="decimal" onChange={(event) => setCustomDraft({ ...customDraft, slippage: event.target.value })} /></label>
+              <label>Lag (bars)<input value={customDraft.lag} inputMode="numeric" onChange={(event) => setCustomDraft({ ...customDraft, lag: event.target.value })} /></label>
+            </div>
+            <label>Why this perturbation matters (written before you see results)<input value={customDraft.rationale} maxLength={500} onChange={(event) => setCustomDraft({ ...customDraft, rationale: event.target.value })} /></label>
+            <button type="button" className="edit-button" onClick={registerCustomPerturbation}>Register (timestamp + hash)</button>
+          </fieldset>
+
+          <fieldset className="perturb-group" disabled={disabled}>
+            <legend>Analyses</legend>
+            {AXES.map((axis) => <label key={axis} className="check"><input type="checkbox" checked={axes.has(axis)} onChange={(event) => setAxes((items) => { const next = new Set(items); if (event.target.checked) next.add(axis); else next.delete(axis); return next; })} />ε* on {axis}</label>)}
+            <label className="check"><input type="checkbox" checked={surface} onChange={(event) => setSurface(event.target.checked)} />Survival surface (fee × lag)</label>
+            <label>Null-twin markets<select value={nullSamples} onChange={(event) => setNullSamples(Number(event.target.value))}><option value={0}>Off</option><option value={60}>60</option><option value={100}>100</option><option value={200}>200</option></select></label>
+            <p className="field-note">Trials this session: {trials.length} (the deflated Sharpe counts every distinct configuration you try). <button type="button" className="inline-button" onClick={() => { setTrials([]); window.sessionStorage.removeItem(TRIALS_KEY); }}>Reset</button></p>
+          </fieldset>
+
+          {parent ? <label className="fork-box">Fork of {parent.artifactHash.slice(0, 12)} — what changed?<input value={forkChange} maxLength={300} onChange={(event) => setForkChange(event.target.value)} /></label> : null}
+          <div className="run-actions">
+            <button type="button" className="run-button" disabled={disabled} onClick={() => void run()}>{pending ? "Computing…" : locked ? "Locked" : parent ? "Run fork" : "Lock & run"} <span>{pending ? "◌" : "→"}</span></button>
+            {locked && evidence ? <button type="button" className="edit-button" onClick={startFork}>Fork & change one thing</button> : null}
+            {locked ? <button type="button" className="edit-button" onClick={() => { setLocked(false); setEvidence(null); setStatus("Ready / a new experiment"); }}>New experiment</button> : null}
+          </div>
           <output aria-live="polite" className="run-status">{status}</output>
         </section>
 
-        <section className="result-panel" aria-label="Experiment evidence">
+        <section className="result-panel" aria-label="Evidence">
           {!evidence ? <EmptyEvidence /> : (
-            <article className="generated-evidence">
-              <div className="result-heading"><div><p className="eyebrow">Evidence plate / {evidence.format}</p><h2>{evidence.claim}</h2></div><div className={`verdict verdict-${evidence.verdict.verdict}`}><span>{evidence.verdict.verdict === "rejected" ? "Claim rejected" : evidence.verdict.verdict === "fragile" ? "Claim is fragile" : "Survives tested neighborhood"}</span><strong>{evidence.verdict.survivalCount}/{evidence.verdict.testedCount}</strong></div></div>
-              <div className="rejection"><span>Machine rule</span><p>{evidence.falsification}</p></div>
-              <figure className="lab-chart"><figcaption><span>Atomic and joint stresses, visible consequences.</span><span>Normalized equity</span></figcaption><svg viewBox="0 0 640 210" aria-labelledby="lab-chart-title"><title id="lab-chart-title">Normalized baseline and perturbation equity paths</title>{[40,90,140,190].map((y) => <line key={y} x1="0" y1={y} x2="640" y2={y} className="grid-line" />)}{evidence.runs.map((run) => <polyline key={run.id} points={polyline(run.path)} fill="none" stroke={run.color} strokeWidth={run.id === "baseline" ? 2.5 : 1.5} vectorEffect="non-scaling-stroke" />)}</svg></figure>
-              <div className="table-scroll"><table className="result-table"><caption className="sr-only">Exact baseline and perturbation outcomes</caption><thead><tr><th>Run</th><th>Changed input</th><th>Return</th><th>Sharpe</th><th>Drawdown</th><th>Cost</th></tr></thead><tbody>{evidence.runs.map((run) => <tr key={run.id}><th scope="row"><i style={{ background: run.color }} />{run.label}</th><td>{run.changed}</td><td><strong>{displayMetric(run.returnPct, "net_return")}</strong></td><td>{run.sharpe.toFixed(3)}</td><td>{run.drawdown.toFixed(2)}%</td><td>{run.costPct.toFixed(3)}%</td></tr>)}</tbody></table></div>
-              <div className="evidence-metrics"><div><span>Worst tested {metricLabels[evidence.falsificationRule.metric]}</span><strong>{displayMetric(evidence.verdict.worstCase, evidence.falsificationRule.metric)}</strong></div><div><span>Worst threshold margin</span><strong>{displayMetric(evidence.verdict.worstMargin, evidence.falsificationRule.metric)}</strong></div><div><span>Largest sensitivity</span><strong>{evidence.verdict.largestSensitivity ? `${evidence.verdict.largestSensitivity.label} ${evidence.verdict.largestSensitivity.delta > 0 ? "+" : ""}${evidence.verdict.largestSensitivity.delta.toFixed(2)}` : "—"}</strong></div><div><span>Baseline observations</span><strong>{evidence.runs[0].observations}</strong></div></div>
-              <div className="artifact-proof"><div><span>Artifact checksum</span><code>{evidence.artifactHash.slice(0, 24)}</code></div><div><span>Data fingerprint</span><code>{evidence.provenance.dataFingerprint.slice(0, 24)}</code></div><div><span>Build commit / source state</span><code>{evidence.software?.commitSha?.slice(0, 12) ?? "unavailable"} / {evidence.software?.sourceState ?? "unavailable"}</code></div><div><span>Source fingerprint</span><code>{evidence.software?.sourceFingerprint?.slice(0, 24) ?? "unavailable"}</code></div><p>{evidence.provenance.timing} Checksum is not a digital signature.</p></div>
-              <div className="artifact-actions"><p>{evidence.mode === "historical-market-data" ? `Adjusted daily bars · ${evidence.provenance.provider} · ${evidence.provenance.symbols.join(", ")}` : "Deterministic demonstration arithmetic"} · research use only · not investment advice</p><div><button onClick={copySummary}>{copied ? "Copied ✓" : "Copy summary"}</button><button onClick={downloadEvidence}>Download evidence ↓</button><a href="https://github.com/DresdenGman/EPSILON-trading-simulator/discussions/8" target="_blank" rel="noreferrer" onClick={() => void recordImpactEvent("challenge_opened")}>Challenge the method ↗</a></div></div>
-            </article>
+            <EvidenceView artifact={evidence} onAdopt={adopt} permalink={permalink ?? undefined} actions={
+              <div className="artifact-actions">
+                <p>{notice || "Research use only · not investment advice"}</p>
+                <div>
+                  <button type="button" onClick={download}>Download JSON ↓</button>
+                  <button type="button" onClick={() => void sign()}>Sign (Ed25519)</button>
+                  <button type="button" onClick={() => void publish()}>Publish permalink</button>
+                  <button type="button" onClick={() => void portableLink()}>Portable link</button>
+                  {permalink?.includes("/e/") && !permalink.includes("/e/view") ? <button type="button" onClick={() => void navigator.clipboard.writeText(`[![ε-evidence](${permalink}/badge.svg)](${permalink})`)}>Copy badge markdown</button> : null}
+                </div>
+              </div>
+            } />
           )}
         </section>
       </div>
-      <footer className="lab-footer"><span>Claims and settings are processed only to compute the requested evidence and are not stored by EPSILON.</span><Link href="/status">Method, limitations & data disclosure →</Link></footer>
+      <footer className="lab-footer"><span>Claims, settings and data are processed in your browser. Nothing is stored unless you press Publish.</span><Link href="/status">Method, limitations & data disclosure →</Link></footer>
     </main>
   );
 }
 
 function EmptyEvidence() {
-  return <div className="empty-evidence"><p className="eyebrow">02 / Perturb</p><h2>A single backtest is an answer.<br />A tested neighborhood is evidence.</h2><div className="empty-lines">{["Execution cost", "Slippage", "Test window", "Universe", "Joint stress"].map((item) => <div key={item}><span>ε / {item}</span><i /></div>)}</div></div>;
+  return <div className="empty-evidence"><p className="eyebrow">ε* / breaking distance</p><h2>A single backtest is an answer.<br />The distance to failure is evidence.</h2><div className="empty-lines">{["Fee", "Slippage", "Signal lag", "Window", "Asset removal"].map((item) => <div key={item}><span>ε* / {item}</span><i /></div>)}</div></div>;
 }

@@ -1,4 +1,5 @@
 import { consumeImpactBudget, impactDb, isClientImpactEvent, normalizeImpactSource } from "../../../../lib/impact";
+import { detailLabel } from "../../../../lib/impact-contract";
 import { readBoundedJson, RequestBodyError } from "../../../../lib/http";
 import { checkRateLimit } from "../../../../lib/rate-limit";
 
@@ -9,6 +10,7 @@ type EventPayload = {
   path?: unknown;
   artifactHash?: unknown;
   mode?: unknown;
+  detail?: unknown;
 };
 
 function cleanText(value: unknown, max: number, fallback = "unknown") {
@@ -34,11 +36,12 @@ export async function POST(request: Request) {
   const sessionId = cleanText(payload.sessionId, 64, "");
   if (!/^[a-f0-9-]{20,64}$/i.test(sessionId)) return Response.json({ error: "Invalid session" }, { status: 400 });
 
-  const artifactHash = "";
+  const artifactHash = typeof payload.artifactHash === "string" && /^[0-9a-f]{64}$/.test(payload.artifactHash) ? payload.artifactHash : "";
+  const detail = detailLabel(payload.detail);
   const createdAt = new Date().toISOString();
   const day = createdAt.slice(0, 10);
   const uniqueUnit = artifactHash || (payload.event === "site_visit" || payload.event === "lab_opened" ? "session" : day);
-  const dedupeKey = `${payload.event}:${sessionId}:${uniqueUnit}`;
+  const dedupeKey = `${payload.event}:${sessionId}:${uniqueUnit}${detail && !artifactHash ? `:${detail}:${createdAt.slice(0, 16)}` : ""}`;
 
   try {
     if (!(await consumeImpactBudget())) return Response.json({ error: "Measurement is busy." }, { status: 429, headers: { "Retry-After": "60" } });
@@ -53,7 +56,7 @@ export async function POST(request: Request) {
         normalizeImpactSource(payload.source),
         cleanText(payload.path, 120, "/").startsWith("/") ? cleanText(payload.path, 120, "/") : "/",
         artifactHash || null,
-        null,
+        detail,
         createdAt,
       ).run();
     return Response.json({ recorded: true }, { status: 202 });

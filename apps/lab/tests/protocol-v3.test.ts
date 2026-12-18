@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import { generateSigningKey, quickstart, signEvidence, verifyCase, verifyEvidence, type CourtCase, type EvidenceV3 } from "../lib/core.ts";
+import { checkPublishable, isArtifactHash } from "../lib/evidence-publish.ts";
+import { detailLabel, isClientImpactEvent } from "../lib/impact-contract.ts";
+
+const artifact = quickstart();
+
+void test("publishing accepts a verified artifact and rejects tampering", async () => {
+  const ok = await checkPublishable(artifact);
+  assert.equal(ok.ok, true);
+  const tampered = await checkPublishable({ ...artifact, claim: "A different claim." });
+  assert.equal(tampered.ok, false);
+  if (!tampered.ok) assert.equal(tampered.status, 422);
+  assert.equal((await checkPublishable([])).ok, false);
+  assert.equal(isArtifactHash(artifact.artifactHash), true);
+  assert.equal(isArtifactHash("../etc/passwd"), false);
+});
+
+void test("publishing verifies every signature", async () => {
+  const key = await generateSigningKey();
+  const signed = await signEvidence(artifact, key, "tester");
+  assert.equal((await checkPublishable(signed)).ok, true);
+  const forged = { ...signed, signatures: [{ ...signed.signatures![0], signature: signed.signatures![0].signature.replace(/^./, (char) => (char === "A" ? "B" : "A")) }] };
+  assert.equal((await checkPublishable(forged)).ok, false);
+});
+
+void test("protocol event details reduce to one short label", () => {
+  assert.equal(isClientImpactEvent("epsilon_profile"), true);
+  assert.equal(isClientImpactEvent("verified_historical_run"), false);
+  assert.equal(detailLabel({ verdict: "fragile" }), "verdict:fragile");
+  assert.equal(detailLabel({ mode: "case-001" }), "mode:case-001");
+  assert.equal(detailLabel({ mode: "Some Name <script>" }), null);
+  assert.equal(detailLabel(null), null);
+});
+
+void test("the court bundle matches the case files and every case verifies", () => {
+  const bundle = JSON.parse(readFileSync(new URL("../data/court-bundle.json", import.meta.url), "utf8")) as { cases: CourtCase[]; artifacts: Record<string, EvidenceV3> };
+  assert.deepEqual(bundle.cases.map((item) => item.id), ["case-001", "case-d1", "exp-001"]);
+  for (const courtCase of bundle.cases) {
+    assert.equal(verifyCase(courtCase), true, courtCase.id);
+    const file = JSON.parse(readFileSync(new URL(`../../../cases/court/${courtCase.id}.json`, import.meta.url), "utf8")) as CourtCase;
+    assert.equal(file.caseHash, courtCase.caseHash);
+    for (const exhibit of courtCase.exhibits.filter((item) => item.kind === "evidence-v3")) {
+      const cited = bundle.artifacts[exhibit.hash];
+      assert.ok(cited, `${courtCase.id} cites a missing artifact`);
+      assert.equal(verifyEvidence(cited).ok, true);
+    }
+  }
+  assert.equal(bundle.cases.find((item) => item.id === "case-001")?.ruling.outcome, "claim-falls");
+});

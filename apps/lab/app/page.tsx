@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { discussion, milestones, participationPaths, repository } from "../lib/project-story";
+import { QuickstartPanel } from "../components/protocol/quickstart-panel";
 
 export default function Home() {
   return (
@@ -7,8 +8,10 @@ export default function Home() {
       <a className="skip-link" href="#overview">Skip to project overview</a>
       <header className="site-header overview-header">
         <Link href="/" className="brand"><span className="epsilon-glyph">ε</span><span>EPSILON</span></Link>
-        <nav aria-label="Primary navigation"><a href="#overview">Project</a><a href="#timeline">Timeline</a><a href="#participate">Participate</a><Link href="/lab" className="nav-cta">Open lab</Link></nav>
+        <nav aria-label="Primary navigation"><a href="#quickstart-title">ε* in 30s</a><Link href="/court">Court</Link><Link href="/classroom">Classroom</Link><Link href="/crisis">Crisis</Link><Link href="/vault">Vault</Link><a href="#timeline">Timeline</a><Link href="/lab" className="nav-cta">Open lab</Link></nav>
       </header>
+
+      <QuickstartPanel />
 
       <section className="project-hero">
         <div>
@@ -40,21 +43,21 @@ export default function Home() {
       </section>
 
       <section id="method" className="overview-section method-overview">
-        <div className="overview-heading"><p className="eyebrow">02 / What you can do today</p><h2>One claim.<br />Six visible computations.</h2></div>
+        <div className="overview-heading"><p className="eyebrow">02 / What you can do today</p><h2>One claim.<br />Its breaking distance.</h2></div>
         <ol className="workflow-strip">
           <li><span>01</span><h3>Define</h3><p>Specify the strategy, universe, dates, costs, and rejection rule before the run.</p></li>
-          <li><span>02</span><h3>Compare</h3><p>Run a baseline, four individual stresses, and one joint stress. Inspect each changed assumption.</p></li>
-          <li><span>03</span><h3>Inspect</h3><p>Read the verdict alongside metrics, data mode, source identity, and limitations.</p></li>
-          <li><span>04</span><h3>Challenge</h3><p>Export the evidence, report a mismatch, or propose a revised experiment without erasing the original.</p></li>
+          <li><span>02</span><h3>Stress</h3><p>Run a baseline against eight families of perturbation, then search each axis for ε*: the smallest change in cost, delay, window or universe that breaks the rule.</p></li>
+          <li><span>03</span><h3>Inspect</h3><p>Read the verdict beside a buy-and-hold row, a null twin, the deflated Sharpe for every trial you ran, and the data fingerprint.</p></li>
+          <li><span>04</span><h3>Publish</h3><p>Get a permanent /e/&lt;hash&gt; link that any browser re-verifies, sign it, fork it, or take it to the conclusion court.</p></li>
         </ol>
-        <div className="mode-note"><p><strong>Two distinct modes.</strong> The browser demonstration uses deterministic illustrative arithmetic. Historical mode requests adjusted daily market data from the server-side provider; availability and limits apply. A failed historical request is not replaced with synthetic data.</p><Link href="/status">Read the method and limitations →</Link></div>
+        <div className="mode-note"><p><strong>Four data modes.</strong> The deterministic synthetic market (CSP-v1), your own CSV computed entirely in the browser, hashed open data packs, and adjusted provider data fetched server-side where enabled. A failed provider request is never replaced with synthetic data.</p><Link href="/status">Read the method and limitations →</Link></div>
       </section>
 
       <section id="evidence" className="overview-section case-section">
         <div className="overview-heading"><p className="eyebrow">03 / A recorded result, not a success story</p><h2>The negative result<br />stays in the record.</h2><p>Fixed historical case 001 · maintainer observation · September 13, 2026</p></div>
         <div className="case-summary"><div><span>Baseline net return</span><strong>−7.75%</strong></div><div><span>Perturbations passing</span><strong>0 / 5</strong></div><div><span>Claim verdict</span><strong>Rejected</strong></div></div>
         <div className="case-explanation"><p><strong>The test:</strong> SPY and QQQ, Momentum (2%), September 1, 2025–February 27, 2026. Reject unless net return is positive in all five predefined perturbations.</p><p><strong>The boundary:</strong> the baseline was already negative. This is not a profitable strategy overturned by stress testing, proof that all momentum fails, or an independent external reproduction.</p></div>
-        <a className="text-link" href={repository + "/blob/main/docs/REFERENCE_CASE.md"}>Inspect inputs, result, and reproduction instructions ↗</a>
+        <div className="overview-actions"><Link className="text-link" href="/court/case-001">See case 001 in the conclusion court →</Link><a className="text-link" href={repository + "/blob/main/docs/REFERENCE_CASE.md"}>Inspect inputs, result, and reproduction instructions ↗</a></div>
       </section>
 
       <section id="timeline" className="overview-section timeline-section">
