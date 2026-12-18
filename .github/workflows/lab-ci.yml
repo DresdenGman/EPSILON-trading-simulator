@@ -1,4 +1,4 @@
-name: Instrument checks
+name: Lab checks
 
 on:
   pull_request:
@@ -10,14 +10,15 @@ permissions:
 
 jobs:
   # Runs on every pull request (and on main pushes) so the check always
-  # reports a status. The instrument suite itself only runs when relevant
-  # files changed; otherwise the job completes immediately with success.
+  # reports a status. The lab suite itself only runs when relevant files
+  # changed (the lab, the core it bundles, or the data it imports);
+  # otherwise the job completes immediately with success.
   check:
-    name: Instrument check
+    name: Lab check
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: instrument
+        working-directory: apps/lab
     steps:
       # Fetch full history so both the base and head revisions of the PR
       # are present locally. A shallow checkout would make the change
@@ -48,32 +49,32 @@ jobs:
               CHANGED=$(git diff --name-only "$BEFORE" "${{ github.sha }}")
             fi
           fi
-          if echo "$CHANGED" | grep -Eq '^(instrument/|\.github/workflows/instrument-ci\.yml)'; then
-            echo "instrument=true" >> "$GITHUB_OUTPUT"
+          if echo "$CHANGED" | grep -Eq '^(apps/lab/|packages/core/|cases/|hvp/|\.github/workflows/lab-ci\.yml)'; then
+            echo "lab=true" >> "$GITHUB_OUTPUT"
           else
-            echo "instrument=false" >> "$GITHUB_OUTPUT"
+            echo "lab=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Skip notice (no instrument changes)
-        if: steps.changes.outputs.instrument == 'false'
-        run: echo "No changes under instrument/; instrument check skipped for this change."
+      - name: Skip notice (no lab changes)
+        if: steps.changes.outputs.lab == 'false'
+        run: echo "No changes to the lab or what it bundles; lab check skipped for this change."
 
       - name: Set up Node.js
-        if: steps.changes.outputs.instrument == 'true'
+        if: steps.changes.outputs.lab == 'true'
         uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0 (reviewed SHA)
         with:
           node-version: ">=22.13.0"
           cache: npm
-          cache-dependency-path: instrument/package-lock.json
+          cache-dependency-path: apps/lab/package-lock.json
 
       - name: Install dependencies
-        if: steps.changes.outputs.instrument == 'true'
+        if: steps.changes.outputs.lab == 'true'
         run: npm ci
 
       - name: Run tests, type checking, and lint
-        if: steps.changes.outputs.instrument == 'true'
+        if: steps.changes.outputs.lab == 'true'
         run: npm run check
 
-      - name: Build the current instrument
-        if: steps.changes.outputs.instrument == 'true'
+      - name: Build the lab
+        if: steps.changes.outputs.lab == 'true'
         run: npm run build
