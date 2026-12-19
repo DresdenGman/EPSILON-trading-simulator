@@ -1,0 +1,81 @@
+name: Protocol checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Core engine (TypeScript)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/core
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Tests (golden case 001, conformance, statistics, evidence, court, classroom, crisis, vault)
+        run: npm test
+      - run: npm run typecheck
+      - name: 30-second quickstart
+        run: node bin/epsilon.ts quickstart --out /tmp/quickstart.json && node bin/epsilon.ts verify /tmp/quickstart.json
+      - name: README figures are regenerated from the engine and must match the committed ones
+        working-directory: .
+        run: node docs/media/v3/build-svgs.ts && git diff --exit-code -- docs/media/v3
+
+  cross-validation:
+    name: TypeScript ↔ Python conformance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Regenerate the test vectors with the TypeScript engine; they must equal the committed ones
+        run: |
+          node spec/tools/generate-vectors.ts
+          git diff --exit-code -- spec/ || { echo "::error::spec/vectors are stale: run node spec/tools/generate-vectors.ts and commit"; exit 1; }
+      - name: The independent Python engine must reproduce every vector within tolerance
+        working-directory: packages/py
+        run: python -m unittest discover -s tests -v
+
+  records:
+    name: Court cases, HVP vault and action
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version: "22"
+      - name: Court cases rebuild byte for byte
+        run: |
+          node cases/build.ts
+          git status --porcelain -- cases apps/lab/data/court-bundle.json | grep . && { echo "::error::court cases are not reproducible from cases/build.ts"; git diff --stat; exit 1; } || true
+      - name: HVP-1 preregistration still matches its sealed hash
+        run: node hvp/seal.ts
+      - name: Action — a surviving claim passes and every case artifact verifies
+        uses: ./packages/action
+        with:
+          claims: packages/action/examples/ma20-synthetic.claim.json
+          fail-on: rejected
+          verify: cases/artifacts/*.json
+      - name: Action — a rejected claim fails the gate
+        id: gate
+        continue-on-error: true
+        uses: ./packages/action
+        with:
+          claims: packages/action/examples/momentum-synthetic.claim.json
+          fail-on: rejected
+          output-dir: gate-check
+      - name: The gate must have failed
+        run: test "${{ steps.gate.outcome }}" = "failure"
