@@ -11,9 +11,9 @@ downloads/
 eggs/
 .eggs/
 lib/
-!website/lib/
-!instrument/lib/
-!instrument/lib/**
+!archive/website/lib/
+!apps/lab/lib/
+!apps/lab/lib/**
 lib64/
 parts/
 sdist/
@@ -51,17 +51,14 @@ Thumbs.db
 
 # Local docs / media (avoid pushing large or personal files)
 *.pdf
-!website/public/*.pdf
+!archive/website/public/*.pdf
 screenshots/*.mp4
 Untitled
 
 # Node modules
 node_modules/
-website/node_modules/
 .next/
-website/.next/
 out/
-website/out/
 
 # Environment files
 .env

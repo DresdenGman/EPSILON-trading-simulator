@@ -2,7 +2,7 @@
 
 import unittest
 
-from utils.check_english import contains_han
+from tools.check_english import contains_han
 
 
 class EnglishTextTests(unittest.TestCase):

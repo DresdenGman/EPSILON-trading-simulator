@@ -1,6 +1,6 @@
 """Check tracked UTF-8 text for Han characters, including escaped literals.
 
-Run from any directory: python3 utils/check_english.py
+Run from any directory: python3 tools/check_english.py
 This is a text guard, not OCR or a check of Git history/external comments.
 """
 
