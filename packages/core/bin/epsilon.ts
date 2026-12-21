@@ -42,10 +42,21 @@ function markdownRow(artifact: EvidenceV3, source: string): string {
   return `| ${cell(source)} | ${cell(artifact.claim)} | **${artifact.verdict.verdict}** ${artifact.verdict.survivalCount}/${artifact.verdict.testedCount} | ${weakest ? cell(describeAxis(weakest)) : "—"} | \`${artifact.artifactHash.slice(0, 16)}\` |`;
 }
 
-function gate(artifact: EvidenceV3, source: string) {
+const VALID_VERDICTS = ["survives", "fragile", "rejected", "inconclusive"] as const;
+
+function parseFailOn(raw: string | undefined): { values: string[]; invalid?: string } {
+  const values = (raw ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+  for (const item of values) {
+    if (!(VALID_VERDICTS as readonly string[]).includes(item.toLowerCase())) {
+      return { values: [], invalid: item };
+    }
+  }
+  return { values: values.map((item) => item.toLowerCase()) };
+}
+
+function gate(artifact: EvidenceV3, source: string, failOn: string[]) {
   const summaryFile = option("--summary");
   if (summaryFile) appendFileSync(summaryFile, markdownRow(artifact, source) + "\n");
-  const failOn = (option("--fail-on") ?? "").split(",").map((item) => item.trim()).filter(Boolean);
   if (failOn.includes(artifact.verdict.verdict)) {
     console.error(`\nverdict ${artifact.verdict.verdict} is listed in --fail-on`);
     process.exitCode = 3;
@@ -63,14 +74,20 @@ try {
     console.log(summary(artifact));
     save(artifact);
   } else if (command === "run" && file) {
-    const input = JSON.parse(readFileSync(file, "utf8")) as InvestigationInput & { csv?: string };
-    if (!isRule(input.rule)) throw new Error("claim file needs a valid `rule` {metric, operator, threshold, perturbationScope}.");
-    const csv = option("--csv") ?? (input.csv ? resolve(dirname(file), input.csv) : undefined);
-    if (csv) { const parsed = parseCsv(readFileSync(csv, "utf8"), basename(csv).replace(/\..*$/, "").toUpperCase()); input.data = { series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, basename(csv)) }; }
-    const artifact = investigate(input);
-    console.log(summary(artifact));
-    save(artifact);
-    gate(artifact, file);
+    const parsedFailOn = parseFailOn(option("--fail-on"));
+    if (parsedFailOn.invalid !== undefined) {
+      console.error(`error: unknown verdict "${parsedFailOn.invalid}" in --fail-on (expected ${VALID_VERDICTS.join(", ")})`);
+      process.exitCode = 2;
+    } else {
+      const input = JSON.parse(readFileSync(file, "utf8")) as InvestigationInput & { csv?: string };
+      if (!isRule(input.rule)) throw new Error("claim file needs a valid `rule` {metric, operator, threshold, perturbationScope}.");
+      const csv = option("--csv") ?? (input.csv ? resolve(dirname(file), input.csv) : undefined);
+      if (csv) { const parsed = parseCsv(readFileSync(csv, "utf8"), basename(csv).replace(/\..*$/, "").toUpperCase()); input.data = { series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, basename(csv)) }; }
+      const artifact = investigate(input);
+      console.log(summary(artifact));
+      save(artifact);
+      gate(artifact, file, parsedFailOn.values);
+    }
   } else if (command === "verify" && file) {
     const artifact = JSON.parse(readFileSync(file, "utf8"));
     if (artifact.format === "epsilon.evidence.v2") { const ok = verifyEvidenceV2(artifact); console.log(ok ? "OK  evidence v2 checksum matches" : "FAIL  evidence v2 checksum does not match"); process.exitCode = ok ? 0 : 1; }
