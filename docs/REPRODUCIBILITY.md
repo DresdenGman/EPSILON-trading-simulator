@@ -1,44 +1,62 @@
-# Reproduce the current EPSILON instrument
+# Reproduce EPSILON results
 
-The current public product is `instrument/`, served at [epsilonfield.space/lab](https://epsilonfield.space/lab). It does not require the older Python API, PostgreSQL, `website/`, or an account.
-
-## 1. Run an exact checkout
-
-Prerequisites: Git, Node.js 22.13 or newer, and npm. Use an exact reviewed commit when comparing results, and record `node --version` and `git rev-parse HEAD`.
+## 1. Thirty seconds, no install beyond Node 22
 
 ```bash
-git clone https://github.com/DresdenGman/EPSILON-trading-simulator.git
-cd EPSILON-trading-simulator/instrument
+git clone https://github.com/DresdenGman/EPSILON-protocol.git
+cd EPSILON-protocol
+node packages/core/bin/epsilon.ts quickstart --out quickstart.json
+node packages/core/bin/epsilon.ts verify quickstart.json
+```
+
+The quickstart runs a moving-average claim on the synthetic CSP-v1 market and prints the verdict, the ε* breaking-distance profile, the null-twin p-value and the deflated Sharpe. Its `artifactHash` is the same on every machine; if yours differs, that is a reproducibility report worth filing.
+
+## 2. Check the engine against the specification
+
+```bash
+cd packages/core && npm ci && npm test && npm run typecheck && cd ../..
+node spec/tools/generate-vectors.ts && git diff --exit-code -- spec/
+cd packages/py && python3 -m unittest discover -s tests && cd ../..
+```
+
+The vectors in `spec/vectors/` are produced by the TypeScript engine; the independent Python engine must reproduce every one of them within 1e-9. CI runs all three steps.
+
+## 3. Run your own claim
+
+Write a claim file (see `packages/action/examples/`), then:
+
+```bash
+node packages/core/bin/epsilon.ts run my.claim.json --out my.artifact.json
+node packages/core/bin/epsilon.ts run my.claim.json --csv prices.csv --out my.artifact.json
+```
+
+The same file runs in CI through `packages/action`, and in the browser at `/lab`.
+
+## 4. Run the web lab
+
+```bash
+cd apps/lab
 npm ci
 npm run check
 npm run build
 npm run dev
 ```
 
-Open the local URL printed by the development server, then `/lab`. `npm run check` runs unit tests, TypeScript checks, and lint. The build is a separate check. Neither command is empirical market validation.
+Provider mode needs `MASSIVE_API_KEY` and `HISTORICAL_DATA_ENABLED=true` in server-side configuration (see `apps/lab/.env.example`), plus a data entitlement for the intended use. `/api/health` reports configuration, not a successful fetch. A provider artifact must say `data.mode: provider`, name the provider and carry a data fingerprint; errors stay errors.
 
-## 2. Choose the right data mode
+## 5. Compare the right fields
 
-**Offline demonstration:** without provider configuration, choose “Deterministic demonstration,” define the claim and rule, then run and download evidence. This path uses illustrative deterministic arithmetic, not observed prices. Its artifact must say `mode: controlled-synthetic`. It is a workflow check only.
+- `evidenceId` covers the claim, rule, configuration, strategy, data fingerprint, perturbations, results and software identity, but not `generatedAt`. The same input, data and engine give the same `evidenceId`.
+- `artifactHash` covers everything except signatures, so it changes with `generatedAt`.
+- A different `data.fingerprint` is a data difference (for example a provider revising adjusted history), not automatically an engine bug.
+- Verify any artifact with `epsilon verify`, or open its `/e/<hash>` link: the browser recomputes the hash before showing anything. A hash detects modification; an Ed25519 signature identifies the signer. Neither certifies the data source.
 
-**Historical experiment:** the server needs `MASSIVE_API_KEY` and `HISTORICAL_DATA_ENABLED=true`, plus a data entitlement allowing the intended use. See `instrument/.env.example`; use local environment configuration or the hosting service's secret settings, never a browser-visible variable or committed key. Set `MASSIVE_CALLS_PER_MINUTE` to the permitted budget. The public workflow uses the Massive adapter; installing a finance plugin or buying an unrelated provider does not configure it.
+## 6. Court cases and the vault
 
-Inspect `/api/health`: `historicalAdapter.configured` and `.enabled` describe configuration, not a successful provider fetch. A completed historical experiment must independently return `mode: historical-market-data`, `provenance.provider: Massive`, six runs, and a data fingerprint. Errors must stay errors; do not relabel a demonstration as historical evidence.
+`node cases/build.ts` rebuilds every court case and the artifacts it cites byte for byte. `node hvp/seal.ts` checks that the HVP-1 preregistration still matches its sealed hash.
 
-For a shared, predeclared input set, follow [fixed historical case 001](REFERENCE_CASE.md). No CSV upload is required.
-
-## 3. Compare the right fields
-
-Record the exact request, `software`, `softwareRevision`, `mode`, `provenance`, all six run metrics, `verdict`, `evidenceId`, and `artifactHash`. [Build identity](RELEASE_IDENTITY.md) explains the distinctions between product release, evidence format, engine revision, build commit, and source fingerprint.
-
-- The same algorithm, request, normalized source data, and build identity should reproduce the same `evidenceId` and computed outputs.
-- `generatedAt` changes on a new run, so the complete artifact checksum normally changes even if the evidence ID is unchanged.
-- Different build commits or source fingerprints change evidence identity. Compare normalized inputs, data fingerprints, and numerical results before concluding that the engine regressed.
-- Provider-adjusted history may be revised. A different data fingerprint is a data difference, not automatically a software bug. The export contains derived outputs and a fingerprint, not raw source bars; exact independent recomputation requires equivalent licensed source data.
-- A checksum detects modification relative to the saved checksum. It does not establish who produced an artifact, certify the provider, or independently timestamp a preregistration.
-
-Report mismatches with these fields, runtime, date, and reproduction steps. Remove credentials and private information. Rejection, fragility, provider-access failures, and inconclusive attempts are valid reports, not reasons to tune the case after seeing its result.
+Report mismatches with the claim file, `node --version`, `git rev-parse HEAD` and both artifacts. Remove credentials and private data. Rejected, fragile and inconclusive results are valid reports.
 
 ## Historical material
 
-[Earlier reproduction protocol](legacy/REPRODUCIBILITY_PRE_INSTRUMENT.md) and [earlier architecture](legacy/PRODUCT_ARCHITECTURE_PRE_INSTRUMENT.md) document the former Dashboard/CSP-v1 path. They are not instructions for today's deployment or evidence of current historical-data validation.
+The [v2 reproduction notes](legacy/REPRODUCIBILITY_PRE_INSTRUMENT.md) and [earlier architecture](legacy/PRODUCT_ARCHITECTURE_PRE_INSTRUMENT.md) document earlier paths. They are not instructions for today's product.

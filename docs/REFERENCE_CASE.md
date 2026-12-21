@@ -2,7 +2,9 @@
 
 Purpose: let another person attempt the same explicitly specified experiment and report agreement, disagreement, or failure. This is a reproducibility entry point, not a winning strategy or an independent validation result.
 
-Source of truth: [`historical-sensitivity-001.json`](../instrument/data/cases/historical-sensitivity-001.json). Inputs were fixed before this case's first recorded run. This is not an independently timestamped preregistration, blind experiment, or proof the developer had never seen these markets. There is no expected numerical result or required favorable verdict.
+Source of truth: [`historical-sensitivity-001.json`](../apps/lab/data/cases/historical-sensitivity-001.json). Inputs were fixed before this case's first recorded run. This is not an independently timestamped preregistration, blind experiment, or proof the developer had never seen these markets. There is no expected numerical result or required favorable verdict.
+
+In protocol v3 this case is on file in the conclusion court as [`cases/court/case-001.json`](../cases/court/case-001.json) ([web view](https://epsilonfield.space/court/case-001)), alongside a v3 re-trial of the same configuration on synthetic data that, by rule, does not count toward a ruling about markets. The golden test `packages/core/tests/golden-case-001.test.ts` proves the v3 engine reproduces the v2 engine on this configuration exactly.
 
 | Input | Fixed value |
 |---|---|
@@ -51,7 +53,7 @@ From the repository root, after checking availability and permitted use:
 ```bash
 curl --fail-with-body https://epsilonfield.space/api/evidence/run \
   -H 'Content-Type: application/json' \
-  --data-binary @instrument/data/cases/historical-sensitivity-001.json
+  --data-binary @apps/lab/data/cases/historical-sensitivity-001.json
 ```
 
 This computes and may add a first-party run event; it is not a read-only health check. Raw licensed bars are not returned. Independent recomputation still requires equivalent source data; see [reproduction boundaries](REPRODUCIBILITY.md).

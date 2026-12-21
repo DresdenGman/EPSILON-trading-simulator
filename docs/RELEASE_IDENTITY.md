@@ -21,9 +21,9 @@ Health reports the server's embedded identity. New artifacts include their produ
 
 Sorted inputs: non-dot files in `app/`, `components/`, `hooks/`, `lib/`, `scripts/`, and `data/`; plus `package.json`, `package-lock.json`, `release.json`, `vite.config.ts`, `next.config.ts`, and `tsconfig.json`. Hashing includes each relative path, byte length, and exact bytes. Symlinks in this set cause an error rather than following another directory.
 
-This is an application-source/configuration fingerprint, **not** all repository files, static media, tests, hosting settings, secrets, installed dependencies, runtime data, or deployed worker bytes. Environment values and build output are deliberately excluded. It compares public `instrument/` source with a site's source checkout even when commit IDs differ.
+This is an application-source/configuration fingerprint, **not** all repository files, static media, tests, hosting settings, secrets, installed dependencies, runtime data, or deployed worker bytes. Environment values and build output are deliberately excluded. It compares public `apps/lab/` source with a site's source checkout even when commit IDs differ.
 
-From `instrument/`, inspect the same calculation without building:
+From `apps/lab/`, inspect the same calculation without building:
 
 ```bash
 node --input-type=module -e 'import { collectBuildMetadata } from "./scripts/build-metadata.ts"; console.log(collectBuildMetadata(process.cwd()))'

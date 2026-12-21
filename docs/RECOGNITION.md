@@ -10,9 +10,9 @@
 
 **Scope:** Semifinal Event in Beijing, regional recognition; not a global third-place claim.
 
-[View the original certificate](../instrument/public/evidence/diamond-challenge-2026-beijing-third-prize.jpg)
+[View the original certificate](../apps/lab/public/evidence/diamond-challenge-2026-beijing-third-prize.jpg)
 
-<img src="../instrument/public/evidence/diamond-challenge-2026-beijing-third-prize.jpg" alt="Diamond Challenge certificate awarding Dresden Goehner Third Prize" width="600">
+<img src="../apps/lab/public/evidence/diamond-challenge-2026-beijing-third-prize.jpg" alt="Diamond Challenge certificate awarding Dresden Goehner Third Prize" width="600">
 
 ### Provenance and timing
 
