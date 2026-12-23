@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { resolve } from "node:path";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import test from "node:test";
+import { generateSigningKey, publicKeyFingerprint, quickstart, signEvidence, type EvidenceV3 } from "../src/index.ts";
 
 const CLI = resolve(import.meta.dirname, "../bin/epsilon.ts");
 const CLAIM = resolve(import.meta.dirname, "../../action/examples/ma20-synthetic.claim.json");
@@ -30,4 +33,69 @@ test("--fail-on rejects unknown verdict names with exit code 2 before running th
     'error: unknown verdict "rejectd" in --fail-on (expected survives, fragile, rejected, inconclusive)',
   );
   assert.equal(result.stdout, "");
+});
+
+const unsigned = quickstart();
+const signed = await signEvidence(unsigned, await generateSigningKey(), "alice", "2026-12-01T00:00:00.000Z");
+const valid = signed.signatures![0];
+const HASHES_OK = "OK  epsilon.evidence.v3 evidenceId and artifactHash match";
+
+function shortKey(publicKey: string) {
+  const fingerprint = publicKeyFingerprint(publicKey);
+  return `${fingerprint.slice(0, 4)}…${fingerprint.slice(-4)}`;
+}
+
+function verifyArtifact(artifact: EvidenceV3) {
+  const dir = mkdtempSync(join(tmpdir(), "epsilon-verify-"));
+  try {
+    const file = join(dir, "artifact.json");
+    writeFileSync(file, JSON.stringify(artifact));
+    const { status, stdout, stderr } = runCli("verify", file);
+    return { status, stderr, lines: stdout.trimEnd().split("\n") };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("verify leaves unsigned artifacts unchanged", () => {
+  assert.deepEqual(verifyArtifact(unsigned), { status: 0, stderr: "", lines: [HASHES_OK] });
+});
+
+test("verify reports a valid signature with its key, signer and date", () => {
+  assert.deepEqual(verifyArtifact(signed), {
+    status: 0,
+    stderr: "",
+    lines: [HASHES_OK, `OK  signature 1/1 · Ed25519 · key ${shortKey(valid.publicKey)} · signer "alice" · signed 2026-12-01`],
+  });
+});
+
+test("verify fails on a signature from another artifact even when the hashes match", async () => {
+  const other = await signEvidence({ ...unsigned, artifactHash: "0".repeat(64) }, await generateSigningKey());
+  const foreign = other.signatures![0];
+  const result = verifyArtifact({ ...signed, signatures: [valid, foreign] });
+  assert.equal(result.status, 1);
+  assert.equal(result.lines[0], HASHES_OK);
+  assert.match(result.lines[1], /^OK {2}signature 1\/2 /);
+  assert.equal(result.lines[2], `FAIL  signature 2/2 · Ed25519 · key ${shortKey(foreign.publicKey)} · does not match this artifactHash`);
+});
+
+test("verify fails on a corrupted signature and still checks the ones after it", () => {
+  const corrupted = { ...valid, signature: valid.signature.replace(/^./, (char) => (char === "A" ? "B" : "A")) };
+  const result = verifyArtifact({ ...signed, signatures: [corrupted, valid] });
+  assert.equal(result.status, 1);
+  assert.match(result.lines[1], /^FAIL {2}signature 1\/2 .* does not match this artifactHash$/);
+  assert.match(result.lines[2], /^OK {2}signature 2\/2 /);
+});
+
+test("verify reports an unreadable public key as a failed signature", () => {
+  const result = verifyArtifact({ ...signed, signatures: [{ ...valid, publicKey: "%" }] });
+  assert.equal(result.status, 1);
+  assert.equal(result.stderr, "");
+  assert.equal(result.lines[1], "FAIL  signature 1/1 · Ed25519 · key unreadable · does not match this artifactHash");
+});
+
+test("verify escapes control characters in the unsigned signer and date fields", () => {
+  const result = verifyArtifact({ ...signed, signatures: [{ ...valid, signer: "a\u001b[2K\nOK", signedAt: "\u001b[2K\nOK" }] });
+  assert.equal(result.lines.length, 2);
+  assert.doesNotMatch(result.lines[1], /\u001b/);
 });
