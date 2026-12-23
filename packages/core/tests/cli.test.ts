@@ -99,3 +99,10 @@ test("verify escapes control characters in the unsigned signer and date fields",
   assert.equal(result.lines.length, 2);
   assert.doesNotMatch(result.lines[1], /\u001b/);
 });
+
+test("verify omits the signer and date when they are missing", () => {
+  const { signer: _signer, signedAt: _signedAt, ...bare } = valid;
+  const result = verifyArtifact({ ...signed, signatures: [bare as typeof valid] });
+  assert.equal(result.status, 0);
+  assert.equal(result.lines[1], `OK  signature 1/1 · Ed25519 · key ${shortKey(valid.publicKey)}`);
+});

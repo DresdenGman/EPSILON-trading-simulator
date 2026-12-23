@@ -85,7 +85,8 @@ async function verifySignatures(artifact: EvidenceV3): Promise<boolean> {
     const label = `signature ${index + 1}/${signatures.length} · Ed25519 · key ${shortKey(signature)}`;
     // signer and signedAt are not covered by the signature, so escape them before printing.
     const signer = ok && signature.signer ? ` · signer ${JSON.stringify(signature.signer)}` : "";
-    console.log(ok ? `OK  ${label}${signer} · signed ${String(signature.signedAt).slice(0, 10).replace(/[^\d-]/g, "?")}` : `FAIL  ${label} · does not match this artifactHash`);
+    const signed = signature.signedAt ? ` · signed ${String(signature.signedAt).slice(0, 10).replace(/[^\d-]/g, "?")}` : "";
+    console.log(ok ? `OK  ${label}${signer}${signed}` : `FAIL  ${label} · does not match this artifactHash`);
     allOk &&= ok;
   }
   return allOk;
