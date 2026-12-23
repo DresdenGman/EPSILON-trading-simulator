@@ -8,7 +8,7 @@
 
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
-import { badgeSvg, describeAxis, investigate, isRule, parseCsv, csvProvenance, prosecute, quickstart, verifyEvidence, verifyEvidenceV2, type EvidenceV3, type InvestigationInput } from "../src/index.ts";
+import { badgeSvg, describeAxis, investigate, isRule, parseCsv, csvProvenance, prosecute, publicKeyFingerprint, quickstart, verifyEvidence, verifyEvidenceV2, verifySignature, type EvidenceV3, type InvestigationInput, type Signature } from "../src/index.ts";
 
 const args = process.argv.slice(2);
 const option = (name: string) => { const index = args.indexOf(name); return index >= 0 ? args[index + 1] : undefined; };
@@ -68,6 +68,30 @@ function save(artifact: EvidenceV3) {
   if (out) { writeFileSync(out, JSON.stringify(artifact, null, 2) + "\n"); console.log(`\nWrote ${out}`); }
 }
 
+function shortKey(signature: Signature): string {
+  try {
+    const fingerprint = publicKeyFingerprint(signature.publicKey);
+    return `${fingerprint.slice(0, 4)}…${fingerprint.slice(-4)}`;
+  } catch {
+    return "unreadable";
+  }
+}
+
+async function verifySignatures(artifact: EvidenceV3): Promise<boolean> {
+  const signatures = artifact.signatures ?? [];
+  let allOk = true;
+  for (const [index, signature] of signatures.entries()) {
+    const ok = await verifySignature(artifact.artifactHash, signature);
+    const label = `signature ${index + 1}/${signatures.length} · Ed25519 · key ${shortKey(signature)}`;
+    // signer and signedAt are not covered by the signature, so escape them before printing.
+    const signer = ok && signature.signer ? ` · signer ${JSON.stringify(signature.signer)}` : "";
+    const signed = signature.signedAt ? ` · signed ${String(signature.signedAt).slice(0, 10).replace(/[^\d-]/g, "?")}` : "";
+    console.log(ok ? `OK  ${label}${signer}${signed}` : `FAIL  ${label} · does not match this artifactHash`);
+    allOk &&= ok;
+  }
+  return allOk;
+}
+
 try {
   if (command === "quickstart") {
     const artifact = quickstart();
@@ -91,13 +115,13 @@ try {
   } else if (command === "verify" && file) {
     const artifact = JSON.parse(readFileSync(file, "utf8"));
     if (artifact.format === "epsilon.evidence.v2") { const ok = verifyEvidenceV2(artifact); console.log(ok ? "OK  evidence v2 checksum matches" : "FAIL  evidence v2 checksum does not match"); process.exitCode = ok ? 0 : 1; }
-    else { const result = verifyEvidence(artifact); console.log(result.ok ? `OK  ${result.format} evidenceId and artifactHash match` : `FAIL  ${result.reason}`); process.exitCode = result.ok ? 0 : 1; }
+    else { const result = verifyEvidence(artifact); console.log(result.ok ? `OK  ${result.format} evidenceId and artifactHash match` : `FAIL  ${result.reason}`); const signaturesOk = await verifySignatures(artifact); process.exitCode = result.ok && signaturesOk ? 0 : 1; }
   } else if (command === "prosecute" && file) {
     console.log(prosecute(JSON.parse(readFileSync(file, "utf8"))));
   } else if (command === "badge" && file) {
     process.stdout.write(badgeSvg(JSON.parse(readFileSync(file, "utf8"))));
   } else {
-    console.log("usage: epsilon <quickstart | run claim.json | verify artifact.json | prosecute artifact.json | badge artifact.json> [--out file] [--csv file] [--fail-on verdicts] [--summary file]");
+    console.log("usage: epsilon <quickstart | run claim.json | verify artifact.json (hashes and signatures) | prosecute artifact.json | badge artifact.json> [--out file] [--csv file] [--fail-on verdicts] [--summary file]");
     process.exitCode = command ? 2 : 0;
   }
 } catch (error) {

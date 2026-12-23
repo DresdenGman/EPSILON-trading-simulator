@@ -49,7 +49,7 @@ Provider mode needs `MASSIVE_API_KEY` and `HISTORICAL_DATA_ENABLED=true` in serv
 - `evidenceId` covers the claim, rule, configuration, strategy, data fingerprint, perturbations, results and software identity, but not `generatedAt`. The same input, data and engine give the same `evidenceId`.
 - `artifactHash` covers everything except signatures, so it changes with `generatedAt`.
 - A different `data.fingerprint` is a data difference (for example a provider revising adjusted history), not automatically an engine bug.
-- Verify any artifact with `epsilon verify`, or open its `/e/<hash>` link: the browser recomputes the hash before showing anything. A hash detects modification; an Ed25519 signature identifies the signer. Neither certifies the data source.
+- Verify any artifact with `epsilon verify`, or open its `/e/<hash>` link: the browser recomputes the hash before showing anything. Both also check every Ed25519 signature in a v3 artifact; `epsilon verify` exits with code 1 if a hash or any signature fails. A hash detects modification; an Ed25519 signature identifies the signer. Neither certifies the data source.
 
 ## 6. Court cases and the vault
 
