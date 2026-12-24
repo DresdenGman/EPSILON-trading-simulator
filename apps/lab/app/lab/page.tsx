@@ -114,11 +114,12 @@ export default function LabPage() {
     try {
       if (file.size > 20_000_000) throw new Error("CSV files are limited to 20 MB.");
       const parsed = parseCsv(await file.text(), file.name.replace(/\..*$/, "").toUpperCase().replace(/[^A-Z0-9.-]/g, "").slice(0, 10) || "CSV");
-      setLoaded({ series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, file.name), label: `${file.name} · ${Object.keys(parsed.series).join(", ")}` });
+      const skippedNote = parsed.skippedRows > 0 ? ` · ${parsed.skippedRows} ${parsed.skippedRows === 1 ? "row" : "rows"} skipped` : "";
+      setLoaded({ series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, file.name), label: `${file.name} · ${Object.keys(parsed.series).join(", ")}${skippedNote}` });
       setUniverse(Object.keys(parsed.series).slice(0, 8).join(","));
       const dates = Object.values(parsed.series).flat().map((bar) => bar.date).sort();
       if (dates.length) { setStart(dates[Math.min(dates.length - 1, 60)]); setEnd(dates[dates.length - 1]); }
-      setStatus("CSV parsed in this browser / bars never leave the page");
+      setStatus(`CSV parsed in this browser / bars never leave the page${skippedNote}`);
       void recordImpactEvent("csv_loaded", { detail: { mode: parsed.adjusted ? "adjusted" : "unadjusted" } });
     } catch (error) { setLoaded(null); setStatus(error instanceof Error ? error.message : "CSV could not be read."); }
   }
