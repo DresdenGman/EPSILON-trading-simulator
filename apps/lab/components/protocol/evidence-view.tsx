@@ -210,7 +210,7 @@ export function IntegrityView({ artifact, permalink }: { artifact: EvidenceV3; p
   );
 }
 
-export function EvidenceView({ artifact, onAdopt, permalink, actions }: { artifact: EvidenceV3; onAdopt?: (perturbation: Perturbation) => void; permalink?: string; actions?: React.ReactNode }) {
+export function EvidenceView({ artifact, onAdopt, permalink, actions, note }: { artifact: EvidenceV3; onAdopt?: (perturbation: Perturbation) => void; permalink?: string; actions?: React.ReactNode; note?: string | null }) {
   const metric = artifact.falsificationRule.metric;
   return (
     <article className="generated-evidence">
@@ -218,6 +218,7 @@ export function EvidenceView({ artifact, onAdopt, permalink, actions }: { artifa
         <div><p className="eyebrow">Evidence / {artifact.data.mode} / epsilon.evidence.v3</p><h2>{artifact.claim}</h2></div>
         <VerdictPill verdict={artifact.verdict.verdict} survived={artifact.verdict.survivalCount} tested={artifact.verdict.testedCount} />
       </div>
+      {note ? <p className="field-note">{note}</p> : null}
       <div className="rejection"><span>Pre-committed rule</span><p>{describeRule(artifact.falsificationRule)}</p>{artifact.verdict.reasons.length ? <p className="reasons">{artifact.verdict.reasons.join(" ")}</p> : null}</div>
       {actions}
       <RunChart runs={artifact.runs} benchmark={artifact.benchmark} />

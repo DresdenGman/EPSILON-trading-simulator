@@ -12,6 +12,7 @@ import { runInvestigation } from "../../lib/run-client";
 import { signInBrowser } from "../../lib/signing";
 import { recordImpactEvent } from "../../components/impact-tracker";
 import { EvidenceView } from "../../components/protocol/evidence-view";
+import { fieldNote } from "../../lib/field-note";
 import referenceCase from "../../data/cases/historical-sensitivity-001.json";
 
 type DataMode = "synthetic" | "csv" | "pack" | "provider";
@@ -393,7 +394,7 @@ export default function LabPage() {
 
         <section className="result-panel" aria-label="Evidence">
           {!evidence ? <EmptyEvidence /> : (
-            <EvidenceView artifact={evidence} onAdopt={adopt} permalink={permalink ?? undefined} actions={
+            <EvidenceView artifact={evidence} note={fieldNote(evidence)} onAdopt={adopt} permalink={permalink ?? undefined} actions={
               <div className="artifact-actions">
                 <p>{notice || "Research use only · not investment advice"}</p>
                 <div>
