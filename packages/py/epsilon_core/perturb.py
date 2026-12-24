@@ -100,9 +100,14 @@ def apply_perturbation(base: dict, series: dict, perturbation: dict, seed: int =
     seeds, quantile = 1, None
     events: list[dict] = []
     tail = None
-    for edit in perturbation["edits"]:
+    edits = perturbation.get("edits")
+    if not isinstance(edits, list) or not edits:
+        raise ValueError(f"Perturbation {perturbation['id']} has no edits.")
+    for edit in edits:
         category = edit["category"]
         if category == "cost":
+            if all(edit.get(key) is None for key in ("fee", "slippage", "minFee")):
+                raise ValueError("A cost edit must set at least one of fee, slippage or minFee.")
             for key, label in (("fee", "fee"), ("slippage", "slippage"), ("minFee", "min fee")):
                 if key in edit:
                     if not (math.isfinite(edit[key]) and 0 <= edit[key] <= 1000):

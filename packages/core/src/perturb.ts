@@ -94,7 +94,9 @@ function validateEdit(edit: Edit, universe: string[]) {
     if (value !== undefined && !(Number.isFinite(value) && value >= 0 && value <= 1000)) throw new Error(`${name} multiplier must be between 0 and 1000.`);
   };
   switch (edit.category) {
-    case "cost": finiteMultiplier(edit.fee, "fee"); finiteMultiplier(edit.slippage, "slippage"); finiteMultiplier(edit.minFee, "minFee"); return;
+    case "cost":
+      if (edit.fee == null && edit.slippage == null && edit.minFee == null) throw new Error("A cost edit must set at least one of fee, slippage or minFee.");
+      finiteMultiplier(edit.fee, "fee"); finiteMultiplier(edit.slippage, "slippage"); finiteMultiplier(edit.minFee, "minFee"); return;
     case "timing": if (!Number.isInteger(edit.lag) || edit.lag < 0 || edit.lag > 20) throw new Error("lag must be an integer 0–20."); return;
     case "window": if (!Number.isInteger(edit.shiftDays) || Math.abs(edit.shiftDays) > 730) throw new Error("shiftDays must be an integer within ±730."); return;
     case "universe":
@@ -109,6 +111,7 @@ function validateEdit(edit: Edit, universe: string[]) {
       return;
     case "scenario": edit.events.forEach(validateEvent); return;
     case "regime": if (!(edit.template in REGIME_TEMPLATES)) throw new Error("Unknown regime template."); if (edit.anchor && !isIsoDate(edit.anchor)) throw new Error("Regime anchor must be an ISO date."); return;
+    default: throw new Error(`Unknown perturbation category "${(edit as { category: string }).category}".`);
     case "custom":
       if (!edit.label?.trim() || edit.label.length > 80) throw new Error("Custom perturbation needs a 1–80 character label.");
       if (!edit.rationale?.trim() || edit.rationale.length > 500) throw new Error("Custom perturbation needs a 1–500 character rationale written before the run.");
@@ -219,6 +222,7 @@ export function applyPerturbation(base: RunConfig, series: Series, perturbation:
   const events: ScenarioEvent[] = [];
   let tail: TailEdit | null = null;
 
+  if (!Array.isArray(perturbation.edits) || perturbation.edits.length === 0) throw new Error(`Perturbation ${perturbation.id} has no edits.`);
   for (const edit of perturbation.edits) {
     validateEdit(edit, config.universe);
     switch (edit.category) {

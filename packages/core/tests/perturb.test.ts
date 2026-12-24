@@ -78,3 +78,41 @@ test("invalid edits are rejected", () => {
   assert.throws(() => applyPerturbation(base, series, { id: "x", label: "x", edits: [{ category: "cost", fee: -1 }] }));
   assert.deepEqual(applyShocks([], new Map()), []);
 });
+
+// Issue #50: perturbations that cannot stress anything must fail instead of counting as passed.
+const rule50 = { metric: "net_return", operator: "gt", threshold: -100, perturbationScope: "all" } as const;
+function field50(edits: unknown) {
+  return runField({ config: base, series, perturbations: [{ id: "x", label: "x", edits: edits as Perturbation["edits"] }], rule: rule50, runStartedAt: "2024-01-02T00:00:00.000Z" });
+}
+
+test("#50 an unknown perturbation category is rejected and the verdict is inconclusive", () => {
+  const field = field50([{ category: "costs", fee: 3 }]);
+  assert.equal(field.perturbations[0].status, "failed");
+  assert.match(String(field.perturbations[0].error), /Unknown perturbation category "costs"/);
+  assert.equal(field.verdict.verdict, "inconclusive");
+  assert.throws(() => applyPerturbation(base, series, { id: "x", label: "x", edits: [{ category: "costs", fee: 3 }] as unknown as Perturbation["edits"] }), /Unknown perturbation category "costs"/);
+});
+
+test("#50 a cost edit that sets none of fee, slippage or minFee is rejected", () => {
+  for (const edit of [{ category: "cost", fees: 3 }, { category: "cost" }, { category: "cost", fee: null }]) {
+    const field = field50([edit]);
+    assert.equal(field.perturbations[0].status, "failed", JSON.stringify(edit));
+    assert.match(String(field.perturbations[0].error), /A cost edit must set at least one of fee, slippage or minFee/);
+    assert.equal(field.verdict.verdict, "inconclusive", JSON.stringify(edit));
+  }
+});
+
+test("#50 a perturbation with an empty edits list is rejected", () => {
+  const field = field50([]);
+  assert.equal(field.perturbations[0].status, "failed");
+  assert.match(String(field.perturbations[0].error), /Perturbation x has no edits/);
+  assert.equal(field.verdict.verdict, "inconclusive");
+});
+
+test("#50 a valid cost edit still runs", () => {
+  for (const edit of [{ category: "cost", fee: 3 }, { category: "cost", slippage: 2 }, { category: "cost", minFee: 0 }]) {
+    const field = field50([edit]);
+    assert.equal(field.perturbations[0].status, "succeeded", JSON.stringify(edit));
+    assert.notEqual(field.verdict.verdict, "inconclusive", JSON.stringify(edit));
+  }
+});

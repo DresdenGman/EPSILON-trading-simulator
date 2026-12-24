@@ -14,6 +14,17 @@ joint perturbation. Every edit applies to the **baseline** configuration.
 | regime | `template` GFC-2008 / COVID-2020 / TECH-2021, `anchor?` | template events from the anchor |
 | custom | `label`, `rationale`, `overrides`, `events?`, `registeredAt`, `registrationHash` | registered config overrides |
 
+## Validation
+
+A perturbation that cannot stress anything MUST be recorded as a failed
+perturbation, so the verdict is `inconclusive` instead of counting it as
+passed. Both engines reject:
+
+- an edit whose `category` is not one of the eight categories above;
+- a `cost` edit that sets none of `fee`, `slippage` or `minFee`, for
+  example because the field name is misspelled;
+- a perturbation whose `edits` list is empty.
+
 ## Shocks
 
 An event's `impactPct` is the **total** move, spread geometrically over the
