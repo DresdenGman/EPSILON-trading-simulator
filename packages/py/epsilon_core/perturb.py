@@ -100,9 +100,13 @@ def apply_perturbation(base: dict, series: dict, perturbation: dict, seed: int =
     seeds, quantile = 1, None
     events: list[dict] = []
     tail = None
+    if not perturbation.get("edits"):
+        raise ValueError("Perturbation must include at least one edit.")
     for edit in perturbation["edits"]:
-        category = edit["category"]
+        category = edit.get("category")
         if category == "cost":
+            if not any(key in edit for key in ("fee", "slippage", "minFee")):
+                raise ValueError("Cost edit must set at least one of fee, slippage or minFee.")
             for key, label in (("fee", "fee"), ("slippage", "slippage"), ("minFee", "min fee")):
                 if key in edit:
                     if not (math.isfinite(edit[key]) and 0 <= edit[key] <= 1000):
@@ -147,7 +151,7 @@ def apply_perturbation(base: dict, series: dict, perturbation: dict, seed: int =
             events.extend(edit.get("events") or [])
             changed.append(f"custom: {edit['label']}")
         else:
-            raise ValueError(f"Unknown perturbation category {category}.")
+            raise ValueError(f'Unknown perturbation category "{category}".')
     if events or tail:
         symbols = config["universe"]
         event_map = _event_shocks(data, events, symbols) if events else {}

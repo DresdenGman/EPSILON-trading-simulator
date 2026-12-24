@@ -3,6 +3,16 @@
 A perturbation is `{ id, label, edits[] }`. Edits of several categories form a
 joint perturbation. Every edit applies to the **baseline** configuration.
 
+Validation rules:
+
+- `edits` MUST contain at least one edit; an empty `edits` list is rejected.
+- Every edit's `category` MUST be one of the eight categories below. An
+  unknown category is rejected with an error naming the bad value.
+- A `cost` edit MUST set at least one of `fee`, `slippage`, `minFee`.
+- An edit that fails validation causes its perturbation to be recorded as
+  failed, which makes the field verdict `inconclusive` (stability is
+  incomplete). Valid edits that do not change the result are not rejected.
+
 | Category | Edit | Effect |
 |---|---|---|
 | cost | `fee?`, `slippage?`, `minFee?` (multipliers 0–1000) | multiply the baseline value |

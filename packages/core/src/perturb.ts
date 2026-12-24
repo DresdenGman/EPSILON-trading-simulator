@@ -94,7 +94,14 @@ function validateEdit(edit: Edit, universe: string[]) {
     if (value !== undefined && !(Number.isFinite(value) && value >= 0 && value <= 1000)) throw new Error(`${name} multiplier must be between 0 and 1000.`);
   };
   switch (edit.category) {
-    case "cost": finiteMultiplier(edit.fee, "fee"); finiteMultiplier(edit.slippage, "slippage"); finiteMultiplier(edit.minFee, "minFee"); return;
+    case "cost":
+      finiteMultiplier(edit.fee, "fee");
+      finiteMultiplier(edit.slippage, "slippage");
+      finiteMultiplier(edit.minFee, "minFee");
+      if (edit.fee === undefined && edit.slippage === undefined && edit.minFee === undefined) {
+        throw new Error("Cost edit must set at least one of fee, slippage or minFee.");
+      }
+      return;
     case "timing": if (!Number.isInteger(edit.lag) || edit.lag < 0 || edit.lag > 20) throw new Error("lag must be an integer 0–20."); return;
     case "window": if (!Number.isInteger(edit.shiftDays) || Math.abs(edit.shiftDays) > 730) throw new Error("shiftDays must be an integer within ±730."); return;
     case "universe":
@@ -114,6 +121,8 @@ function validateEdit(edit: Edit, universe: string[]) {
       if (!edit.rationale?.trim() || edit.rationale.length > 500) throw new Error("Custom perturbation needs a 1–500 character rationale written before the run.");
       (edit.events ?? []).forEach(validateEvent);
       return;
+    default:
+      throw new Error(`Unknown perturbation category "${String((edit as { category?: unknown }).category)}".`);
   }
 }
 
@@ -219,6 +228,8 @@ export function applyPerturbation(base: RunConfig, series: Series, perturbation:
   const events: ScenarioEvent[] = [];
   let tail: TailEdit | null = null;
 
+  if (!perturbation.edits?.length) throw new Error("Perturbation must include at least one edit.");
+
   for (const edit of perturbation.edits) {
     validateEdit(edit, config.universe);
     switch (edit.category) {
@@ -261,6 +272,8 @@ export function applyPerturbation(base: RunConfig, series: Series, perturbation:
         changed.push(`custom: ${edit.label}`);
         break;
       }
+      default:
+        throw new Error(`Unknown perturbation category "${String((edit as { category?: unknown }).category)}".`);
     }
   }
 

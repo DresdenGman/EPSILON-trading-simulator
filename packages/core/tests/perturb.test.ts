@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyPerturbation, applyShocks, categoryOf, CATEGORIES, extendedSet, registerCustom, regimeEvents, requiredRange, standardSetV1, verifyRegistration, TAIL_PRESETS, type Perturbation } from "../src/perturb.ts";
+import { applyPerturbation, applyShocks, categoryOf, CATEGORIES, extendedSet, registerCustom, regimeEvents, requiredRange, standardSetV1, verifyRegistration, TAIL_PRESETS, type Edit, type Perturbation } from "../src/perturb.ts";
 import { runField } from "../src/runner.ts";
 import { barsFrom, trendSeries } from "./helpers.ts";
 import type { RunConfig } from "../src/types.ts";
@@ -77,4 +77,45 @@ test("invalid edits are rejected", () => {
   assert.throws(() => applyPerturbation(base, series, { id: "x", label: "x", edits: [{ category: "universe", mode: "drop", symbol: "ZZZ" }] }));
   assert.throws(() => applyPerturbation(base, series, { id: "x", label: "x", edits: [{ category: "cost", fee: -1 }] }));
   assert.deepEqual(applyShocks([], new Map()), []);
+});
+
+test("unknown perturbation categories are rejected and make the field inconclusive", () => {
+  const unknown = { category: "costs", fee: 2 } as unknown as Edit;
+  assert.throws(
+    () => applyPerturbation(base, series, { id: "x", label: "x", edits: [unknown] }),
+    /Unknown perturbation category "costs"/,
+  );
+  const field = runField({
+    config: base,
+    series,
+    perturbations: [{ id: "unknown", label: "Unknown category", edits: [unknown] }],
+    rule: { metric: "net_return", operator: "gt", threshold: 0, perturbationScope: "all" },
+    runStartedAt: "2024-01-02T00:00:00.000Z",
+  });
+  assert.equal(field.perturbations[0].status, "failed");
+  assert.match(field.perturbations[0].error ?? "", /Unknown perturbation category "costs"/);
+  assert.equal(field.verdict.verdict, "inconclusive");
+});
+
+test("cost edits without a multiplier and empty edit lists are rejected", () => {
+  assert.throws(
+    () => applyPerturbation(base, series, { id: "x", label: "x", edits: [{ category: "cost" }] }),
+    /at least one of fee, slippage or minFee/,
+  );
+  assert.throws(
+    () => applyPerturbation(base, series, { id: "x", label: "x", edits: [] }),
+    /at least one edit/,
+  );
+  const field = runField({
+    config: base,
+    series,
+    perturbations: [
+      { id: "cost", label: "Empty cost", edits: [{ category: "cost" }] },
+      { id: "empty", label: "Empty edits", edits: [] },
+    ],
+    rule: { metric: "net_return", operator: "gt", threshold: 0, perturbationScope: "all" },
+    runStartedAt: "2024-01-02T00:00:00.000Z",
+  });
+  for (const run of field.perturbations) assert.equal(run.status, "failed");
+  assert.equal(field.verdict.verdict, "inconclusive");
 });
