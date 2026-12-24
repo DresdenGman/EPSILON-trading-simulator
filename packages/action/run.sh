@@ -30,6 +30,7 @@ for claim in "${claims[@]}"; do
   code=$?
   echo "::endgroup::"
   if [[ $code -eq 3 ]]; then echo "::error file=$claim::verdict is listed in fail-on (${FAIL_ON})"; status=1
+  elif [[ $code -eq 2 ]]; then echo "::error::fail-on has an unknown verdict name (${FAIL_ON}); expected survives, fragile, rejected, inconclusive"; status=1
   elif [[ $code -ne 0 ]]; then echo "::error file=$claim::the claim could not be run"; status=1; fi
   if [[ -f "$artifact" ]]; then
     verdict="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).verdict.verdict)' "$artifact")"
