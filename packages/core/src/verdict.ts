@@ -26,6 +26,33 @@ export function isRule(value: unknown): value is FalsificationRule {
     && (rule.perturbationScope === "all" || rule.perturbationScope === "any");
 }
 
+/**
+ * Return an explanation when a max_drawdown rule can never pass or never fail.
+ * Drawdown is reported as 0% or a negative percentage (path / peak - 1), so
+ * positive thresholds and the boundary rules <= 0 / > 0 are constant.
+ */
+export function ruleIssue(rule: FalsificationRule): string | null {
+  if (rule.metric !== "max_drawdown") return null;
+  const { operator, threshold } = rule;
+  if (operator === "lt" && threshold > 0) {
+    return `Maximum drawdown is reported as 0% or a negative percentage (for example, -${threshold}% for a ${threshold}% drop), so maximum drawdown < ${threshold}% always passes. Use maximum drawdown > -${threshold}% (operator "gt", threshold -${threshold}).`;
+  }
+  if (operator === "lte" && threshold >= 0) {
+    return threshold > 0
+      ? `Maximum drawdown is reported as 0% or a negative percentage (for example, -${threshold}% for a ${threshold}% drop), so maximum drawdown <= ${threshold}% always passes. Use maximum drawdown >= -${threshold}% (operator "gte", threshold -${threshold}).`
+      : `Maximum drawdown is reported as 0% or a negative percentage, so maximum drawdown <= 0% always passes. Use a negative threshold such as maximum drawdown > -15% (operator "gt", threshold -15), or maximum drawdown >= 0% to require zero drawdown.`;
+  }
+  if (operator === "gt" && threshold >= 0) {
+    return threshold > 0
+      ? `Maximum drawdown is reported as 0% or a negative percentage (for example, -${threshold}% for a ${threshold}% drop), so maximum drawdown > ${threshold}% can never pass. Use maximum drawdown >= -${threshold}% (operator "gte", threshold -${threshold}) or > -${threshold}% (operator "gt", threshold -${threshold}) to cap drawdown.`
+      : `Maximum drawdown is reported as 0% or a negative percentage, so maximum drawdown > 0% can never pass. Use a negative threshold such as maximum drawdown > -15% (operator "gt", threshold -15), or maximum drawdown >= 0% to require zero drawdown.`;
+  }
+  if (operator === "gte" && threshold > 0) {
+    return `Maximum drawdown is reported as 0% or a negative percentage (for example, -${threshold}% for a ${threshold}% drop), so maximum drawdown >= ${threshold}% can never pass. Use maximum drawdown >= -${threshold}% (operator "gte", threshold -${threshold}) to cap drawdown.`;
+  }
+  return null;
+}
+
 export function passesRule(value: number, rule: FalsificationRule): boolean {
   if (rule.operator === "gt") return value > rule.threshold;
   if (rule.operator === "gte") return value >= rule.threshold;

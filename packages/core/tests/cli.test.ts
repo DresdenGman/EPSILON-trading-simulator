@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
-import { generateSigningKey, publicKeyFingerprint, quickstart, signEvidence, type EvidenceV3 } from "../src/index.ts";
+import { generateSigningKey, investigate, publicKeyFingerprint, quickstart, signEvidence, type EvidenceV3 } from "../src/index.ts";
 
 const CLI = resolve(import.meta.dirname, "../bin/epsilon.ts");
 const CLAIM = resolve(import.meta.dirname, "../../action/examples/ma20-synthetic.claim.json");
@@ -105,4 +105,77 @@ test("verify omits the signer and date when they are missing", () => {
   const result = verifyArtifact({ ...signed, signatures: [bare as typeof valid] });
   assert.equal(result.status, 0);
   assert.equal(result.lines[1], `OK  signature 1/1 · Ed25519 · key ${shortKey(valid.publicKey)}`);
+});
+
+function runClaim(claim: Record<string, unknown>, ...extraArgs: string[]) {
+  const dir = mkdtempSync(join(tmpdir(), "epsilon-claim-"));
+  try {
+    const file = join(dir, "claim.json");
+    writeFileSync(file, JSON.stringify(claim));
+    return runCli("run", file, ...extraArgs);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const drawdownBaseConfig = {
+  strategy: "moving-average-20",
+  start: "2025-01-02",
+  end: "2025-12-31",
+  universe: ["SPY", "QQQ"],
+  slippage: 0.01,
+};
+
+test("CLI evaluates passing and failing max_drawdown claims with negative thresholds", () => {
+  const passing = runClaim({
+    claim: "Drawdown stays below 15%.",
+    rule: { metric: "max_drawdown", operator: "gt", threshold: -15, perturbationScope: "all" },
+    config: { ...drawdownBaseConfig, fee: 0.0005 },
+    nullTwin: false,
+    generatedAt: "2026-01-01T00:00:00.000Z",
+  });
+  assert.equal(passing.status, 0, passing.stderr);
+  assert.match(passing.stdout, /Verdict\s+SURVIVES · 5\/5/);
+
+  const failing = runClaim({
+    claim: "Drawdown stays below 5%.",
+    rule: { metric: "max_drawdown", operator: "gt", threshold: -5, perturbationScope: "all" },
+    config: { ...drawdownBaseConfig, fee: 0.05 },
+    nullTwin: false,
+    generatedAt: "2026-01-01T00:00:00.000Z",
+  });
+  assert.equal(failing.status, 0, failing.stderr);
+  assert.match(failing.stdout, /Verdict\s+REJECTED · 0\/5/);
+});
+
+test("CLI refuses constant max_drawdown rules and suggests the negative convention", () => {
+  for (const rule of [
+    { metric: "max_drawdown", operator: "lt", threshold: 5, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "lte", threshold: 0, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "gt", threshold: 0, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "gt", threshold: 15, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "gte", threshold: 15, perturbationScope: "all" },
+  ]) {
+    const result = runClaim({
+      claim: "Drawdown stays below 5%.",
+      rule,
+      config: { ...drawdownBaseConfig, fee: 0.05 },
+      nullTwin: false,
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /negative percentage/i);
+    assert.equal(result.stdout, "");
+  }
+});
+
+test("CLI verify still accepts already-published artifacts with legacy positive max_drawdown rules", () => {
+  const legacy = investigate({
+    claim: "Legacy drawdown claim.",
+    rule: { metric: "max_drawdown", operator: "lt", threshold: 5, perturbationScope: "all" },
+    config: { ...drawdownBaseConfig, fee: 0.05 },
+    epsilon: false,
+    nullTwin: false,
+    generatedAt: "2026-01-01T00:00:00.000Z",
+  });
+  assert.deepEqual(verifyArtifact(legacy), { status: 0, stderr: "", lines: [HASHES_OK] });
 });

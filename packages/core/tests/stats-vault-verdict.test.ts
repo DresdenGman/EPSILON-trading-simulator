@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deflatedSharpe, expectedMaxSharpe, normalCdf, normalInv, nullTwin, probabilisticSharpe, TrialLedger } from "../src/stats.ts";
 import { anchorVault, assertAccessible, openVault, redactSealed, sealVault, vaultStatus, VaultSealedError, type Preregistration } from "../src/vault.ts";
-import { evaluate } from "../src/verdict.ts";
+import { evaluate, ruleIssue } from "../src/verdict.ts";
 import { barsFrom } from "./helpers.ts";
 import type { FalsificationRule, RunConfig, RunResult } from "../src/types.ts";
 
@@ -86,4 +86,39 @@ test("verdict states", () => {
   const v = evaluate([run("b", 1), run("p1", -0.5), run("p2", -3)], rule);
   assert.equal(v.nearestFailure?.runId, "p1");
   assert.equal(v.largestSensitivity?.runId, "p2");
+});
+
+test("ruleIssue catches constant max_drawdown rules and accepts falsifiable ones", () => {
+  const alwaysPass = [
+    { metric: "max_drawdown" as const, operator: "lt" as const, threshold: 15, perturbationScope: "all" as const },
+    { metric: "max_drawdown" as const, operator: "lte" as const, threshold: 15, perturbationScope: "all" as const },
+    { metric: "max_drawdown" as const, operator: "lte" as const, threshold: 0, perturbationScope: "all" as const },
+  ];
+  for (const rule of alwaysPass) {
+    const message = ruleIssue(rule);
+    assert.ok(message, `expected issue for ${rule.operator} ${rule.threshold}`);
+    assert.match(message, /negative/i);
+    assert.match(message, /always passes/i);
+  }
+  const neverPass = [
+    { metric: "max_drawdown" as const, operator: "gt" as const, threshold: 15, perturbationScope: "all" as const },
+    { metric: "max_drawdown" as const, operator: "gt" as const, threshold: 0, perturbationScope: "all" as const },
+    { metric: "max_drawdown" as const, operator: "gte" as const, threshold: 15, perturbationScope: "all" as const },
+  ];
+  for (const rule of neverPass) {
+    const message = ruleIssue(rule);
+    assert.ok(message, `expected issue for ${rule.operator} ${rule.threshold}`);
+    assert.match(message, /negative/i);
+    assert.match(message, /never pass/i);
+  }
+  const valid = [
+    { metric: "max_drawdown" as const, operator: "gt" as const, threshold: -15, perturbationScope: "all" as const },
+    { metric: "max_drawdown" as const, operator: "gte" as const, threshold: -15, perturbationScope: "all" as const },
+    { metric: "max_drawdown" as const, operator: "lt" as const, threshold: -15, perturbationScope: "all" as const },
+    { metric: "max_drawdown" as const, operator: "lte" as const, threshold: -15, perturbationScope: "all" as const },
+    { metric: "max_drawdown" as const, operator: "lt" as const, threshold: 0, perturbationScope: "all" as const },
+    { metric: "max_drawdown" as const, operator: "gte" as const, threshold: 0, perturbationScope: "all" as const },
+    { metric: "net_return" as const, operator: "lt" as const, threshold: 15, perturbationScope: "all" as const },
+  ];
+  for (const rule of valid) assert.equal(ruleIssue(rule), null);
 });

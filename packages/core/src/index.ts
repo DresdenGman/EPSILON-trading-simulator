@@ -8,7 +8,7 @@ export * from "./dsl.ts";
 export * from "./stdlib.ts";
 export * from "./engine.ts";
 export * from "./perturb.ts";
-export { isRule, passesRule, metricValue, margin, describeRule, evaluate as evaluateVerdict, type Verdict, type EvidenceVerdict } from "./verdict.ts";
+export { isRule, ruleIssue, passesRule, metricValue, margin, describeRule, evaluate as evaluateVerdict, type Verdict, type EvidenceVerdict } from "./verdict.ts";
 export * from "./runner.ts";
 export * from "./epsilon.ts";
 export * from "./stats.ts";

@@ -52,3 +52,8 @@ observations MUST fail.
 Run records round half away from zero on the exact binary value (ECMAScript
 `toFixed`): return, drawdown and volatility in percent to 2 places, Sharpe to 3,
 turnover and cost percent to 3, the 32-point sampled path to 4.
+
+Maximum drawdown is always zero or negative (`0` when equity never falls below
+its prior peak, negative for a loss, such as `-15` for a 15% drop). A rule
+requiring drawdown to stay below 15% is therefore written `max_drawdown gt -15`
+(and at most 15% as `max_drawdown gte -15`).

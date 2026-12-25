@@ -118,18 +118,31 @@ export type Draft = {
 
 const NUMBER = String.raw`(-?\d+(?:\.\d+)?)`;
 
+function flipOperator(operator: Operator): Operator {
+  return operator === "gt" ? "lt" : operator === "gte" ? "lte" : operator === "lt" ? "gt" : "gte";
+}
+
+function negateOperator(operator: Operator): Operator {
+  return operator === "gt" ? "lte" : operator === "gte" ? "lt" : operator === "lt" ? "gte" : "gt";
+}
+
 function parseRule(text: string): { rule: FalsificationRule | null; explanation: string | null } {
   const lower = text.toLowerCase();
   const metric: Metric | null = /sharpe/.test(lower) ? "sharpe" : /drawdown/.test(lower) ? "max_drawdown" : /return|profit|make money|gain|beat|positive|lose|loss/.test(lower) ? "net_return" : null;
   if (!metric) return { rule: null, explanation: null };
   let operator: Operator = metric === "max_drawdown" ? "lt" : "gt";
   let threshold = 0;
-  const comparison = lower.match(new RegExp(String.raw`(above|over|more than|greater than|at least|exceeds?|>=?|below|under|less than|at most|no more than|<=?)\s*` + NUMBER + "\\s*(%|percent)?"));
+  const comparison = lower.match(new RegExp(String.raw`(?:(never|not|doesn't|does not|don't|do not|won't|will not|cannot|can't)\s+(?:(?:go|goes|fall|falls|drop|drops|stay|stays)\s+)?)?(above|over|more than|greater than|at least|exceeds?|>=?|below|under|less than|at most|no more than|<=?)\s*` + NUMBER + "\\s*(%|percent)?"));
   if (comparison) {
-    const word = comparison[1];
+    const negated = Boolean(comparison[1]);
+    const word = comparison[2];
     operator = /at least|>=/.test(word) ? "gte" : /at most|no more than|<=/.test(word) ? "lte" : /below|under|less|</.test(word) ? "lt" : "gt";
-    threshold = Number(comparison[2]);
-    if (metric === "max_drawdown") threshold = Math.abs(threshold);
+    if (negated) operator = negateOperator(operator);
+    threshold = Number(comparison[3]);
+    if (metric === "max_drawdown" && (threshold > 0 || (threshold === 0 && (operator === "lte" || operator === "gt")))) {
+      operator = flipOperator(operator);
+      if (threshold > 0) threshold = -threshold;
+    }
   } else if (/lose|loss|negative/.test(lower) && metric === "net_return") operator = "lt";
   const scope = /\b(any|at least one|some)\b/.test(lower) && !/\b(all|every|each)\b/.test(lower) ? "any" : "all";
   const rule: FalsificationRule = { metric, operator, threshold, perturbationScope: scope };

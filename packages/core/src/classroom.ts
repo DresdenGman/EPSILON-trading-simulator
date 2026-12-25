@@ -10,7 +10,7 @@ import { digest } from "./hash.ts";
 import { verifyEvidence, type EvidenceV3 } from "./evidence.ts";
 import { applyPerturbation, type Perturbation } from "./perturb.ts";
 import { runEngine } from "./engine.ts";
-import { passesRule } from "./verdict.ts";
+import { passesRule, ruleIssue } from "./verdict.ts";
 import type { FalsificationRule, Series } from "./types.ts";
 
 export type Assignment = {
@@ -83,8 +83,11 @@ export function grade(assignment: Assignment, submission: EvidenceV3, series: Se
   add("required", "Runs every required perturbation", 2, missing.length ? (missing.length < assignment.required.length ? 1 : 0) : 2, missing.length ? `Missing: ${missing.map((item) => item.label).join(", ")}.` : "All required perturbations present.");
   const rule = submission.falsificationRule;
   const baseline = submission.runs[0];
-  const falsifiable = !(rule.metric === "net_return" && rule.operator.startsWith("g") && rule.threshold <= -100) && !(rule.metric === "max_drawdown" && rule.operator.startsWith("l") && rule.threshold >= 100);
-  add("falsifiable", "Rule can fail", 1, falsifiable ? 1 : 0, falsifiable ? "The rule excludes some outcomes." : "The rule cannot fail on any outcome.");
+  const drawdownProblem = ruleIssue(rule);
+  const falsifiable = !(rule.metric === "net_return" && rule.operator.startsWith("g") && rule.threshold <= -100)
+    && !(rule.metric === "max_drawdown" && ((rule.operator === "gte" && rule.threshold <= -100) || (rule.operator === "gt" && rule.threshold < -100)))
+    && !drawdownProblem;
+  add("falsifiable", "Rule can fail", 1, falsifiable ? 1 : 0, falsifiable ? "The rule excludes some outcomes." : drawdownProblem ?? "The rule cannot fail on any outcome.");
   const counted = submission.runs.slice(1).filter((run) => run.status === "succeeded");
   const consistent = submission.verdict.testedCount === counted.length && baseline !== undefined;
   add("consistent", "Verdict matches the reported runs", 1, consistent ? 1 : 0, consistent ? "Counts agree." : "Verdict counts do not match the runs.");
