@@ -9,6 +9,7 @@ An engine conforms to EPSILON v3 when it reproduces `vectors/`:
 | `dsl.json` | values within 1e-9 (relative and absolute); `insufficient-history`, `NaN` and errors exactly; every `invalid` program rejected at parse time |
 | `engine.json` | observations, trades, dates, active positions exactly; floating-point values within 1e-9 relative or absolute |
 | `field.json` | statuses, change descriptions, trades, distributions, benchmark row and verdict exactly; rounded metrics within 0.0011 |
+| `perturbations.json` | exact run statuses for edit limits and custom registrations (early, equal, late, invalid timestamp and wrong hash); error wording may differ |
 
 Floating-point tolerances exist because `x**3`, `x**4` and `x**1.5` may differ
 in the last bit between math libraries; all other operations are specified in

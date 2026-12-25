@@ -9,7 +9,7 @@ import { digest, sha256Hex, stableStringify } from "../../packages/core/src/hash
 import { evaluate, parse } from "../../packages/core/src/dsl.ts";
 import { runEngine } from "../../packages/core/src/engine.ts";
 import { STDLIB } from "../../packages/core/src/stdlib.ts";
-import { extendedSet, standardSetV1 } from "../../packages/core/src/perturb.ts";
+import { extendedSet, registerCustom, standardSetV1, type Edit, type RegimeTemplate, type TailModel } from "../../packages/core/src/perturb.ts";
 import { runField } from "../../packages/core/src/runner.ts";
 import { syntheticData } from "../../packages/core/src/data.ts";
 import type { FalsificationRule, RunConfig } from "../../packages/core/src/types.ts";
@@ -94,6 +94,55 @@ write("field.json", {
   runs: [field.baseline, ...field.perturbations].map(({ path, ...run }) => run),
   benchmark: (({ path, ...run }) => run)(field.benchmark!),
   verdict: field.verdict,
+});
+
+// Include enough data that even an unchecked out-of-range window could run.
+const config: RunConfig = { ...fieldConfig, strategy: "buy-and-hold", universe: ["SPY"], end: "2025-04-11" };
+const dataFrom = "2023-02-01", dataTo = "2027-12-31";
+const runStartedAt = "2026-01-01T00:00:00.000Z";
+const tail = { category: "tail", model: "jump", probability: 0.1, seeds: 2, quantile: 0.1 } as const;
+const event = { code: "ALL", start: "2025-03-05", days: 10, impactPct: -10 };
+const custom = { category: "custom", label: "Higher fee", rationale: "Test higher fees", overrides: { fee: 0.001 } } as const;
+const early = "2025-12-31T00:00:00Z";
+const edits: Record<string, Edit> = {
+  "window-low": { category: "window", shiftDays: -731 },
+  "window-high": { category: "window", shiftDays: 1000 },
+  "window-fraction": { category: "window", shiftDays: 1.5 },
+  "tail-model": { ...tail, model: "unknown" as TailModel },
+  "probability-low": { ...tail, probability: -0.01 },
+  "probability-high": { ...tail, probability: 0.9 },
+  "seeds-low": { ...tail, seeds: 0 },
+  "seeds-high": { ...tail, seeds: 1001 },
+  "seeds-fraction": { ...tail, seeds: 1.5 },
+  "quantile-low": { ...tail, quantile: -0.01 },
+  "quantile-high": { ...tail, quantile: 1.01 },
+  "event-code": { category: "scenario", events: [{ ...event, code: "spy" }] },
+  "event-code-length": { category: "scenario", events: [{ ...event, code: "ABCDEFGHIJK" }] },
+  "event-start": { category: "scenario", events: [{ ...event, start: "2025-02-29" }] },
+  "days-low": { category: "scenario", events: [{ ...event, days: 0 }] },
+  "days-high": { category: "scenario", events: [{ ...event, days: 366 }] },
+  "days-fraction": { category: "scenario", events: [{ ...event, days: 1.5 }] },
+  "impact-low": { category: "scenario", events: [{ ...event, impactPct: -95 }] },
+  "impact-high": { category: "scenario", events: [{ ...event, impactPct: 500 }] },
+  "regime-template": { category: "regime", template: "unknown" as RegimeTemplate },
+  "regime-anchor": { category: "regime", template: "GFC-2008", anchor: "2025-W01-1" },
+  "label-blank": registerCustom({ ...custom, label: " " }, early),
+  "label-long": registerCustom({ ...custom, label: "𝛆".repeat(41) }, early),
+  "rationale-blank": registerCustom({ ...custom, rationale: "\t" }, early),
+  "rationale-long": registerCustom({ ...custom, rationale: "x".repeat(501) }, early),
+  "custom-event": registerCustom({ ...custom, events: [event, { ...event, impactPct: -99 }] }, early),
+  "registered-early": registerCustom(custom, "2026-01-01T01:00:00+02:00"),
+  "registered-at-start": registerCustom(custom, runStartedAt),
+  "registered-late": registerCustom(custom, "2025-12-31T23:00:00-05:00"),
+  "invalid-timestamp": registerCustom(custom, "not-a-date"),
+  "wrong-hash": { ...registerCustom(custom, early), label: "Changed fee" },
+};
+const checks = Object.entries(edits).map(([id, edit]) => ({ id, label: id, edits: [edit] }));
+const validation = runField({ config, series: syntheticData(config.universe, dataFrom, dataTo).series, perturbations: checks, rule: fieldRule, runStartedAt });
+write("perturbations.json", {
+  description: "Edit limits and custom registration on CSP-v1 data. Only run statuses, not error messages, must match.",
+  config, rule: fieldRule, dataFrom, dataTo, runStartedAt, perturbations: checks,
+  statuses: Object.fromEntries(validation.perturbations.map(({ id, status }) => [id, status])),
 });
 
 writeFileSync(new URL("../stdlib.json", out), JSON.stringify({ description: "EPSILON strategy standard library (generated from packages/core/src/stdlib.ts).", strategies: STDLIB }, null, 1) + "\n");

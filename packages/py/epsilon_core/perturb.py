@@ -5,8 +5,9 @@ from __future__ import annotations
 
 import math
 import random
+import re
 
-from .dates import shift_days
+from .dates import parse_date, shift_days
 
 REGIME_TEMPLATES = {
     "GFC-2008": {"name": "2008 Financial Crisis", "events": [(0, 30, -15), (16, 20, -20)]},
@@ -88,6 +89,33 @@ def _tail_shocks(series: dict, edit: dict, symbols: list[str], seed: int, start:
     return out
 
 
+def _integer(value: object) -> bool:
+    # Number.isInteger accepts 2.0 but not true.
+    return type(value) is int or (isinstance(value, float) and value.is_integer())
+
+
+def _validate_date(value: str) -> None:
+    if parse_date(value).isoformat() != value:
+        raise ValueError("Expected a YYYY-MM-DD date.")
+
+
+def _validate_events(events: list[dict]) -> None:
+    for event in events:
+        if not re.fullmatch(r"[A-Z][A-Z0-9.-]{0,9}", event["code"]):
+            raise ValueError(f"Invalid event code {event['code']}.")
+        _validate_date(event["start"])
+        if not _integer(event["days"]) or not 1 <= event["days"] <= 365:
+            raise ValueError("Event days must be 1–365.")
+        if not -95 < event["impactPct"] < 500:
+            raise ValueError("Event impactPct must be in (−95, 500).")
+
+
+def _valid_text(text: str, limit: int) -> bool:
+    # ECMAScript trim and String.length (UTF-16 code units).
+    whitespace = "\t\n\v\f\r \xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+    return isinstance(text, str) and len(text) <= limit and bool(text.strip(whitespace)) and len(text.encode("utf-16-le")) <= 2 * limit
+
+
 def _fmt(value: float) -> str:
     from .canonical import js_number
     return js_number(value)
@@ -115,9 +143,12 @@ def apply_perturbation(base: dict, series: dict, perturbation: dict, seed: int =
             config["lag"] = (base.get("lag") or 0) + edit["lag"]
             changed.append(f"signal lag +{edit['lag']} bar{'' if edit['lag'] == 1 else 's'}")
         elif category == "window":
-            config["start"] = shift_days(config["start"], edit["shiftDays"])
-            config["end"] = shift_days(config["end"], edit["shiftDays"])
-            changed.append(f"window {'+' if edit['shiftDays'] >= 0 else ''}{edit['shiftDays']}d")
+            if not _integer(edit["shiftDays"]) or abs(edit["shiftDays"]) > 730:
+                raise ValueError("shiftDays must be an integer within ±730.")
+            shift = int(edit["shiftDays"])
+            config["start"] = shift_days(config["start"], shift)
+            config["end"] = shift_days(config["end"], shift)
+            changed.append(f"window {'+' if shift >= 0 else ''}{shift}d")
         elif category == "universe":
             if edit["mode"] == "narrow-half":
                 narrow = config["universe"][: max(1, math.ceil(len(config["universe"]) / 2))]
@@ -129,16 +160,36 @@ def apply_perturbation(base: dict, series: dict, perturbation: dict, seed: int =
                 config["universe"] = [symbol for symbol in config["universe"] if symbol != edit["symbol"]]
                 changed.append(f"drop {edit['symbol']}")
         elif category == "tail":
-            tail, seeds, quantile = edit, edit["seeds"], edit["quantile"]
-            changed.append(f"{edit['model']} tail p={_fmt(edit['probability'])} × {edit['seeds']} seeds (q{math.floor(edit['quantile'] * 100 + 0.5)})")
+            if edit["model"] not in ("jump", "gev", "pareto", "simple"):
+                raise ValueError("Unknown tail model.")
+            if not 0 <= edit["probability"] <= 0.5:
+                raise ValueError("Tail probability must be in [0, 0.5].")
+            if not _integer(edit["seeds"]) or not 1 <= edit["seeds"] <= 1000:
+                raise ValueError("Tail seeds must be 1–1000.")
+            if not 0 <= edit["quantile"] <= 1:
+                raise ValueError("Tail quantile must be in [0, 1].")
+            tail, seeds, quantile = edit, int(edit["seeds"]), edit["quantile"]
+            changed.append(f"{edit['model']} tail p={_fmt(edit['probability'])} × {seeds} seeds (q{math.floor(quantile * 100 + 0.5)})")
         elif category == "scenario":
+            _validate_events(edit["events"])
             events.extend(edit["events"])
             changed.append(f"{len(edit['events'])} scripted event{'' if len(edit['events']) == 1 else 's'}")
         elif category == "regime":
-            anchor = edit.get("anchor") or config["start"]
+            if edit["template"] not in REGIME_TEMPLATES:
+                raise ValueError("Unknown regime template.")
+            anchor = edit.get("anchor")
+            if anchor is None:
+                anchor = config["start"]
+            else:
+                _validate_date(anchor)
             events.extend(regime_events(edit["template"], anchor))
             changed.append(f"{REGIME_TEMPLATES[edit['template']]['name']} template from {anchor}")
         elif category == "custom":
+            if not _valid_text(edit["label"], 80):
+                raise ValueError("Custom perturbation needs a 1–80 character label.")
+            if not _valid_text(edit["rationale"], 500):
+                raise ValueError("Custom perturbation needs a 1–500 character rationale.")
+            _validate_events(edit.get("events") or [])
             overrides = edit["overrides"]
             prior_params = config.get("params")
             config = {**config, **overrides, "universe": list(overrides.get("universe", config["universe"]))}

@@ -1,0 +1,522 @@
+{
+ "description": "Edit limits and custom registration on CSP-v1 data. Only run statuses, not error messages, must match.",
+ "config": {
+  "strategy": "buy-and-hold",
+  "start": "2025-03-03",
+  "end": "2025-04-11",
+  "universe": [
+   "SPY"
+  ],
+  "fee": 0.0005,
+  "slippage": 0.01
+ },
+ "rule": {
+  "metric": "net_return",
+  "operator": "gt",
+  "threshold": 0,
+  "perturbationScope": "all"
+ },
+ "dataFrom": "2023-02-01",
+ "dataTo": "2027-12-31",
+ "runStartedAt": "2026-01-01T00:00:00.000Z",
+ "perturbations": [
+  {
+   "id": "window-low",
+   "label": "window-low",
+   "edits": [
+    {
+     "category": "window",
+     "shiftDays": -731
+    }
+   ]
+  },
+  {
+   "id": "window-high",
+   "label": "window-high",
+   "edits": [
+    {
+     "category": "window",
+     "shiftDays": 1000
+    }
+   ]
+  },
+  {
+   "id": "window-fraction",
+   "label": "window-fraction",
+   "edits": [
+    {
+     "category": "window",
+     "shiftDays": 1.5
+    }
+   ]
+  },
+  {
+   "id": "tail-model",
+   "label": "tail-model",
+   "edits": [
+    {
+     "category": "tail",
+     "model": "unknown",
+     "probability": 0.1,
+     "seeds": 2,
+     "quantile": 0.1
+    }
+   ]
+  },
+  {
+   "id": "probability-low",
+   "label": "probability-low",
+   "edits": [
+    {
+     "category": "tail",
+     "model": "jump",
+     "probability": -0.01,
+     "seeds": 2,
+     "quantile": 0.1
+    }
+   ]
+  },
+  {
+   "id": "probability-high",
+   "label": "probability-high",
+   "edits": [
+    {
+     "category": "tail",
+     "model": "jump",
+     "probability": 0.9,
+     "seeds": 2,
+     "quantile": 0.1
+    }
+   ]
+  },
+  {
+   "id": "seeds-low",
+   "label": "seeds-low",
+   "edits": [
+    {
+     "category": "tail",
+     "model": "jump",
+     "probability": 0.1,
+     "seeds": 0,
+     "quantile": 0.1
+    }
+   ]
+  },
+  {
+   "id": "seeds-high",
+   "label": "seeds-high",
+   "edits": [
+    {
+     "category": "tail",
+     "model": "jump",
+     "probability": 0.1,
+     "seeds": 1001,
+     "quantile": 0.1
+    }
+   ]
+  },
+  {
+   "id": "seeds-fraction",
+   "label": "seeds-fraction",
+   "edits": [
+    {
+     "category": "tail",
+     "model": "jump",
+     "probability": 0.1,
+     "seeds": 1.5,
+     "quantile": 0.1
+    }
+   ]
+  },
+  {
+   "id": "quantile-low",
+   "label": "quantile-low",
+   "edits": [
+    {
+     "category": "tail",
+     "model": "jump",
+     "probability": 0.1,
+     "seeds": 2,
+     "quantile": -0.01
+    }
+   ]
+  },
+  {
+   "id": "quantile-high",
+   "label": "quantile-high",
+   "edits": [
+    {
+     "category": "tail",
+     "model": "jump",
+     "probability": 0.1,
+     "seeds": 2,
+     "quantile": 1.01
+    }
+   ]
+  },
+  {
+   "id": "event-code",
+   "label": "event-code",
+   "edits": [
+    {
+     "category": "scenario",
+     "events": [
+      {
+       "code": "spy",
+       "start": "2025-03-05",
+       "days": 10,
+       "impactPct": -10
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "event-code-length",
+   "label": "event-code-length",
+   "edits": [
+    {
+     "category": "scenario",
+     "events": [
+      {
+       "code": "ABCDEFGHIJK",
+       "start": "2025-03-05",
+       "days": 10,
+       "impactPct": -10
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "event-start",
+   "label": "event-start",
+   "edits": [
+    {
+     "category": "scenario",
+     "events": [
+      {
+       "code": "ALL",
+       "start": "2025-02-29",
+       "days": 10,
+       "impactPct": -10
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "days-low",
+   "label": "days-low",
+   "edits": [
+    {
+     "category": "scenario",
+     "events": [
+      {
+       "code": "ALL",
+       "start": "2025-03-05",
+       "days": 0,
+       "impactPct": -10
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "days-high",
+   "label": "days-high",
+   "edits": [
+    {
+     "category": "scenario",
+     "events": [
+      {
+       "code": "ALL",
+       "start": "2025-03-05",
+       "days": 366,
+       "impactPct": -10
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "days-fraction",
+   "label": "days-fraction",
+   "edits": [
+    {
+     "category": "scenario",
+     "events": [
+      {
+       "code": "ALL",
+       "start": "2025-03-05",
+       "days": 1.5,
+       "impactPct": -10
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "impact-low",
+   "label": "impact-low",
+   "edits": [
+    {
+     "category": "scenario",
+     "events": [
+      {
+       "code": "ALL",
+       "start": "2025-03-05",
+       "days": 10,
+       "impactPct": -95
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "impact-high",
+   "label": "impact-high",
+   "edits": [
+    {
+     "category": "scenario",
+     "events": [
+      {
+       "code": "ALL",
+       "start": "2025-03-05",
+       "days": 10,
+       "impactPct": 500
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "regime-template",
+   "label": "regime-template",
+   "edits": [
+    {
+     "category": "regime",
+     "template": "unknown"
+    }
+   ]
+  },
+  {
+   "id": "regime-anchor",
+   "label": "regime-anchor",
+   "edits": [
+    {
+     "category": "regime",
+     "template": "GFC-2008",
+     "anchor": "2025-W01-1"
+    }
+   ]
+  },
+  {
+   "id": "label-blank",
+   "label": "label-blank",
+   "edits": [
+    {
+     "category": "custom",
+     "label": " ",
+     "rationale": "Test higher fees",
+     "overrides": {
+      "fee": 0.001
+     },
+     "registeredAt": "2025-12-31T00:00:00Z",
+     "registrationHash": "2caecbea9b7c821a46819305a74f80ba79c7f3538e368688003e5acc649d880c"
+    }
+   ]
+  },
+  {
+   "id": "label-long",
+   "label": "label-long",
+   "edits": [
+    {
+     "category": "custom",
+     "label": "𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆𝛆",
+     "rationale": "Test higher fees",
+     "overrides": {
+      "fee": 0.001
+     },
+     "registeredAt": "2025-12-31T00:00:00Z",
+     "registrationHash": "7d8e88735e0989aa1e2b08a67a1262b6c80473d7d2db85a864d63d0e32042704"
+    }
+   ]
+  },
+  {
+   "id": "rationale-blank",
+   "label": "rationale-blank",
+   "edits": [
+    {
+     "category": "custom",
+     "label": "Higher fee",
+     "rationale": "\t",
+     "overrides": {
+      "fee": 0.001
+     },
+     "registeredAt": "2025-12-31T00:00:00Z",
+     "registrationHash": "9fcd06aee5c2409253d0638f9fce8370846ec9dc30996d9ef9b2b6ae2c5a0dfa"
+    }
+   ]
+  },
+  {
+   "id": "rationale-long",
+   "label": "rationale-long",
+   "edits": [
+    {
+     "category": "custom",
+     "label": "Higher fee",
+     "rationale": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "overrides": {
+      "fee": 0.001
+     },
+     "registeredAt": "2025-12-31T00:00:00Z",
+     "registrationHash": "3d0aa62554dfe5a6ffcfa3ffba30e2ca19a0a7b07c866c1ebd65ee726e7a3d4c"
+    }
+   ]
+  },
+  {
+   "id": "custom-event",
+   "label": "custom-event",
+   "edits": [
+    {
+     "category": "custom",
+     "label": "Higher fee",
+     "rationale": "Test higher fees",
+     "overrides": {
+      "fee": 0.001
+     },
+     "events": [
+      {
+       "code": "ALL",
+       "start": "2025-03-05",
+       "days": 10,
+       "impactPct": -10
+      },
+      {
+       "code": "ALL",
+       "start": "2025-03-05",
+       "days": 10,
+       "impactPct": -99
+      }
+     ],
+     "registeredAt": "2025-12-31T00:00:00Z",
+     "registrationHash": "c28a0163b85fa3c60c4e360c28f0590c53adb0045bcdab9e836377eddfa46ff9"
+    }
+   ]
+  },
+  {
+   "id": "registered-early",
+   "label": "registered-early",
+   "edits": [
+    {
+     "category": "custom",
+     "label": "Higher fee",
+     "rationale": "Test higher fees",
+     "overrides": {
+      "fee": 0.001
+     },
+     "registeredAt": "2026-01-01T01:00:00+02:00",
+     "registrationHash": "1380ec4fc0e821ed4d4450aedaad79ca45a51d01582a88d996609019b77c874f"
+    }
+   ]
+  },
+  {
+   "id": "registered-at-start",
+   "label": "registered-at-start",
+   "edits": [
+    {
+     "category": "custom",
+     "label": "Higher fee",
+     "rationale": "Test higher fees",
+     "overrides": {
+      "fee": 0.001
+     },
+     "registeredAt": "2026-01-01T00:00:00.000Z",
+     "registrationHash": "6b932af5242e5c20b8439a7b219bb1911f1d1db8c0d001b64c90aa83a5647f55"
+    }
+   ]
+  },
+  {
+   "id": "registered-late",
+   "label": "registered-late",
+   "edits": [
+    {
+     "category": "custom",
+     "label": "Higher fee",
+     "rationale": "Test higher fees",
+     "overrides": {
+      "fee": 0.001
+     },
+     "registeredAt": "2025-12-31T23:00:00-05:00",
+     "registrationHash": "3f07c404cf800a0b92b82249828725c64cd7ed9ce5adb48244c7e7a4191cbb6a"
+    }
+   ]
+  },
+  {
+   "id": "invalid-timestamp",
+   "label": "invalid-timestamp",
+   "edits": [
+    {
+     "category": "custom",
+     "label": "Higher fee",
+     "rationale": "Test higher fees",
+     "overrides": {
+      "fee": 0.001
+     },
+     "registeredAt": "not-a-date",
+     "registrationHash": "d4c71b6b8fb273761211d798e523c8fa18165159c2f97b1a2e4c984876d06af8"
+    }
+   ]
+  },
+  {
+   "id": "wrong-hash",
+   "label": "wrong-hash",
+   "edits": [
+    {
+     "category": "custom",
+     "label": "Changed fee",
+     "rationale": "Test higher fees",
+     "overrides": {
+      "fee": 0.001
+     },
+     "registeredAt": "2025-12-31T00:00:00Z",
+     "registrationHash": "98bf73ec18e3b3ea394420e20c56b5b36cc9e6540abbe44a816690f6707e339c"
+    }
+   ]
+  }
+ ],
+ "statuses": {
+  "window-low": "failed",
+  "window-high": "failed",
+  "window-fraction": "failed",
+  "tail-model": "failed",
+  "probability-low": "failed",
+  "probability-high": "failed",
+  "seeds-low": "failed",
+  "seeds-high": "failed",
+  "seeds-fraction": "failed",
+  "quantile-low": "failed",
+  "quantile-high": "failed",
+  "event-code": "failed",
+  "event-code-length": "failed",
+  "event-start": "failed",
+  "days-low": "failed",
+  "days-high": "failed",
+  "days-fraction": "failed",
+  "impact-low": "failed",
+  "impact-high": "failed",
+  "regime-template": "failed",
+  "regime-anchor": "failed",
+  "label-blank": "failed",
+  "label-long": "failed",
+  "rationale-blank": "failed",
+  "rationale-long": "failed",
+  "custom-event": "failed",
+  "registered-early": "succeeded",
+  "registered-at-start": "succeeded",
+  "registered-late": "failed",
+  "invalid-timestamp": "failed",
+  "wrong-hash": "failed"
+ }
+}
