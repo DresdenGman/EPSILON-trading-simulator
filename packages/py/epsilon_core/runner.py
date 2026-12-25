@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+import re
+from datetime import datetime, timezone
 
 from .canonical import digest
 from .engine import failed_run, run_engine, to_run_result
@@ -15,9 +17,22 @@ def _quantile_index(count: int, quantile: float) -> int:
     return min(count - 1, max(0, math.floor(quantile * (count - 1) + 0.5)))
 
 
+def _instant(text: str) -> datetime:
+    # Date.parse treats a bare year as January 1 and keeps millisecond precision.
+    if re.fullmatch(r"[0-9]{4}", text):
+        text += "-01-01"
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"  # Python 3.10 does not parse Z.
+    elif re.search(r"[+-][0-9]{4}$", text):
+        text = text[:-2] + ":" + text[-2:]
+    text = re.sub(r"\.([0-9]+)", lambda m: "." + m[1][:3].ljust(3, "0"), text)
+    value = datetime.fromisoformat(text)
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
 def _registration_ok(edit: dict, run_started_at: str) -> bool:
     body = {key: value for key, value in edit.items() if key != "registrationHash"}
-    return digest(body) == edit.get("registrationHash") and edit.get("registeredAt", "~") <= run_started_at
+    return digest(body) == edit.get("registrationHash") and _instant(edit["registeredAt"]) <= _instant(run_started_at)
 
 
 def run_one(config: dict, series: dict, strategy: dict, meta: dict) -> tuple[dict, dict | None]:

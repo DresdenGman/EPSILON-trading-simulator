@@ -14,6 +14,15 @@ joint perturbation. Every edit applies to the **baseline** configuration.
 | regime | `template` GFC-2008 / COVID-2020 / TECH-2021, `anchor?` | template events from the anchor |
 | custom | `label`, `rationale`, `overrides`, `events?`, `registeredAt`, `registrationHash` | registered config overrides |
 
+An edit outside its limits fails the entire perturbation. For a tail edit,
+`probability` is in [0, 0.5], `seeds` is an integer from 1 to 1000 inclusive,
+and `quantile` is in [0, 1]. Only the models and regime templates above are valid.
+
+Every scenario or custom event must have a `code` matching
+`^[A-Z][A-Z0-9.-]{0,9}$`, an integer `days` from 1 to 365 inclusive and
+`−95 < impactPct < 500` (both endpoints excluded). Event `start` and any
+regime `anchor` must be valid calendar dates in `YYYY-MM-DD` form.
+
 ## Shocks
 
 An event's `impactPct` is the **total** move, spread geometrically over the
@@ -33,9 +42,14 @@ and carries a `distribution` (min, median, max).
 
 ## Custom perturbations
 
+`label` and `rationale` must each contain non-whitespace text. The limits
+are 80 and 500 UTF-16 code units respectively, including surrounding whitespace.
+
 `registrationHash` is the canonical SHA-256 of the edit without the hash. A run
 MUST fail a custom perturbation whose hash does not match or whose
-`registeredAt` is later than the run start.
+`registeredAt` is invalid or later than the run start. Compare the ISO
+timestamps as instants at millisecond precision, accounting for UTC offsets.
+Registration at the run start is allowed.
 
 ## Field
 
