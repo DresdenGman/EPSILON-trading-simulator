@@ -21,7 +21,7 @@ Run EPSILON claims in CI. Each claim file fixes a rejection rule before the run;
 | Input | Default | Meaning |
 |---|---|---|
 | `claims` | `**/*.claim.json` | Bash globstar pattern of claim files |
-| `fail-on` | `rejected` | Comma-separated verdicts that fail the job: `survives`, `fragile`, `rejected`, `inconclusive`. Empty never fails on a verdict |
+| `fail-on` | `rejected` | Comma-separated verdicts that fail the job: `survives`, `fragile`, `rejected`, `inconclusive` (case-insensitive). Any other name stops the run with an error, so a typo cannot disable the gate. Empty never fails on a verdict |
 | `verify` | empty | Glob of existing artifacts (v2 or v3) to verify; any mismatch fails the job |
 | `output-dir` | `epsilon-evidence` | Where `<claim>.artifact.json` files are written |
 
