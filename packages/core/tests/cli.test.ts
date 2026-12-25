@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
-import { generateSigningKey, publicKeyFingerprint, quickstart, signEvidence, type EvidenceV3 } from "../src/index.ts";
+import { generateSigningKey, investigate, publicKeyFingerprint, quickstart, signEvidence, type EvidenceV3, type FalsificationRule } from "../src/index.ts";
 
 const CLI = resolve(import.meta.dirname, "../bin/epsilon.ts");
 const CLAIM = resolve(import.meta.dirname, "../../action/examples/ma20-synthetic.claim.json");
@@ -105,4 +105,59 @@ test("verify omits the signer and date when they are missing", () => {
   const result = verifyArtifact({ ...signed, signatures: [bare as typeof valid] });
   assert.equal(result.status, 0);
   assert.equal(result.lines[1], `OK  signature 1/1 · Ed25519 · key ${shortKey(valid.publicKey)}`);
+});
+
+function runClaim(rule: FalsificationRule, fee = 0.05) {
+  const dir = mkdtempSync(join(tmpdir(), "epsilon-drawdown-"));
+  try {
+    const file = join(dir, "claim.json");
+    writeFileSync(file, JSON.stringify({
+      claim: "Drawdown claim.",
+      rule,
+      config: { strategy: "moving-average-20", start: "2025-01-02", end: "2025-12-31", universe: ["SPY", "QQQ"], fee, slippage: 0.01 },
+      epsilon: false,
+      nullTwin: false,
+      generatedAt: "2026-01-01T00:00:00.000Z",
+    }));
+    return runCli("run", file);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("run refuses max_drawdown rules that always pass or never pass", () => {
+  for (const badRule of [
+    { metric: "max_drawdown", operator: "lt", threshold: 5, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "lte", threshold: 0, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "gt", threshold: 0, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "gt", threshold: 15, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "gte", threshold: 15, perturbationScope: "all" },
+  ] as const) {
+    const result = runClaim(badRule);
+    assert.equal(result.status, 1, JSON.stringify(badRule));
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /zero or negative/);
+  }
+});
+
+test("run evaluates valid passing and failing max_drawdown claims", () => {
+  const passing = runClaim({ metric: "max_drawdown", operator: "gt", threshold: -25, perturbationScope: "all" }, 0.0005);
+  assert.equal(passing.status, 0, passing.stderr);
+  assert.match(passing.stdout, /Verdict\s+SURVIVES/);
+
+  const failing = runClaim({ metric: "max_drawdown", operator: "gt", threshold: -5, perturbationScope: "all" }, 0.05);
+  assert.equal(failing.status, 0, failing.stderr);
+  assert.match(failing.stdout, /Verdict\s+REJECTED/);
+});
+
+test("verify still accepts an already-published artifact with a legacy max_drawdown rule", () => {
+  const legacy = investigate({
+    claim: "Legacy positive drawdown rule.",
+    rule: { metric: "max_drawdown", operator: "lt", threshold: 15, perturbationScope: "all" },
+    config: unsigned.config,
+    epsilon: false,
+    nullTwin: false,
+    generatedAt: "2026-01-01T00:00:00.000Z",
+  });
+  assert.deepEqual(verifyArtifact(legacy), { status: 0, stderr: "", lines: [HASHES_OK] });
 });

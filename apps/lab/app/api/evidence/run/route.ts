@@ -1,5 +1,5 @@
 import {
-  AXES, assertAccessible, redactSealed, VaultSealedError, barsFromAggregates, compileStrategy, defaultDataRange, investigate, isRule, providerData, verifyRegistration,
+  AXES, assertAccessible, redactSealed, VaultSealedError, barsFromAggregates, compileStrategy, defaultDataRange, investigate, isRule, providerData, ruleError, verifyRegistration,
   type AxisId, type Bar, type Lineage, type Perturbation, type ProviderAdapter, type RunConfig, type StrategySpec,
 } from "../../../../lib/core";
 import hvpVault from "../../../../../../hvp/vault.json";
@@ -80,6 +80,8 @@ export async function POST(request: Request) {
   const claim = typeof input.claim === "string" ? input.claim.trim() : "";
   if (!claim || claim.length > 240) return response({ error: "Claim must contain 1–240 characters." }, 400);
   if (!isRule(input.rule)) return response({ error: "Provide a valid machine-evaluable rejection rule." }, 400);
+  const ruleIssue = ruleError(input.rule);
+  if (ruleIssue) return response({ error: ruleIssue }, 400);
   const config = input.config ?? {};
   const universe = Array.isArray(config.universe) ? [...new Set(config.universe.map((item) => String(item).trim().toUpperCase()))] : [];
   if (!universe.length || universe.length > 5 || universe.some((symbol) => !SYMBOL.test(symbol))) return response({ error: "Use one to five valid ticker symbols." }, 400);

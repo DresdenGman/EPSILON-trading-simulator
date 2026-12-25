@@ -26,6 +26,32 @@ export function isRule(value: unknown): value is FalsificationRule {
     && (rule.perturbationScope === "all" || rule.perturbationScope === "any");
 }
 
+/**
+ * Explain why a rule always passes or can never pass regardless of engine
+ * output, or return null when results can both satisfy and fail the rule.
+ */
+export function ruleError(rule: FalsificationRule): string | null {
+  if (rule.metric !== "max_drawdown") return null;
+  const threshold = rule.threshold === 0 ? 0 : rule.threshold;
+  if (rule.operator === "lt" && threshold > 0) {
+    return `Maximum drawdown is reported as zero or negative percent (<= 0%), so max_drawdown < ${threshold}% always passes. Use max_drawdown > -${threshold}% (operator "gt", threshold -${threshold}) to require drawdown smaller than ${threshold}%.`;
+  }
+  if (rule.operator === "lte" && threshold >= 0) {
+    return threshold > 0
+      ? `Maximum drawdown is reported as zero or negative percent (<= 0%), so max_drawdown <= ${threshold}% always passes. Use max_drawdown >= -${threshold}% (operator "gte", threshold -${threshold}) to allow drawdown up to ${threshold}%.`
+      : `Maximum drawdown is reported as zero or negative percent (<= 0%), so max_drawdown <= 0% always passes. Use max_drawdown >= 0% (operator "gte", threshold 0) to require zero drawdown, or a negative threshold such as max_drawdown > -15%.`;
+  }
+  if (rule.operator === "gt" && threshold >= 0) {
+    return threshold > 0
+      ? `Maximum drawdown is reported as zero or negative percent (<= 0%), so max_drawdown > ${threshold}% can never pass. Use max_drawdown >= -${threshold}% (operator "gte", threshold -${threshold}) or > -${threshold}% for a ${threshold}% drawdown limit.`
+      : `Maximum drawdown is reported as zero or negative percent (<= 0%), so max_drawdown > 0% can never pass. Use max_drawdown >= 0% (operator "gte", threshold 0) to require zero drawdown, or a negative threshold such as max_drawdown > -15%.`;
+  }
+  if (rule.operator === "gte" && threshold > 0) {
+    return `Maximum drawdown is reported as zero or negative percent (<= 0%), so max_drawdown >= ${threshold}% can never pass. Use max_drawdown >= -${threshold}% (operator "gte", threshold -${threshold}) for a ${threshold}% drawdown limit.`;
+  }
+  return null;
+}
+
 export function passesRule(value: number, rule: FalsificationRule): boolean {
   if (rule.operator === "gt") return value > rule.threshold;
   if (rule.operator === "gte") return value >= rule.threshold;

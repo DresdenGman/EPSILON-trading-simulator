@@ -43,7 +43,8 @@ equity path starts at 100 and compounds.
 With `n` daily net returns, mean `μ`, sample variance `s²` (divisor `n − 1`):
 total return `path_end/100 − 1`; annualized volatility `√(252 s²)`; Sharpe
 `√252 μ / s` (0 if volatility is 0); maximum drawdown is the minimum of
-`path/peak − 1`; skew and (non-excess) kurtosis use population moments.
+`path/peak − 1`, which is always zero or negative (`<= 0`); skew and
+(non-excess) kurtosis use population moments.
 Summation MUST be left to right without compensation. A run with fewer than 20
 observations MUST fail.
 
@@ -52,3 +53,8 @@ observations MUST fail.
 Run records round half away from zero on the exact binary value (ECMAScript
 `toFixed`): return, drawdown and volatility in percent to 2 places, Sharpe to 3,
 turnover and cost percent to 3, the 32-point sampled path to 4.
+
+Maximum drawdown is reported as zero or negative percent (`<= 0%`). A rule
+requiring drawdown to stay smaller than 15% is written
+`{ "metric": "max_drawdown", "operator": "gt", "threshold": -15, "perturbationScope": "all" }`
+(or `"operator": "gte"` for at most 15%).

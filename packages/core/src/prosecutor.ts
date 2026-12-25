@@ -117,19 +117,42 @@ export type Draft = {
 };
 
 const NUMBER = String.raw`(-?\d+(?:\.\d+)?)`;
+const NEGATED_UPPER = String.raw`(?:never|not|no|does not|doesn't|do not|don't|won't|will not|cannot|can't)\s+(?:exceeds?|above|over|more than|greater than)`;
+const COMPARISON = new RegExp(
+  String.raw`(${NEGATED_UPPER}|at least|>=|at most|no more than|<=|above|over|more than|greater than|exceeds?|>|below|under|less than|<)\s*` + NUMBER + String.raw`\s*(%|percent)?`,
+);
+const FLIP_OPERATOR: Record<Operator, Operator> = { gt: "lt", gte: "lte", lt: "gt", lte: "gte" };
 
 function parseRule(text: string): { rule: FalsificationRule | null; explanation: string | null } {
   const lower = text.toLowerCase();
   const metric: Metric | null = /sharpe/.test(lower) ? "sharpe" : /drawdown/.test(lower) ? "max_drawdown" : /return|profit|make money|gain|beat|positive|lose|loss/.test(lower) ? "net_return" : null;
   if (!metric) return { rule: null, explanation: null };
-  let operator: Operator = metric === "max_drawdown" ? "lt" : "gt";
+  let operator: Operator = metric === "max_drawdown" ? "gte" : "gt";
   let threshold = 0;
-  const comparison = lower.match(new RegExp(String.raw`(above|over|more than|greater than|at least|exceeds?|>=?|below|under|less than|at most|no more than|<=?)\s*` + NUMBER + "\\s*(%|percent)?"));
+  const comparison = lower.match(COMPARISON);
   if (comparison) {
     const word = comparison[1];
-    operator = /at least|>=/.test(word) ? "gte" : /at most|no more than|<=/.test(word) ? "lte" : /below|under|less|</.test(word) ? "lt" : "gt";
-    threshold = Number(comparison[2]);
-    if (metric === "max_drawdown") threshold = Math.abs(threshold);
+    operator = /^(?:never|not|no|does not|doesn't|do not|don't|won't|will not|cannot|can't)\s+/.test(word) || /^(?:at most|no more than|<=)$/.test(word)
+      ? "lte"
+      : /^(?:at least|>=)$/.test(word)
+        ? "gte"
+        : /^(?:below|under|less than|<)$/.test(word)
+          ? "lt"
+          : "gt";
+    const raw = Number(comparison[2]);
+    if (metric === "max_drawdown") {
+      if (raw > 0) {
+        operator = FLIP_OPERATOR[operator];
+        threshold = -raw;
+      } else if (raw === 0) {
+        threshold = 0;
+        if (operator === "lte") operator = "gte";
+      } else {
+        threshold = raw;
+      }
+    } else {
+      threshold = raw === 0 ? 0 : raw;
+    }
   } else if (/lose|loss|negative/.test(lower) && metric === "net_return") operator = "lt";
   const scope = /\b(any|at least one|some)\b/.test(lower) && !/\b(all|every|each)\b/.test(lower) ? "any" : "all";
   const rule: FalsificationRule = { metric, operator, threshold, perturbationScope: scope };
