@@ -30,6 +30,8 @@ node packages/core/bin/epsilon.ts run my.claim.json --out my.artifact.json
 node packages/core/bin/epsilon.ts run my.claim.json --csv prices.csv --out my.artifact.json
 ```
 
+`prices.csv` has no `symbol` column, so its bars belong to the single symbol in `config.universe` and the CLI prints `prices.csv has no symbol column; using it as SPY`. The file name is never silently used as the ticker: a multi-symbol claim needs a `symbol` column (also `ticker` or `code`), and a ticker-looking file name such as `QQQ.csv` for a SPY claim is an error.
+
 The same file runs in CI through `packages/action`, and in the browser at `/lab`.
 
 ## 4. Run the web lab

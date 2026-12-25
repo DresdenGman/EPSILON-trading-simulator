@@ -115,6 +115,12 @@ export function parseCsv(text: string, fallbackSymbol = "CSV"): { series: Series
   return { series, adjusted: adjIndex >= 0 };
 }
 
+/** True when the CSV header row has a symbol, ticker or code column. */
+export function csvHasSymbolColumn(text: string): boolean {
+  const header = text.replace(/^﻿/, "").split(/\r?\n/).find((line) => line.trim().length > 0) ?? "";
+  return splitCsvLine(header).some((cell) => ["symbol", "ticker", "code"].includes(cell.toLowerCase().replace(/[\s_]+/g, "")));
+}
+
 export function csvProvenance(series: Series, adjusted: boolean, fileName: string): DataProvenance {
   return {
     mode: "user-csv",

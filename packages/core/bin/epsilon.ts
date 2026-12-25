@@ -8,7 +8,7 @@
 
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
-import { badgeSvg, describeAxis, investigate, isRule, parseCsv, csvProvenance, prosecute, publicKeyFingerprint, quickstart, verifyEvidence, verifyEvidenceV2, verifySignature, type EvidenceV3, type InvestigationInput, type Signature } from "../src/index.ts";
+import { badgeSvg, describeAxis, investigate, isRule, parseCsv, csvHasSymbolColumn, csvProvenance, prosecute, publicKeyFingerprint, quickstart, SYMBOL_PATTERN, verifyEvidence, verifyEvidenceV2, verifySignature, type EvidenceV3, type InvestigationInput, type Signature } from "../src/index.ts";
 
 const args = process.argv.slice(2);
 const option = (name: string) => { const index = args.indexOf(name); return index >= 0 ? args[index + 1] : undefined; };
@@ -92,6 +92,29 @@ async function verifySignatures(artifact: EvidenceV3): Promise<boolean> {
   return allOk;
 }
 
+function csvData(csv: string, universe: string[]) {
+  const fileName = basename(csv);
+  const text = readFileSync(csv, "utf8");
+  let parsed: ReturnType<typeof parseCsv>;
+  if (csvHasSymbolColumn(text)) {
+    parsed = parseCsv(text);
+  } else if (universe.length > 1) {
+    throw new Error(`${fileName} has no symbol column, but the claim uses ${universe.join(", ")}. Add a "symbol" column.`);
+  } else {
+    const stem = fileName.replace(/\..*$/, "");
+    const symbol = universe[0];
+    if (symbol !== undefined && SYMBOL_PATTERN.test(stem) && stem !== symbol) {
+      throw new Error(`${fileName} has no symbol column; the file name looks like the ticker ${stem}, not ${symbol}. Rename the file or add a "symbol" column.`);
+    }
+    parsed = parseCsv(text, symbol);
+    if (symbol !== undefined) console.log(`${fileName} has no symbol column; using it as ${symbol}`);
+  }
+  const found = Object.keys(parsed.series);
+  const missing = universe.filter((item) => !found.includes(item));
+  if (missing.length) throw new Error(`${fileName} is missing ${missing.join(", ")}; found ${found.join(", ")}.`);
+  return { series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, fileName) };
+}
+
 try {
   if (command === "quickstart") {
     const artifact = quickstart();
@@ -106,7 +129,7 @@ try {
       const input = JSON.parse(readFileSync(file, "utf8")) as InvestigationInput & { csv?: string };
       if (!isRule(input.rule)) throw new Error("claim file needs a valid `rule` {metric, operator, threshold, perturbationScope}.");
       const csv = option("--csv") ?? (input.csv ? resolve(dirname(file), input.csv) : undefined);
-      if (csv) { const parsed = parseCsv(readFileSync(csv, "utf8"), basename(csv).replace(/\..*$/, "").toUpperCase()); input.data = { series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, basename(csv)) }; }
+      if (csv) input.data = csvData(csv, input.config.universe ?? []);
       const artifact = investigate(input);
       console.log(summary(artifact));
       save(artifact);
