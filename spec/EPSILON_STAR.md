@@ -14,12 +14,32 @@ Statuses: `breaks` (ε\* and a bracket), `unbreakable` (holds over the scanned
 range), `baseline-fails` (ε\* = 0), `not-applicable` (e.g. a zero baseline fee
 cannot be multiplied), `error` (the baseline itself could not run).
 
-`nonMonotonic` is set when pass/fail changes more than once along the scanned
-grid: then ε\* is the nearest break, **not** a cliff beyond which the claim
-always fails. A window scan stops at the data boundary and says so.
+For `fee` and `slippage`, the bracket ends `[low, high]` are rounded to 6
+significant figures and ε\* is `high` rounded to 4 significant figures (half away
+from zero). For `window`, forward (`+d`) and backward (`-d`) shifts are scanned
+separately, truncating each direction before the first out-of-data (`null`)
+step; the unshifted baseline `0` is recorded in `scanned` for presentation, not
+counted in `transitions`.
 
-`fragility` ∈ [0, 1] ranks axes for presentation only (1 = already broken).
-The weakest axis is the breaking or failing axis with the highest fragility.
+`transitions` counts consecutive pass/fail changes across non-null grid samples
+in one scan, and `nonMonotonic` is `transitions > 1` (on `window`, `transitions`
+is `max(forwardTransitions, backwardTransitions)`). When the baseline fails,
+`nonMonotonic` is `false`. On a `breaks` result, `window` picks the nearest
+failing direction (breaking ties in favor of `forward`) and sets `ε*` to that
+integer day count; `not-applicable`, `error`, and `baseline-fails` keep
+`nonMonotonic` `false` and `ε*` `null` (or `0` when the baseline fails). A
+window scan stops at the data boundary and says so.
+
+`fragility` ∈ [0, 1] ranks axes for presentation only (`1` when
+`baseline-fails`, `0` when `unbreakable`, `not-applicable`, or `error`), rounded
+to 3 decimal places:
+- `fee`, `slippage`: `max(0, 1 - ln(ε*) / ln(64))`
+- `lag`: `max(0, 1 - ε* / 10)`
+- `window`: `max(0, 1 - ε* / 120)`
+- `drop-asset`: `0.5 + 0.5 * (breakers / universeLength)`
+
+The weakest axis is the `breaks` or `baseline-fails` axis with the highest
+`fragility` (or `null` when none breaks or fails).
 
 ## Survival surface
 
