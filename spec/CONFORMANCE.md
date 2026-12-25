@@ -7,6 +7,7 @@ An engine conforms to EPSILON v3 when it reproduces `vectors/`:
 | `hash.json` | canonical strings and SHA-256 exactly equal |
 | `csp.json` | bars exactly equal (count, first, last, canonical hash) |
 | `dsl.json` | values within 1e-9 (relative and absolute); `insufficient-history`, `NaN` and errors exactly; every `invalid` program rejected at parse time |
+| `stats.json` | trial counts exactly; Sharpe values, variance, threshold, PSR and DSR within 1e-9 relative or absolute; undefined values encoded as `NaN` |
 | `engine.json` | observations, trades, dates, active positions exactly; floating-point values within 1e-9 relative or absolute |
 | `field.json` | statuses, change descriptions, trades, distributions, benchmark row and verdict exactly; rounded metrics within 0.0011 |
 

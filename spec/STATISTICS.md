@@ -9,8 +9,13 @@ Sharpe `SR`, `T` observations, skew `γ3`, kurtosis `γ4`:
 `PSR(SR*) = Φ((SR − SR*) √(T−1) / √(1 − γ3 SR + (γ4−1)/4 SR²))`. The deflated
 threshold is the expected maximum of `N` null Sharpe ratios,
 `√V ((1−γ) Φ⁻¹(1 − 1/N) + γ Φ⁻¹(1 − 1/(N e)))`, with `V` the variance of the
-trials' Sharpe ratios (`1/(T−1)` when there is no measurable dispersion) and γ
+trials' Sharpe ratios (`1/max(1, T−1)` when there is no measurable dispersion) and γ
 the Euler–Mascheroni constant. With one trial DSR = PSR.
+
+The annualized Sharpe is `√252 · SR`. The trial count is rounded down and
+clamped to at least 1. PSR and DSR are NaN when `T < 2` or
+`1 − γ3 SR + (γ4−1)/4 SR²` is not positive. Kurtosis is the non-excess
+fourth standardized moment.
 
 **Null twin.** The same strategy and rule on surrogate markets with the
 directional structure removed: a stationary block bootstrap of demeaned log

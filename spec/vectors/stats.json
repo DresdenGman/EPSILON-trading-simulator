@@ -1,0 +1,165 @@
+{
+ "description": "Deflated Sharpe ratios with per-period inputs and non-excess kurtosis.",
+ "cases": [
+  {
+   "input": {
+    "sharpePerPeriod": 0.1,
+    "observations": 252,
+    "skew": 0,
+    "kurtosis": 3,
+    "trials": 1,
+    "trialSharpeVariance": 0.01
+   },
+   "result": {
+    "trials": 1,
+    "sharpePerPeriod": 0.1,
+    "annualizedSharpe": 1.5874507866387546,
+    "trialSharpeVariance": 0,
+    "expectedMaxNullSharpe": 0,
+    "psr": 0.9429868610243624,
+    "dsr": 0.9429868610243624,
+    "note": "One configuration was tried, so no selection adjustment applies."
+   }
+  },
+  {
+   "input": {
+    "sharpePerPeriod": 0.12,
+    "observations": 252,
+    "skew": 0,
+    "kurtosis": 3,
+    "trials": 5,
+    "trialSharpeVariance": 0
+   },
+   "result": {
+    "trials": 5,
+    "sharpePerPeriod": 0.12,
+    "annualizedSharpe": 1.9049409439665053,
+    "trialSharpeVariance": 0.00398406374501992,
+    "expectedMaxNullSharpe": 0.07527586586085508,
+    "psr": 0.9709107232918046,
+    "dsr": 0.7599141414692706,
+    "note": "5 configurations were tried in this session; the best of 5 pure-noise strategies would be expected to reach a daily Sharpe of 0.0753 by luck alone."
+   }
+  },
+  {
+   "input": {
+    "sharpePerPeriod": 0.2,
+    "observations": 504,
+    "skew": -0.8,
+    "kurtosis": 6,
+    "trials": 50,
+    "trialSharpeVariance": 0.002
+   },
+   "result": {
+    "trials": 50,
+    "sharpePerPeriod": 0.2,
+    "annualizedSharpe": 3.174901573277509,
+    "trialSharpeVariance": 0.002,
+    "expectedMaxNullSharpe": 0.1017993690856191,
+    "psr": 0.9999772638369747,
+    "dsr": 0.9773679233207455,
+    "note": "50 configurations were tried in this session; the best of 50 pure-noise strategies would be expected to reach a daily Sharpe of 0.1018 by luck alone."
+   }
+  },
+  {
+   "input": {
+    "sharpePerPeriod": 0.3,
+    "observations": 1000,
+    "skew": 0.5,
+    "kurtosis": 5,
+    "trials": 1000,
+    "trialSharpeVariance": 0.001
+   },
+   "result": {
+    "trials": 1000,
+    "sharpePerPeriod": 0.3,
+    "annualizedSharpe": 4.762352359916263,
+    "trialSharpeVariance": 0.001,
+    "expectedMaxNullSharpe": 0.1029359804375905,
+    "psr": 1,
+    "dsr": 0.9999999999337633,
+    "note": "1000 configurations were tried in this session; the best of 1000 pure-noise strategies would be expected to reach a daily Sharpe of 0.1029 by luck alone."
+   }
+  },
+  {
+   "input": {
+    "sharpePerPeriod": -0.15,
+    "observations": 120,
+    "skew": -1.5,
+    "kurtosis": 9,
+    "trials": 12,
+    "trialSharpeVariance": 0.004
+   },
+   "result": {
+    "trials": 12,
+    "sharpePerPeriod": -0.15,
+    "annualizedSharpe": -2.3811761799581315,
+    "trialSharpeVariance": 0.004,
+    "expectedMaxNullSharpe": 0.10529191721174108,
+    "psr": 0.03538124956311273,
+    "dsr": 0.001051051900834099,
+    "note": "12 configurations were tried in this session; the best of 12 pure-noise strategies would be expected to reach a daily Sharpe of 0.1053 by luck alone."
+   }
+  },
+  {
+   "input": {
+    "sharpePerPeriod": 0.05,
+    "observations": 30,
+    "skew": 0,
+    "kurtosis": 3,
+    "trials": 0.8,
+    "trialSharpeVariance": 1
+   },
+   "result": {
+    "trials": 1,
+    "sharpePerPeriod": 0.05,
+    "annualizedSharpe": 0.7937253933193773,
+    "trialSharpeVariance": 0,
+    "expectedMaxNullSharpe": 0,
+    "psr": 0.6060698301420872,
+    "dsr": 0.6060698301420872,
+    "note": "One configuration was tried, so no selection adjustment applies."
+   }
+  },
+  {
+   "input": {
+    "sharpePerPeriod": 0.1,
+    "observations": 1,
+    "skew": 0,
+    "kurtosis": 3,
+    "trials": 2,
+    "trialSharpeVariance": 0
+   },
+   "result": {
+    "trials": 2,
+    "sharpePerPeriod": 0.1,
+    "annualizedSharpe": 1.5874507866387546,
+    "trialSharpeVariance": 1,
+    "expectedMaxNullSharpe": 0.5197553442805941,
+    "psr": "NaN",
+    "dsr": "NaN",
+    "note": "2 configurations were tried in this session; the best of 2 pure-noise strategies would be expected to reach a daily Sharpe of 0.5198 by luck alone."
+   }
+  },
+  {
+   "input": {
+    "sharpePerPeriod": 1,
+    "observations": 20,
+    "skew": 2,
+    "kurtosis": 3,
+    "trials": 3,
+    "trialSharpeVariance": 0.1
+   },
+   "result": {
+    "trials": 3,
+    "sharpePerPeriod": 1,
+    "annualizedSharpe": 15.874507866387544,
+    "trialSharpeVariance": 0.1,
+    "expectedMaxNullSharpe": 0.26968046066684936,
+    "psr": "NaN",
+    "dsr": "NaN",
+    "note": "3 configurations were tried in this session; the best of 3 pure-noise strategies would be expected to reach a daily Sharpe of 0.2697 by luck alone."
+   }
+  }
+ ]
+}
