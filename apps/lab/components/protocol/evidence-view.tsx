@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   charges, describeAxis, describeRule, publicKeyFingerprint, redTeam, verifyEvidence, verifySignature,
   type AxisProfile, type EpsilonProfile, type EvidenceV3, type Metric, type Perturbation, type RunResult, type StatisticsBlock, type SurvivalSurface,
@@ -177,12 +177,21 @@ export function ProsecutorView({ artifact, onAdopt }: { artifact: EvidenceV3; on
 type SignatureState = { publicKey: string; signer?: string; signedAt: string; ok: boolean | null };
 
 export function IntegrityView({ artifact, permalink }: { artifact: EvidenceV3; permalink?: string }) {
-  const [result] = useState(() => verifyEvidence(artifact));
-  const [signatures, setSignatures] = useState<SignatureState[]>(() => (artifact.signatures ?? []).map((item) => ({ publicKey: item.publicKey, signer: item.signer, signedAt: item.signedAt, ok: null })));
+  const result = useMemo(() => verifyEvidence(artifact), [artifact]);
+  const [sigState, setSigState] = useState<{ artifact: EvidenceV3; list: SignatureState[] } | null>(null);
+  const signatures: SignatureState[] =
+    sigState && sigState.artifact === artifact
+      ? sigState.list
+      : (artifact.signatures ?? []).map((item) => ({ publicKey: item.publicKey, signer: item.signer, signedAt: item.signedAt, ok: null }));
   useEffect(() => {
     let cancelled = false;
     void Promise.all((artifact.signatures ?? []).map((item) => verifySignature(artifact.artifactHash, item))).then((outcomes) => {
-      if (!cancelled) setSignatures((artifact.signatures ?? []).map((item, index) => ({ publicKey: item.publicKey, signer: item.signer, signedAt: item.signedAt, ok: outcomes[index] })));
+      if (!cancelled) {
+        setSigState({
+          artifact,
+          list: (artifact.signatures ?? []).map((item, index) => ({ publicKey: item.publicKey, signer: item.signer, signedAt: item.signedAt, ok: outcomes[index] })),
+        });
+      }
     });
     return () => { cancelled = true; };
   }, [artifact]);
