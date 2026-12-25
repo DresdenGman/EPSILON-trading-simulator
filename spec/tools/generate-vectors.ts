@@ -9,6 +9,7 @@ import { digest, sha256Hex, stableStringify } from "../../packages/core/src/hash
 import { evaluate, parse } from "../../packages/core/src/dsl.ts";
 import { deflatedSharpe } from "../../packages/core/src/stats.ts";
 import { runEngine } from "../../packages/core/src/engine.ts";
+import { survivalSurface, type SurfaceAxis } from "../../packages/core/src/epsilon.ts";
 import { STDLIB } from "../../packages/core/src/stdlib.ts";
 import { extendedSet, standardSetV1 } from "../../packages/core/src/perturb.ts";
 import { runField } from "../../packages/core/src/runner.ts";
@@ -105,6 +106,27 @@ write("engine.json", {
     return { config, dataFrom, metrics: output.metrics, observations: output.observations, trades: output.trades, turnover: output.turnover, cost: output.cost, finalPath: output.path[output.path.length - 1], ledgerSample: pick.map((index) => ({ index, ...output.ledger[index] })) };
   }),
 });
+
+// ---------- Survival surface ----------
+{
+  const config: RunConfig = { strategy: "momentum-2pct", params: { lookback: 10, threshold: 0 }, lag: 2, start: "2025-01-02", end: "2025-06-30", universe: ["NVDA"], fee: 0.0003, slippage: 0.05 };
+  const dataFrom = "2024-10-01";
+  const { series } = syntheticData(config.universe, dataFrom, config.end);
+  const grid = (rule: FalsificationRule, axes?: { x: SurfaceAxis; y: SurfaceAxis }) => ({
+    rule, axes, expected: survivalSurface(config, series, rule, undefined, axes),
+  });
+  write("surface.json", {
+    description: "Survival surfaces on synthetic CSP-v1 data [dataFrom, end]. Omitted axes use the default grid.",
+    config, dataFrom,
+    cases: [
+      grid({ metric: "net_return", operator: "gt", threshold: 0, perturbationScope: "all" }),
+      grid({ metric: "max_drawdown", operator: "gte", threshold: -10, perturbationScope: "all" }, {
+        x: { axis: "slippage", values: [1, 5, 20] },
+        y: { axis: "window", values: [-30, 0, 60, 170] },
+      }),
+    ],
+  });
+}
 
 // ---------- Perturbation field + verdict ----------
 const fieldConfig: RunConfig = { strategy: "moving-average-20", start: "2025-03-03", end: "2025-09-30", universe: ["SPY", "QQQ", "IWM"], fee: 0.0005, slippage: 0.01 };
