@@ -45,12 +45,38 @@ Sensitive content is handled as follows. Reporters must not include credentials,
 
 ## Development checks
 
-Before a pull request, run the relevant tests for the surface you changed. For the current web evidence instrument, the public acceptance criteria are a working no-login path, explicit provenance, a pre-specified rejection rule, and an exportable evidence artifact.
+Before a pull request, run the checks for the area you changed. For the current web evidence instrument, the public acceptance criteria are a working no-login path, explicit provenance, a pre-specified rejection rule, and an exportable evidence artifact.
+
+You need Node.js 22.18 or newer and npm (`packages/core/package.json`), and Python 3.10 or newer for `packages/py/` and `teaching/` (`packages/py/pyproject.toml`). CI uses Node 22 and Python 3.12. If your system `python3` is older than 3.10, as on macOS, call a newer interpreter such as `python3.12` instead.
+
+The workflows in `.github/workflows/` are the source of truth; the commands below mirror them. Run them from the repository root. Every pull request runs the protocol and English text checks whatever it changes; the lab check runs when `apps/lab/`, `packages/core/`, `cases/` or `hvp/` change, and the teaching check when `teaching/` changes.
+
+| Area changed | Commands |
+|---|---|
+| `packages/core/` | `(cd packages/core && npm ci && npm test && npm run typecheck)`<br>`node packages/core/bin/epsilon.ts quickstart --out /tmp/quickstart.json && node packages/core/bin/epsilon.ts verify /tmp/quickstart.json`<br>`node docs/media/v3/build-svgs.ts && git diff --exit-code -- docs/media/v3`<br>Then regenerate the files listed below and run the `spec/`, `cases/` and `hvp/`, and `apps/lab/` rows. |
+| `packages/py/`, `spec/` | `node spec/tools/generate-vectors.ts && git diff --exit-code -- spec/`<br>`(cd packages/py && python3 -m unittest discover -s tests -v)` |
+| `packages/action/` | `CLAIMS=packages/action/examples/ma20-synthetic.claim.json FAIL_ON=rejected VERIFY='cases/artifacts/*.json' OUTPUT_DIR=/tmp/epsilon-evidence bash packages/action/run.sh` must exit 0.<br>`CLAIMS=packages/action/examples/momentum-synthetic.claim.json FAIL_ON=rejected OUTPUT_DIR=/tmp/gate-check bash packages/action/run.sh` must exit 1. |
+| `apps/lab/` | `(cd apps/lab && npm ci && npm run check && npm run build)` |
+| `cases/`, `hvp/` | `node cases/build.ts`, then `git status --porcelain -- cases apps/lab/data/court-bundle.json` must print nothing.<br>`node hvp/seal.ts`<br>Then the `apps/lab/` row, because the lab bundles both. |
+| `teaching/` | `python3 -m unittest discover -s teaching -p test_selection_bias.py`<br>`python3 teaching/selection_bias.py --candidates 100 --seed 20261003 > /tmp/selection-report.json` |
+| Documentation only | `python3 -m unittest tools.test_english_text && python3 tools/check_english.py` |
+
+Set `CLAIMS` when you run `packages/action/run.sh` locally: its default `**/*.claim.json` needs bash 4 or newer, and the bash 3.2 that ships with macOS matches no claim files.
+
+### Generated files after an engine change
+
+A change under `packages/core/src/` can change committed output, and CI fails a pull request when that output is stale. Regenerate and commit:
+
+- `spec/vectors/` with `node spec/tools/generate-vectors.ts`. Use Node 22, as CI does: Node 26 changes the last digits of some `skew` and `kurtosis` values in `spec/vectors/engine.json`, and the byte-for-byte comparison then fails.
+- `cases/` and `apps/lab/data/court-bundle.json` with `node cases/build.ts`.
+- `docs/media/v3/` with `node docs/media/v3/build-svgs.ts`.
+
+`hvp/vault.json` is not regenerated. `node hvp/seal.ts` checks that `hvp/preregistration.json` still matches its sealed hash; a mismatch requires a new protocol version.
 
 ## Repository language
 
 Write interface labels, errors, documentation, code comments, and new commit
-messages in English. Run `python3 utils/check_english.py` to check tracked text
+messages in English. Run `python3 tools/check_english.py` to check tracked text
 and filenames for Han characters, including common escaped representations.
 The English text CI check runs on pull requests and main-branch pushes.
 
