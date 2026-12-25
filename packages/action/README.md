@@ -42,7 +42,9 @@ A claim file is the input of `investigate()` in `packages/core`:
 ```
 
 - Without `csv` the claim runs on the synthetic CSP-v1 market, which demonstrates the method and says nothing about real tickers.
-- `csv` (relative to the claim file) runs on your own daily closes; the artifact records the file's fingerprint.
+- `csv` (relative to the claim file) runs on your own daily closes; the artifact records the file's fingerprint. Accepted columns (case-insensitive): `date` plus `close` (or `adj close`), and `symbol` (also `ticker` or `code`) for multi-symbol files. The example above uses SPY and QQQ, so its CSV needs a `symbol` column.
+  - A CSV without a symbol column works only for a single-symbol universe: its bars belong to that symbol and the CLI prints `prices.csv has no symbol column; using it as SPY`. A file name that looks like a ticker (uppercase, matching the symbol pattern, e.g. `QQQ.csv` for a SPY claim) that disagrees with the universe is an error rather than a guess, and so is a multi-symbol claim without a symbol column.
+  - A symbol column that lacks a symbol of the universe is an error naming the missing and found symbols. All of these errors exit with code 1 and write no artifact.
 - Optional: `strategy` (a DSL specification instead of a standard-library id), `perturbations`, `epsilon` (axes, or `false`), `surface`, `nullTwin`.
 - A fixed `generatedAt` makes the artifact hash reproducible across runs.
 

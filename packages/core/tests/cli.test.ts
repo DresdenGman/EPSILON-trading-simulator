@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
-import { generateSigningKey, publicKeyFingerprint, quickstart, signEvidence, type EvidenceV3 } from "../src/index.ts";
+import { cspHistory, generateSigningKey, publicKeyFingerprint, quickstart, signEvidence, type EvidenceV3 } from "../src/index.ts";
 
 const CLI = resolve(import.meta.dirname, "../bin/epsilon.ts");
 const CLAIM = resolve(import.meta.dirname, "../../action/examples/ma20-synthetic.claim.json");
@@ -105,4 +105,160 @@ test("verify omits the signer and date when they are missing", () => {
   const result = verifyArtifact({ ...signed, signatures: [bare as typeof valid] });
   assert.equal(result.status, 0);
   assert.equal(result.lines[1], `OK  signature 1/1 · Ed25519 · key ${shortKey(valid.publicKey)}`);
+});
+
+// ---------- run --csv: resolving the CSV symbol from the claim universe ----------
+
+// Measured on the pre-change CLI with SPY data in SPY.csv (stable: evidenceId has no timestamp).
+const SPY_FINGERPRINT = "3730b598e90ff87f3139822cd62dfb6ba2d15cd668bc4b5746d2cf95863f8384";
+const SPY_EVIDENCE_ID = "7f4c96fcfd113741aa8b263417eeff22276e69728f6ed48d26cbdfb10025495d";
+const RULE = { metric: "net_return", operator: "gt", threshold: 0, perturbationScope: "all" } as const;
+
+function csvText(symbols: string[], withSymbolColumn: boolean): string {
+  const rows = symbols.flatMap((symbol) => cspHistory(symbol, "2024-06-01", "2025-12-31").map((bar) => `${bar.date},${bar.close}${withSymbolColumn ? `,${symbol}` : ""}`));
+  return `Date,Close${withSymbolColumn ? ",Symbol" : ""}\n${rows.join("\n")}\n`;
+}
+
+const SPY_CSV = csvText(["SPY"], false);
+
+function claimText(universe: string[], extra: Record<string, unknown> = {}): string {
+  return JSON.stringify({
+    claim: "c",
+    rule: RULE,
+    config: { strategy: "moving-average-20", start: "2025-01-02", end: "2025-12-31", universe, fee: 0.0005, slippage: 0.01 },
+    ...extra,
+  });
+}
+
+function runCsvCase(files: Record<string, string>, args: string[]) {
+  const dir = mkdtempSync(join(tmpdir(), "epsilon-csv-"));
+  try {
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+    const result = spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", cwd: dir });
+    const out = join(dir, "out.json");
+    const artifact = existsSync(out) ? (JSON.parse(readFileSync(out, "utf8")) as EvidenceV3) : null;
+    return { result, artifact };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const note = (file: string, symbol: string) => `${file} has no symbol column; using it as ${symbol}`;
+
+test("a CSV without a symbol column uses the single universe symbol and says so", () => {
+  const { result, artifact } = runCsvCase(
+    { "prices.csv": SPY_CSV, "spy.claim.json": claimText(["SPY"]) },
+    ["run", "spy.claim.json", "--csv", "prices.csv", "--out", "out.json"],
+  );
+  assert.equal(result.status, 0);
+  assert.equal(result.stderr, "");
+  assert.equal(result.stdout.split("\n")[0], note("prices.csv", "SPY"));
+  assert.match(result.stdout, /Verdict {3}FRAGILE · 4\/5 perturbations pass the rule/);
+  assert.equal(artifact?.verdict.verdict, "fragile");
+  assert.deepEqual(artifact?.data.symbols, ["SPY"]);
+  assert.equal(artifact?.data.fingerprint, SPY_FINGERPRINT);
+});
+
+test("a CSV named after its ticker still produces the same evidenceId as before", () => {
+  const { result, artifact } = runCsvCase(
+    { "SPY.csv": SPY_CSV, "spy.claim.json": claimText(["SPY"]) },
+    ["run", "spy.claim.json", "--csv", "SPY.csv", "--out", "out.json"],
+  );
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout.split("\n")[0], note("SPY.csv", "SPY"));
+  assert.deepEqual(artifact?.data.symbols, ["SPY"]);
+  assert.equal(artifact?.evidenceId, SPY_EVIDENCE_ID);
+});
+
+test("an ordinary file name is not read as a ticker (spy_daily.csv)", () => {
+  const { result, artifact } = runCsvCase(
+    { "spy_daily.csv": SPY_CSV, "spy.claim.json": claimText(["SPY"]) },
+    ["run", "spy.claim.json", "--csv", "spy_daily.csv", "--out", "out.json"],
+  );
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout.split("\n")[0], note("spy_daily.csv", "SPY"));
+  assert.equal(result.stderr, "");
+  assert.deepEqual(artifact?.data.symbols, ["SPY"]);
+  assert.equal(artifact?.data.fingerprint, SPY_FINGERPRINT);
+});
+
+test("a ticker-looking file name that disagrees with the universe is an error", () => {
+  const { result, artifact } = runCsvCase(
+    { "QQQ.csv": SPY_CSV, "spy.claim.json": claimText(["SPY"]) },
+    ["run", "spy.claim.json", "--csv", "QQQ.csv", "--out", "out.json"],
+  );
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.equal(result.stderr.trim(), 'error: QQQ.csv has no symbol column; the file name looks like the ticker QQQ, not SPY. Rename the file or add a "symbol" column.');
+  assert.equal(artifact, null);
+});
+
+test("a multi-symbol claim without a symbol column is an error", () => {
+  const { result, artifact } = runCsvCase(
+    { "prices.csv": SPY_CSV, "both.claim.json": claimText(["SPY", "QQQ"]) },
+    ["run", "both.claim.json", "--csv", "prices.csv", "--out", "out.json"],
+  );
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.equal(result.stderr.trim(), 'error: prices.csv has no symbol column, but the claim uses SPY, QQQ. Add a "symbol" column.');
+  assert.equal(artifact, null);
+});
+
+test("a symbol column lacking a universe symbol names the missing and found symbols", () => {
+  const single = runCsvCase(
+    { "qqq_prices.csv": csvText(["QQQ"], true), "spy.claim.json": claimText(["SPY"]) },
+    ["run", "spy.claim.json", "--csv", "qqq_prices.csv", "--out", "out.json"],
+  );
+  assert.equal(single.result.status, 1);
+  assert.equal(single.result.stdout, "");
+  assert.equal(single.result.stderr.trim(), "error: qqq_prices.csv is missing SPY; found QQQ.");
+  assert.equal(single.artifact, null);
+
+  const multi = runCsvCase(
+    { "mixed.csv": csvText(["SPY", "QQQ"], true), "three.claim.json": claimText(["SPY", "QQQ", "IWM"]) },
+    ["run", "three.claim.json", "--csv", "mixed.csv", "--out", "out.json"],
+  );
+  assert.equal(multi.result.status, 1);
+  assert.equal(multi.result.stdout, "");
+  assert.equal(multi.result.stderr.trim(), "error: mixed.csv is missing IWM; found SPY, QQQ.");
+  assert.equal(multi.artifact, null);
+});
+
+test("a multi-symbol claim with a symbol column still runs", () => {
+  const { result, artifact } = runCsvCase(
+    { "both.csv": csvText(["SPY", "QQQ"], true), "both.claim.json": claimText(["SPY", "QQQ"]) },
+    ["run", "both.claim.json", "--csv", "both.csv", "--out", "out.json"],
+  );
+  assert.equal(result.status, 0);
+  assert.equal(result.stderr, "");
+  assert.doesNotMatch(result.stdout, /has no symbol column/);
+  assert.deepEqual([...(artifact?.data.symbols ?? [])].sort(), ["QQQ", "SPY"]);
+});
+
+test("the claim file csv field resolves the symbol the same way", () => {
+  const ok = runCsvCase(
+    { "prices.csv": SPY_CSV, "spy.claim.json": claimText(["SPY"], { csv: "prices.csv" }) },
+    ["run", "spy.claim.json", "--out", "out.json"],
+  );
+  assert.equal(ok.result.status, 0);
+  assert.equal(ok.result.stdout.split("\n")[0], note("prices.csv", "SPY"));
+  assert.deepEqual(ok.artifact?.data.symbols, ["SPY"]);
+
+  const mismatch = runCsvCase(
+    { "QQQ.csv": SPY_CSV, "spy.claim.json": claimText(["SPY"], { csv: "QQQ.csv" }) },
+    ["run", "spy.claim.json", "--out", "out.json"],
+  );
+  assert.equal(mismatch.result.status, 1);
+  assert.equal(mismatch.result.stdout, "");
+  assert.equal(mismatch.result.stderr.trim(), 'error: QQQ.csv has no symbol column; the file name looks like the ticker QQQ, not SPY. Rename the file or add a "symbol" column.');
+  assert.equal(mismatch.artifact, null);
+
+  const multi = runCsvCase(
+    { "prices.csv": SPY_CSV, "both.claim.json": claimText(["SPY", "QQQ"], { csv: "prices.csv" }) },
+    ["run", "both.claim.json", "--out", "out.json"],
+  );
+  assert.equal(multi.result.status, 1);
+  assert.equal(multi.result.stdout, "");
+  assert.equal(multi.result.stderr.trim(), 'error: prices.csv has no symbol column, but the claim uses SPY, QQQ. Add a "symbol" column.');
+  assert.equal(multi.artifact, null);
 });
