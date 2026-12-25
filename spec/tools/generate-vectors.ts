@@ -12,6 +12,7 @@ import { runEngine } from "../../packages/core/src/engine.ts";
 import { STDLIB } from "../../packages/core/src/stdlib.ts";
 import { extendedSet, standardSetV1 } from "../../packages/core/src/perturb.ts";
 import { runField } from "../../packages/core/src/runner.ts";
+import { epsilonProfile } from "../../packages/core/src/epsilon.ts";
 import { syntheticData } from "../../packages/core/src/data.ts";
 import type { FalsificationRule, RunConfig } from "../../packages/core/src/types.ts";
 
@@ -119,6 +120,32 @@ write("field.json", {
   benchmark: (({ path, ...run }) => run)(field.benchmark!),
   verdict: field.verdict,
 });
+
+{
+  // ---------- ε* breaking distance ----------
+  const dataFrom = "2023-10-01";
+  const dataTo = "2026-06-30";
+  const rule: FalsificationRule = { metric: "net_return", operator: "gt", threshold: 0, perturbationScope: "all" };
+  const epsilonConfigs: Array<{ name: string; config: RunConfig }> = [
+    { name: "momentum-breaks-nonmonotonic", config: { strategy: "momentum-2pct", start: "2024-03-01", end: "2024-09-30", universe: ["SPY", "QQQ"], fee: 0.0005, slippage: 0.01 } },
+    { name: "ma20-baseline-fails", config: { strategy: "moving-average-20", start: "2024-03-01", end: "2024-09-30", universe: ["SPY", "QQQ"], fee: 0.0005, slippage: 0.01 } },
+    { name: "buy-and-hold-drop-asset-breaks", config: { strategy: "buy-and-hold", start: "2025-01-02", end: "2025-12-31", universe: ["SPY", "QQQ"], fee: 0.0005, slippage: 0.01 } },
+    { name: "single-asset-zero-fee-not-applicable", config: { strategy: "buy-and-hold", start: "2025-01-02", end: "2025-12-31", universe: ["SPY"], fee: 0, slippage: 0.01 } },
+    { name: "short-window-error", config: { strategy: "buy-and-hold", start: "2024-03-01", end: "2024-03-15", universe: ["SPY", "QQQ"], fee: 0.0005, slippage: 0.01 } },
+  ];
+  const { series } = syntheticData(["SPY", "QQQ"], dataFrom, dataTo);
+  write("epsilon.json", {
+    description: "Breaking distance ε* profiles across fee, slippage, lag, window and drop-asset on CSP-v1 data 2023-10-01..2026-06-30.",
+    dataFrom,
+    dataTo,
+    rule,
+    cases: epsilonConfigs.map(({ name, config }) => ({
+      name,
+      config,
+      profile: epsilonProfile(config, series, rule),
+    })),
+  });
+}
 
 writeFileSync(new URL("../stdlib.json", out), JSON.stringify({ description: "EPSILON strategy standard library (generated from packages/core/src/stdlib.ts).", strategies: STDLIB }, null, 1) + "\n");
 console.log("vectors written");
