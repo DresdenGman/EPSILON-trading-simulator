@@ -436,7 +436,7 @@ Checks cover the golden case-001 equivalence with the v2 engine, cross-engine co
 
 ## Limits and next steps
 
-**Current limits:** a finite, named perturbation catalogue; ε\* is the nearest break found by a bounded search, not a global boundary; overlapping windows; provider-dependent historical access; social cards are SVG, which some platforms do not render; no proof of general robustness; no personalized advice or live-money trading.
+**Current limits:** a finite, named perturbation catalogue; ε\* is the nearest break found by a bounded search, not a global boundary; overlapping windows; provider-dependent historical access; no proof of general robustness; no personalized advice or live-money trading.
 
 **Next-stage goals, not completed outcomes:**
 

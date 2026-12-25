@@ -21,7 +21,7 @@ The repository is a monorepo. One engine, two independent implementations, one p
 | `/lab` | Claim → rule → strategy (standard library or DSL JSON) → data mode → perturbations and analyses → v3 artifact. Fork, sign, publish, portable link, badge |
 | `/e/<hash>` | Permanent link to a published artifact; the reader's browser recomputes its SHA-256 and checks signatures and lineage |
 | `/e/view#e3.…` | Portable link: the whole artifact, compressed into the URL fragment; nothing stored on a server |
-| `/e/<hash>/badge.svg`, `/e/<hash>/card.svg` | Verdict badge and 1200×630 social card (SVG) |
+| `/e/<hash>/badge.svg`, `/e/<hash>/card.svg`, `/e/<hash>/card.png` | Verdict badge and 1200×630 social card for embeds and link previews |
 | `/court`, `/court/<id>` | Conclusion court: cases, exhibits, arguments, rulings computed by rule |
 | `/classroom` | Assignments with a committed hidden perturbation set; student runs; deterministic grading and gradebook export |
 | `/crisis` | Forward-only crisis challenge with the original composite score and a stress replay of the player's decisions |

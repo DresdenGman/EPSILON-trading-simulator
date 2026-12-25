@@ -9,8 +9,8 @@ export async function generateMetadata({ params }: { params: Promise<{ hash: str
   return {
     title: `Evidence ${hash.slice(0, 12)}`,
     description: "An EPSILON v3 evidence artifact. Its SHA-256 is recomputed in your browser before anything is shown.",
-    openGraph: { title: `EPSILON evidence ${hash.slice(0, 12)}`, images: [{ url: `/e/${hash}/card.svg`, width: 1200, height: 630 }] },
-    twitter: { card: "summary_large_image", images: [`/e/${hash}/card.svg`] },
+    openGraph: { title: `EPSILON evidence ${hash.slice(0, 12)}`, images: [{ url: `/e/${hash}/card.png`, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", images: [`/e/${hash}/card.png`] },
     alternates: { canonical: `/e/${hash}` },
   };
 }

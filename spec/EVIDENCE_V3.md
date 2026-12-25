@@ -41,8 +41,12 @@ says who vouched for it. A signature is not a review.
 
 `/e/<artifactHash>` serves a stored artifact; the page recomputes both hashes
 in the browser and verifies every signature before showing a verdict.
-`/e/<hash>/badge.svg` and `/e/<hash>/card.svg` render the badge and social
-card. A portable link carries the artifact itself: `e3.` + base64url(gzip(JSON)),
+`/e/<hash>/badge.svg` renders the badge. `/e/<hash>/card.svg` and
+`/e/<hash>/card.png` render the same social card for embeds and link previews.
+The PNG uses bundled DejaVu Sans fonts. Characters outside their coverage may
+appear as missing glyphs. The PNG is immutable for a given artifact hash.
+Run `node scripts/generate-evidence-card.ts` from `apps/lab` to regenerate
+the synthetic example after intentional card changes. A portable link carries the artifact itself: `e3.` + base64url(gzip(JSON)),
 at most 400 000 characters and 4 MB decompressed.
 
 ## Lineage

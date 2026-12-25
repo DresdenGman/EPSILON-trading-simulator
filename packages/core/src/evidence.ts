@@ -261,6 +261,23 @@ export function badgeSvg(artifact: Pick<EvidenceV3, "verdict" | "epsilon">): str
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="20" role="img" aria-label="${escapeXml(`${label}: ${message}`)}"><title>${escapeXml(`${label}: ${message}`)}</title><rect width="${Math.round(labelWidth)}" height="20" fill="#1b1c1a"/><rect x="${Math.round(labelWidth)}" width="${Math.round(messageWidth)}" height="20" fill="${color}"/><g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11"><text x="5" y="14">${escapeXml(label)}</text><text x="${Math.round(labelWidth) + 5}" y="14">${escapeXml(message)}</text></g></svg>`;
 }
 
+// Bound the heading in the SVG viewport across font fallbacks. The estimated
+// advance keeps ordinary text close to its natural width; textLength also
+// keeps unusually wide lines inside the card.
+function cardHeadingWidth(text: string): number {
+  let em = 0;
+  for (const char of text) {
+    if (char === " ") em += 0.35;
+    else if ("ilI.,:;!'|".includes(char)) em += 0.38;
+    else if ("MW@%".includes(char)) em += 1.08;
+    else if ("mw".includes(char)) em += 0.9;
+    else if (/[A-Z]/.test(char)) em += 0.78;
+    else if (/[a-z0-9]/.test(char)) em += 0.65;
+    else em += 1;
+  }
+  return Math.min(1040, Math.max(1, Math.round(em * 46)));
+}
+
 export function cardSvg(artifact: Pick<EvidenceV3, "claim" | "verdict" | "epsilon" | "runs" | "artifactHash" | "data">): string {
   const width = 1200;
   const height = 630;
@@ -280,7 +297,7 @@ export function cardSvg(artifact: Pick<EvidenceV3, "claim" | "verdict" | "epsilo
   for (const word of words) { if ((row + " " + word).trim().length > 48) { rows.push(row.trim()); row = word; } else row += " " + word; }
   rows.push(row.trim());
   const { message } = badgeText(artifact);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#090a09"/><text x="80" y="96" fill="#a2a49c" font-family="ui-monospace,monospace" font-size="22" letter-spacing="4">ε EPSILON · EVIDENCE v3 · ${escapeXml(artifact.data.mode.toUpperCase())}</text>${rows.slice(0, 3).map((text, index) => `<text x="80" y="${170 + index * 56}" fill="#f2f1eb" font-family="Geist,Helvetica,Arial,sans-serif" font-size="46" font-weight="600">${escapeXml(text)}</text>`).join("")}<rect x="80" y="310" width="${Math.min(1040, 24 + message.length * 15)}" height="44" fill="${color}"/><text x="96" y="340" fill="#fff" font-family="ui-monospace,monospace" font-size="24">${escapeXml(message)}</text>${lines}<text x="80" y="604" fill="#6f716a" font-family="ui-monospace,monospace" font-size="18">artifact ${artifact.artifactHash.slice(0, 24)} · research use only · not investment advice</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#090a09"/><text x="80" y="96" fill="#a2a49c" font-family="ui-monospace,monospace" font-size="22" letter-spacing="4">ε EPSILON · EVIDENCE v3 · ${escapeXml(artifact.data.mode.toUpperCase())}</text>${rows.slice(0, 3).map((text, index) => `<text x="80" y="${170 + index * 56}" fill="#f2f1eb" font-family="Geist,Helvetica,Arial,sans-serif" font-size="46" font-weight="600" textLength="${cardHeadingWidth(text)}" lengthAdjust="spacingAndGlyphs">${escapeXml(text)}</text>`).join("")}<rect x="80" y="310" width="${Math.min(1040, 24 + message.length * 15)}" height="44" fill="${color}"/><text x="96" y="340" fill="#fff" font-family="ui-monospace,monospace" font-size="24">${escapeXml(message)}</text>${lines}<text x="80" y="604" fill="#6f716a" font-family="ui-monospace,monospace" font-size="18">artifact ${artifact.artifactHash.slice(0, 24)} · research use only · not investment advice</text></svg>`;
 }
 
 export { stableStringify, toHex, fromHex };
