@@ -1,0 +1,369 @@
+{
+ "description": "Survival surfaces on synthetic CSP-v1 data [dataFrom, end]. Omitted axes use the default grid.",
+ "config": {
+  "strategy": "momentum-2pct",
+  "params": {
+   "lookback": 10,
+   "threshold": 0
+  },
+  "lag": 2,
+  "start": "2025-01-02",
+  "end": "2025-06-30",
+  "universe": [
+   "NVDA"
+  ],
+  "fee": 0.0003,
+  "slippage": 0.05
+ },
+ "dataFrom": "2024-10-01",
+ "cases": [
+  {
+   "rule": {
+    "metric": "net_return",
+    "operator": "gt",
+    "threshold": 0,
+    "perturbationScope": "all"
+   },
+   "expected": {
+    "x": {
+     "axis": "fee",
+     "values": [
+      1,
+      2,
+      3,
+      5,
+      8,
+      13,
+      21,
+      34
+     ]
+    },
+    "y": {
+     "axis": "lag",
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    "cells": [
+     [
+      {
+       "metric": 3.0642,
+       "pass": true
+      },
+      {
+       "metric": 2.5404,
+       "pass": true
+      },
+      {
+       "metric": 2.019,
+       "pass": true
+      },
+      {
+       "metric": 0.9839,
+       "pass": true
+      },
+      {
+       "metric": -0.5503,
+       "pass": false
+      },
+      {
+       "metric": -3.0586,
+       "pass": false
+      },
+      {
+       "metric": -6.9484,
+       "pass": false
+      },
+      {
+       "metric": -12.9577,
+       "pass": false
+      }
+     ],
+     [
+      {
+       "metric": 6.0346,
+       "pass": true
+      },
+      {
+       "metric": 5.4945,
+       "pass": true
+      },
+      {
+       "metric": 4.957,
+       "pass": true
+      },
+      {
+       "metric": 3.8896,
+       "pass": true
+      },
+      {
+       "metric": 2.3077,
+       "pass": true
+      },
+      {
+       "metric": -0.2785,
+       "pass": false
+      },
+      {
+       "metric": -4.2888,
+       "pass": false
+      },
+      {
+       "metric": -10.4835,
+       "pass": false
+      }
+     ],
+     [
+      {
+       "metric": 4.8516,
+       "pass": true
+      },
+      {
+       "metric": 4.317,
+       "pass": true
+      },
+      {
+       "metric": 3.785,
+       "pass": true
+      },
+      {
+       "metric": 2.7285,
+       "pass": true
+      },
+      {
+       "metric": 1.1627,
+       "pass": true
+      },
+      {
+       "metric": -1.397,
+       "pass": false
+      },
+      {
+       "metric": -5.3662,
+       "pass": false
+      },
+      {
+       "metric": -11.497,
+       "pass": false
+      }
+     ],
+     [
+      {
+       "metric": 8.0371,
+       "pass": true
+      },
+      {
+       "metric": 7.4868,
+       "pass": true
+      },
+      {
+       "metric": 6.9392,
+       "pass": true
+      },
+      {
+       "metric": 5.8518,
+       "pass": true
+      },
+      {
+       "metric": 4.2402,
+       "pass": true
+      },
+      {
+       "metric": 1.6054,
+       "pass": true
+      },
+      {
+       "metric": -2.4803,
+       "pass": false
+      },
+      {
+       "metric": -8.7913,
+       "pass": false
+      }
+     ],
+     [
+      {
+       "metric": 5.6944,
+       "pass": true
+      },
+      {
+       "metric": 5.0933,
+       "pass": true
+      },
+      {
+       "metric": 4.4956,
+       "pass": true
+      },
+      {
+       "metric": 3.3097,
+       "pass": true
+      },
+      {
+       "metric": 1.5547,
+       "pass": true
+      },
+      {
+       "metric": -1.3077,
+       "pass": false
+      },
+      {
+       "metric": -5.729,
+       "pass": false
+      },
+      {
+       "metric": -12.5159,
+       "pass": false
+      }
+     ],
+     [
+      {
+       "metric": 11.272,
+       "pass": true
+      },
+      {
+       "metric": 10.6387,
+       "pass": true
+      },
+      {
+       "metric": 10.0087,
+       "pass": true
+      },
+      {
+       "metric": 8.7591,
+       "pass": true
+      },
+      {
+       "metric": 6.9097,
+       "pass": true
+      },
+      {
+       "metric": 3.8935,
+       "pass": true
+      },
+      {
+       "metric": -0.7653,
+       "pass": false
+      },
+      {
+       "metric": -7.9164,
+       "pass": false
+      }
+     ]
+    ],
+    "survivalRate": 0.6458,
+    "evaluated": 48
+   }
+  },
+  {
+   "rule": {
+    "metric": "max_drawdown",
+    "operator": "gte",
+    "threshold": -10,
+    "perturbationScope": "all"
+   },
+   "axes": {
+    "x": {
+     "axis": "slippage",
+     "values": [
+      1,
+      5,
+      20
+     ]
+    },
+    "y": {
+     "axis": "window",
+     "values": [
+      -30,
+      0,
+      60,
+      170
+     ]
+    }
+   },
+   "expected": {
+    "x": {
+     "axis": "slippage",
+     "values": [
+      1,
+      5,
+      20
+     ]
+    },
+    "y": {
+     "axis": "window",
+     "values": [
+      -30,
+      0,
+      60,
+      170
+     ]
+    },
+    "cells": [
+     [
+      {
+       "metric": -11.3908,
+       "pass": false
+      },
+      {
+       "metric": -15.0403,
+       "pass": false
+      },
+      {
+       "metric": -27.77,
+       "pass": false
+      }
+     ],
+     [
+      {
+       "metric": -9.8012,
+       "pass": true
+      },
+      {
+       "metric": -12.7118,
+       "pass": false
+      },
+      {
+       "metric": -24.1333,
+       "pass": false
+      }
+     ],
+     [
+      {
+       "metric": -5.5846,
+       "pass": true
+      },
+      {
+       "metric": -7.4047,
+       "pass": true
+      },
+      {
+       "metric": -14.2277,
+       "pass": false
+      }
+     ],
+     [
+      {
+       "metric": null,
+       "pass": null
+      },
+      {
+       "metric": null,
+       "pass": null
+      },
+      {
+       "metric": null,
+       "pass": null
+      }
+     ]
+    ],
+    "survivalRate": 0.3333,
+    "evaluated": 9
+   }
+  }
+ ]
+}
