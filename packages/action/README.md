@@ -52,4 +52,4 @@ See [`examples/`](examples/). Locally, without GitHub:
 CLAIMS='packages/action/examples/*.claim.json' FAIL_ON=rejected bash packages/action/run.sh
 ```
 
-Exit codes of `epsilon run`: 0 ran, 1 error, 2 unknown verdict in `--fail-on` (valid names: `survives`, `fragile`, `rejected`, `inconclusive`), 3 verdict listed in `--fail-on`.
+Exit codes of `epsilon run`: 0 ran, 1 error, 2 wrong command line (unknown option, missing value, extra file, or unknown verdict in `--fail-on`), 3 verdict listed in `--fail-on`. Code 2 stops before anything runs. Valid verdict names: `survives`, `fragile`, `rejected`, `inconclusive`.
