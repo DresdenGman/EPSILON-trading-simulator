@@ -75,16 +75,50 @@ function normalizeDate(value: string): string {
   throw new Error(`Unrecognized date "${value}". Use YYYY-MM-DD.`);
 }
 
+export const CSV_MISSING_MARKERS = ["", "null", "nan", "n/a", "-"] as const;
+const CSV_MISSING_SET = new Set<string>(CSV_MISSING_MARKERS);
+const GROUPED_NUMBER_PATTERN = /^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
+const PLAIN_NUMBER_PATTERN = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+type CsvNumberResult =
+  | { kind: "missing" }
+  | { kind: "number"; value: number }
+  | { kind: "invalid"; raw: string };
+
+function parseCsvNumber(rawValue: string | undefined): CsvNumberResult {
+  const raw = (rawValue ?? "").trim();
+  if (CSV_MISSING_SET.has(raw.toLowerCase())) return { kind: "missing" };
+  if (raw.includes(",")) {
+    if (!GROUPED_NUMBER_PATTERN.test(raw)) return { kind: "invalid", raw };
+    const value = Number(raw.replaceAll(",", ""));
+    return Number.isFinite(value) ? { kind: "number", value } : { kind: "invalid", raw };
+  }
+  if (!PLAIN_NUMBER_PATTERN.test(raw)) return { kind: "invalid", raw };
+  const value = Number(raw);
+  return Number.isFinite(value) ? { kind: "number", value } : { kind: "invalid", raw };
+}
+
 /**
  * Parse daily bars from CSV. Accepted headers (case-insensitive):
  * date, open, high, low, close, adj close / adj_close / adjclose, volume, and
  * optionally symbol / ticker for multi-symbol files. Only date + close are
  * required; when an adjusted close column exists it is used as `close`.
+ *
+ * Price and volume cells accept comma thousands separators with valid 3-digit
+ * grouping (e.g. "1,002.40"). Rows whose close matches one of
+ * `CSV_MISSING_MARKERS` (blank, null, NaN, N/A, -) are skipped and counted in
+ * `skippedRows`; any other unreadable numeric value throws with the row number.
  */
-export function parseCsv(text: string, fallbackSymbol = "CSV"): { series: Series; adjusted: boolean } {
-  const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter((line) => line.trim().length > 0);
+export function parseCsv(text: string, fallbackSymbol = "CSV"): { series: Series; adjusted: boolean; skippedRows: number } {
+  const rawLines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+  const lines: Array<{ lineNumber: number; text: string }> = [];
+  for (let index = 0; index < rawLines.length; index += 1) {
+    if (rawLines[index].trim().length > 0) {
+      lines.push({ lineNumber: index + 1, text: rawLines[index] });
+    }
+  }
   if (lines.length < 2) throw new Error("CSV needs a header row and at least one data row.");
-  const header = splitCsvLine(lines[0]).map((cell) => cell.toLowerCase().replace(/[\s_]+/g, ""));
+  const header = splitCsvLine(lines[0].text).map((cell) => cell.toLowerCase().replace(/[\s_]+/g, ""));
   const column = (...names: string[]) => header.findIndex((cell) => names.includes(cell));
   const dateIndex = column("date", "timestamp", "time", "day");
   const adjIndex = column("adjclose", "adjustedclose");
@@ -93,26 +127,47 @@ export function parseCsv(text: string, fallbackSymbol = "CSV"): { series: Series
   const symbolIndex = column("symbol", "ticker", "code");
   const [openIndex, highIndex, lowIndex, volumeIndex] = [column("open"), column("high"), column("low"), column("volume", "vol")];
   const grouped: Record<string, Bar[]> = {};
+  let skippedRows = 0;
   if (lines.length > 200_001) throw new Error("CSV is limited to 200,000 rows.");
-  for (const line of lines.slice(1)) {
+  for (const { lineNumber, text: line } of lines.slice(1)) {
     const cells = splitCsvLine(line);
-    const symbol = (symbolIndex >= 0 ? cells[symbolIndex] : fallbackSymbol).trim().toUpperCase();
+    const symbol = (symbolIndex >= 0 ? cells[symbolIndex] ?? "" : fallbackSymbol).trim().toUpperCase();
     if (!SYMBOL_PATTERN.test(symbol)) throw new Error(`Invalid symbol "${symbol}" in CSV.`);
-    const close = Number(cells[closeIndex]);
-    if (!Number.isFinite(close)) continue; // providers emit "null" on holidays; skip rows without a close
-    const number = (index: number) => (index >= 0 && Number.isFinite(Number(cells[index])) ? Number(cells[index]) : close);
+    const parsedClose = parseCsvNumber(cells[closeIndex]);
+    if (parsedClose.kind === "missing") {
+      skippedRows += 1;
+      continue;
+    }
+    if (parsedClose.kind === "invalid") {
+      throw new Error(`CSV row ${lineNumber}: unreadable close "${parsedClose.raw}".`);
+    }
+    const close = parsedClose.value;
+    const readPrice = (index: number, fieldName: string): number => {
+      if (index < 0) return close;
+      const parsed = parseCsvNumber(cells[index]);
+      if (parsed.kind === "missing") return close;
+      if (parsed.kind === "invalid") throw new Error(`CSV row ${lineNumber}: unreadable ${fieldName} "${parsed.raw}".`);
+      return parsed.value;
+    };
+    const readVolume = (): number => {
+      if (volumeIndex < 0) return 0;
+      const parsed = parseCsvNumber(cells[volumeIndex]);
+      if (parsed.kind === "missing") return 0;
+      if (parsed.kind === "invalid") throw new Error(`CSV row ${lineNumber}: unreadable volume "${parsed.raw}".`);
+      return parsed.value;
+    };
     (grouped[symbol] ??= []).push({
-      date: normalizeDate(cells[dateIndex]),
-      open: number(openIndex),
-      high: number(highIndex),
-      low: number(lowIndex),
+      date: normalizeDate(cells[dateIndex] ?? ""),
+      open: readPrice(openIndex, "open"),
+      high: readPrice(highIndex, "high"),
+      low: readPrice(lowIndex, "low"),
       close,
-      volume: volumeIndex >= 0 && Number.isFinite(Number(cells[volumeIndex])) ? Number(cells[volumeIndex]) : 0,
+      volume: readVolume(),
     });
   }
   const series = Object.fromEntries(Object.entries(grouped).map(([symbol, bars]) => [symbol, validateBars(symbol, bars)]));
   if (!Object.keys(series).length) throw new Error("CSV contained no usable rows.");
-  return { series, adjusted: adjIndex >= 0 };
+  return { series, adjusted: adjIndex >= 0, skippedRows };
 }
 
 export function csvProvenance(series: Series, adjusted: boolean, fileName: string): DataProvenance {

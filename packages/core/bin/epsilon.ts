@@ -106,7 +106,13 @@ try {
       const input = JSON.parse(readFileSync(file, "utf8")) as InvestigationInput & { csv?: string };
       if (!isRule(input.rule)) throw new Error("claim file needs a valid `rule` {metric, operator, threshold, perturbationScope}.");
       const csv = option("--csv") ?? (input.csv ? resolve(dirname(file), input.csv) : undefined);
-      if (csv) { const parsed = parseCsv(readFileSync(csv, "utf8"), basename(csv).replace(/\..*$/, "").toUpperCase()); input.data = { series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, basename(csv)) }; }
+      if (csv) {
+        const parsed = parseCsv(readFileSync(csv, "utf8"), basename(csv).replace(/\..*$/, "").toUpperCase());
+        if (parsed.skippedRows > 0) {
+          console.error(`note: skipped ${parsed.skippedRows} CSV ${parsed.skippedRows === 1 ? "row" : "rows"} with missing close values`);
+        }
+        input.data = { series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, basename(csv)) };
+      }
       const artifact = investigate(input);
       console.log(summary(artifact));
       save(artifact);

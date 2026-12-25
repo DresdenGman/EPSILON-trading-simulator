@@ -106,3 +106,40 @@ test("verify omits the signer and date when they are missing", () => {
   assert.equal(result.status, 0);
   assert.equal(result.lines[1], `OK  signature 1/1 · Ed25519 · key ${shortKey(valid.publicKey)}`);
 });
+
+test("run --csv reports skipped rows when rows have missing close markers", () => {
+  const dir = mkdtempSync(join(tmpdir(), "epsilon-csv-cli-"));
+  try {
+    const csvRows = ["date,close"];
+    const start = new Date("2024-01-02T00:00:00Z");
+    for (let i = 0; i < 160; i += 1) {
+      const d = new Date(start.getTime() + i * 86_400_000).toISOString().slice(0, 10);
+      csvRows.push(i === 10 || i === 20 ? `${d},` : `${d},"${(1000 + i).toLocaleString("en-US")}.50"`);
+    }
+    const csvPath = join(dir, "SPY.csv");
+    const claimPath = join(dir, "claim.json");
+    writeFileSync(csvPath, csvRows.join("\n"));
+    writeFileSync(
+      claimPath,
+      JSON.stringify({
+        claim: "Test CSV skipped rows notice",
+        rule: { metric: "net_return", operator: "gt", threshold: -100, perturbationScope: "all" },
+        config: {
+          strategy: "moving-average-20",
+          universe: ["SPY"],
+          start: "2024-03-01",
+          end: "2024-06-01",
+          fee: 0.001,
+          slippage: 0.0005,
+        },
+        epsilon: false,
+        nullTwin: false,
+      }),
+    );
+    const result = runCli("run", claimPath, "--csv", csvPath);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stderr, /skipped 2 CSV rows/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
