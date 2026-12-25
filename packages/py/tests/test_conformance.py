@@ -105,6 +105,35 @@ class EngineConformance(unittest.TestCase):
 
 
 class FieldConformance(unittest.TestCase):
+    def test_perturbation_limits_and_registration(self):
+        data = load("perturbations.json")
+        config = data["config"]
+        series = csp_series(config["universe"], data["dataFrom"], data["dataTo"])
+        result = run_field(config, series, data["perturbations"], data["rule"], run_started_at=data["runStartedAt"])
+        statuses = {run["id"]: run["status"] for run in result["perturbations"]}
+        for name, expected in data["statuses"].items():
+            with self.subTest(name=name):
+                self.assertEqual(statuses[name], expected)
+
+    def test_default_start_and_offset_start(self):
+        data = load("perturbations.json")
+        config = data["config"]
+        series = csp_series(config["universe"], data["dataFrom"], data["dataTo"])
+        registered = next(p for p in data["perturbations"] if p["id"] == "registered-at-start")
+        for options in ({}, {"run_started_at": "2025-12-31T19:00:00-05:00"}):
+            result = run_field(config, series, [registered], data["rule"], **options)
+            self.assertEqual(result["perturbations"][0]["status"], "succeeded")
+
+    def test_python_numeric_limits(self):
+        data = load("perturbations.json")
+        config = data["config"]
+        series = csp_series(config["universe"], data["dataFrom"], data["dataTo"])
+        tail = {"category": "tail", "model": "jump", "probability": 0.5, "quantile": 1, "seeds": 2.0}
+        edits = [tail, {**tail, "seeds": True}, {**tail, "probability": math.nan}, {**tail, "quantile": math.inf}]
+        checks = [{"id": str(i), "label": str(i), "edits": [edit]} for i, edit in enumerate(edits)]
+        result = run_field(config, series, checks, data["rule"])
+        self.assertEqual([run["status"] for run in result["perturbations"]], ["succeeded", "failed", "failed", "failed"])
+
     def test_perturbation_field_and_verdict(self):
         data = load("field.json")
         config = data["config"]
