@@ -16,11 +16,13 @@
   },
   "dependencies": {
     "@base-ui/react": "1.7.0",
+    "@resvg/resvg-wasm": "2.6.2",
     "@shadcn/react": "0.3.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "cmdk": "1.1.1",
     "date-fns": "4.1.0",
+    "dejavu-fonts-ttf": "2.37.3",
     "embla-carousel-react": "8.5.2",
     "input-otp": "1.4.2",
     "lucide-react": "1.31.0",
