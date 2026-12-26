@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deflatedSharpe, expectedMaxSharpe, normalCdf, normalInv, nullTwin, probabilisticSharpe, TrialLedger } from "../src/stats.ts";
 import { anchorVault, assertAccessible, openVault, redactSealed, sealVault, vaultStatus, VaultSealedError, type Preregistration } from "../src/vault.ts";
-import { evaluate } from "../src/verdict.ts";
+import { evaluate, ruleError } from "../src/verdict.ts";
+import { investigate } from "../src/investigate.ts";
 import { barsFrom } from "./helpers.ts";
 import type { FalsificationRule, RunConfig, RunResult } from "../src/types.ts";
 
@@ -86,4 +87,58 @@ test("verdict states", () => {
   const v = evaluate([run("b", 1), run("p1", -0.5), run("p2", -3)], rule);
   assert.equal(v.nearestFailure?.runId, "p1");
   assert.equal(v.largestSensitivity?.runId, "p2");
+});
+
+test("ruleError rejects impossible max_drawdown rules and accepts falsifiable ones", () => {
+  const lt5 = ruleError({ metric: "max_drawdown", operator: "lt", threshold: 5, perturbationScope: "all" });
+  assert.ok(lt5 && /zero or negative/.test(lt5) && /gt.*-5/.test(lt5), String(lt5));
+  const lte15 = ruleError({ metric: "max_drawdown", operator: "lte", threshold: 15, perturbationScope: "all" });
+  assert.ok(lte15 && /always passes/.test(lte15) && /gte.*-15/.test(lte15), String(lte15));
+  const lte0 = ruleError({ metric: "max_drawdown", operator: "lte", threshold: 0, perturbationScope: "all" });
+  assert.ok(lte0 && /always passes/.test(lte0) && /gte.*0/.test(lte0), String(lte0));
+  const gt0 = ruleError({ metric: "max_drawdown", operator: "gt", threshold: 0, perturbationScope: "all" });
+  assert.ok(gt0 && /never pass/.test(gt0) && /gte.*0/.test(gt0), String(gt0));
+  const gt15 = ruleError({ metric: "max_drawdown", operator: "gt", threshold: 15, perturbationScope: "all" });
+  assert.ok(gt15 && /never pass/.test(gt15) && /-15/.test(gt15), String(gt15));
+  const gte15 = ruleError({ metric: "max_drawdown", operator: "gte", threshold: 15, perturbationScope: "all" });
+  assert.ok(gte15 && /never pass/.test(gte15) && /gte.*-15/.test(gte15), String(gte15));
+
+  for (const validRule of [
+    { metric: "max_drawdown", operator: "gt", threshold: -15, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "gte", threshold: -15, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "gte", threshold: 0, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "lt", threshold: 0, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "lt", threshold: -15, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "lte", threshold: -15, perturbationScope: "all" },
+    { metric: "net_return", operator: "gt", threshold: 0, perturbationScope: "all" },
+    { metric: "sharpe", operator: "gt", threshold: 1, perturbationScope: "all" },
+  ] as const) {
+    assert.equal(ruleError(validRule), null, JSON.stringify(validRule));
+  }
+});
+
+test("max_drawdown claims pass under mild drawdown and fail under heavy drawdown", () => {
+  const baseConfig: RunConfig = { strategy: "moving-average-20", start: "2025-01-02", end: "2025-12-31", universe: ["SPY", "QQQ"], fee: 0.0005, slippage: 0.01 };
+  const passing = investigate({
+    claim: "Drawdown stays below 25%.",
+    rule: { metric: "max_drawdown", operator: "gt", threshold: -25, perturbationScope: "all" },
+    config: baseConfig,
+    epsilon: false,
+    nullTwin: false,
+    generatedAt: "2026-01-01T00:00:00.000Z",
+  });
+  assert.equal(passing.verdict.verdict, "survives");
+  assert.ok(passing.runs.every((item) => item.drawdown <= 0 && item.drawdown > -25));
+
+  const failing = investigate({
+    claim: "Drawdown stays below 5%.",
+    rule: { metric: "max_drawdown", operator: "gt", threshold: -5, perturbationScope: "all" },
+    config: { ...baseConfig, fee: 0.05 },
+    epsilon: false,
+    nullTwin: false,
+    generatedAt: "2026-01-01T00:00:00.000Z",
+  });
+  assert.equal(failing.verdict.verdict, "rejected");
+  assert.equal(failing.verdict.survivalCount, 0);
+  assert.ok(failing.runs[0].drawdown < -50);
 });

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ProtocolHeader } from "../../components/protocol/protocol-shell";
 import { useEffect, useMemo, useState } from "react";
 import {
-  AXES, csvProvenance, describeRule, draftFromText, encodePortable, extendedSet, forkLineage, isRule, openDataPack, parseCsv, registerCustom,
+  AXES, csvProvenance, describeRule, draftFromText, encodePortable, extendedSet, forkLineage, isRule, openDataPack, parseCsv, registerCustom, ruleError,
   standardSetV1, STDLIB, TAIL_PRESETS, compileStrategy, type AxisId, type DataPack, type DataProvenance, type Draft, type EvidenceV3,
   type FalsificationRule, type Metric, type Operator, type Perturbation, type Series, type StrategySpec, type Trial,
 } from "../../lib/core";
@@ -85,6 +85,7 @@ export default function LabPage() {
   const lagField = parseNumberField("Signal lag (bars)", lag, LAG_RANGE);
   const thresholdValue = thresholdField.value;
   const rule = useMemo<FalsificationRule>(() => ({ metric, operator, threshold: thresholdValue, perturbationScope: scope }), [metric, operator, thresholdValue, scope]);
+  const ruleIssue = useMemo(() => (!thresholdField.error && isRule(rule) ? ruleError(rule) : null), [rule, thresholdField.error]);
   const groups = useMemo(() => catalogue(symbols, start), [symbols, start]);
   const baseSpec = useMemo<StrategySpec | null>(() => {
     if (strategyId !== "custom") return STDLIB.find((item) => item.id === strategyId) ?? null;
@@ -174,6 +175,7 @@ export default function LabPage() {
     if (!claim.trim() || claim.length > 240) return "The claim must contain 1–240 characters.";
     if (thresholdField.error) return thresholdField.error;
     if (!isRule(rule)) return "The rule is incomplete.";
+    if (ruleIssue) return ruleIssue;
     if (strategyError) return strategyError;
     if (!symbols.length || symbols.length > 8 || symbols.some((item) => !/^[A-Z][A-Z0-9.-]{0,9}$/.test(item))) return "Use one to eight valid ticker symbols.";
     const days = (Date.parse(end) - Date.parse(start)) / 86_400_000;
@@ -341,9 +343,11 @@ export default function LabPage() {
             <div className="rule-grid rule-grid-4">
               <label>Metric<select value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>{Object.entries(metricLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
               <label>Must be<select value={operator} onChange={(event) => setOperator(event.target.value as Operator)}>{Object.entries(operatorLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <NumberField label="Threshold" value={threshold} onChange={setThreshold} range={THRESHOLD_RANGE} />
+              <NumberField label={metric === "max_drawdown" ? "Threshold (≤ 0%)" : "Threshold"} value={threshold} onChange={setThreshold} range={THRESHOLD_RANGE} />
               <label>Under<select value={scope} onChange={(event) => setScope(event.target.value as "all" | "any")}><option value="all">every perturbation</option><option value="any">any perturbation</option></select></label>
             </div>
+            {metric === "max_drawdown" ? <p className="field-note">Drawdown is 0% or negative (for example, -15 for a 15% drawdown limit; use &gt; -15 or ≥ -15).</p> : null}
+            {ruleIssue ? <div className="field-error" role="alert">{ruleIssue}</div> : null}
             <p>{thresholdField.error ?? describeRule(rule)}</p>
           </fieldset>
 

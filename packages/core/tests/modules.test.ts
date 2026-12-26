@@ -42,9 +42,14 @@ test("natural language drafts require confirmation and report gaps", () => {
   assert.deepEqual(draft.universe, ["SPY", "QQQ"]);
   assert.deepEqual(draft.window, { start: "2024-01-02", end: "2024-12-31" });
   const drawdown = draftFromText("momentum 3% on NVDA, drawdown below 15%");
-  assert.deepEqual(drawdown.rule, { metric: "max_drawdown", operator: "lt", threshold: 15, perturbationScope: "all" });
+  assert.deepEqual(drawdown.rule, { metric: "max_drawdown", operator: "gt", threshold: -15, perturbationScope: "all" });
   assert.equal(drawdown.strategy?.params?.threshold.default, 0.03);
   assert.equal(drawdown.confidence, "partial");
+  assert.deepEqual(draftFromText("drawdown at most 15%").rule, { metric: "max_drawdown", operator: "gte", threshold: -15, perturbationScope: "all" });
+  assert.deepEqual(draftFromText("Drawdown never exceeds 15%").rule, { metric: "max_drawdown", operator: "gte", threshold: -15, perturbationScope: "all" });
+  assert.deepEqual(draftFromText("Drawdown does not exceed 15%").rule, { metric: "max_drawdown", operator: "gte", threshold: -15, perturbationScope: "all" });
+  assert.deepEqual(draftFromText("Drawdown > -15%").rule, { metric: "max_drawdown", operator: "gt", threshold: -15, perturbationScope: "all" });
+  assert.deepEqual(draftFromText("Drawdown >= -15%").rule, { metric: "max_drawdown", operator: "gte", threshold: -15, perturbationScope: "all" });
   assert.equal(draftFromText("hello").confidence, "none");
 });
 
@@ -91,6 +96,26 @@ test("classroom grading is deterministic and rewards discipline, not return", ()
   assert.equal(grade(synthetic, artifact, series).criteria.find((item) => item.id === "data")?.earned, 2);
   const otherUniverse = createAssignment({ ...assignment, dataFingerprint: syntheticAssignmentData(["XYZ"]) }, hidden);
   assert.equal(grade(otherUniverse, artifact, series).criteria.find((item) => item.id === "data")?.earned, 0);
+  const validDrawdown = investigate({
+    claim: "Drawdown stays smaller than 15%.",
+    rule: { metric: "max_drawdown", operator: "gt", threshold: -15, perturbationScope: "all" },
+    config,
+    epsilon: false,
+    nullTwin: false,
+    generatedAt: "2026-01-01T00:00:00.000Z",
+  });
+  assert.equal(grade(assignment, validDrawdown, series).criteria.find((item) => item.id === "falsifiable")?.earned, 1);
+  for (const impossibleRule of [
+    { metric: "max_drawdown", operator: "lt", threshold: 15, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "lte", threshold: 0, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "gt", threshold: 0, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "gt", threshold: 15, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "gte", threshold: 15, perturbationScope: "all" },
+    { metric: "max_drawdown", operator: "gte", threshold: -100, perturbationScope: "all" },
+  ] as const) {
+    const submission = investigate({ claim: "Bad drawdown rule.", rule: impossibleRule, config, epsilon: false, nullTwin: false, generatedAt: "2026-01-01T00:00:00.000Z" });
+    assert.equal(grade(assignment, submission, series).criteria.find((item) => item.id === "falsifiable")?.earned, 0, JSON.stringify(impossibleRule));
+  }
   assert.match(gradebookCsv([{ student: "Ann, B", grade: after, artifactHash: artifact.artifactHash }]), /^student,total,max/);
 });
 

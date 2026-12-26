@@ -9,7 +9,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { badgeSvg, describeAxis, investigate, isRule, parseCsv, csvProvenance, prosecute, publicKeyFingerprint, quickstart, verifyEvidence, verifyEvidenceV2, verifySignature, type EvidenceV3, type InvestigationInput, type Signature } from "../src/index.ts";
+import { badgeSvg, describeAxis, investigate, isRule, parseCsv, csvProvenance, prosecute, publicKeyFingerprint, quickstart, ruleError, verifyEvidence, verifyEvidenceV2, verifySignature, type EvidenceV3, type InvestigationInput, type Signature } from "../src/index.ts";
 
 /** The command line itself is wrong: exit code 2, before anything runs. */
 class UsageError extends Error {}
@@ -136,6 +136,8 @@ try {
     } else {
       const input = JSON.parse(readFileSync(file, "utf8")) as InvestigationInput & { csv?: string };
       if (!isRule(input.rule)) throw new Error("claim file needs a valid `rule` {metric, operator, threshold, perturbationScope}.");
+      const problem = ruleError(input.rule);
+      if (problem) throw new Error(problem);
       const csv = values.csv ?? (input.csv ? resolve(dirname(file), input.csv) : undefined);
       if (csv) {
         const parsed = parseCsv(readFileSync(csv, "utf8"), basename(csv).replace(/\..*$/, "").toUpperCase());

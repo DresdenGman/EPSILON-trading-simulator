@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { generateSigningKey, quickstart, signEvidence, verifyCase, verifyEvidence, type CourtCase, type EvidenceV3 } from "../lib/core.ts";
+import { generateSigningKey, investigate, quickstart, ruleError, signEvidence, verifyCase, verifyEvidence, type CourtCase, type EvidenceV3 } from "../lib/core.ts";
 import { checkPublishable, isArtifactHash } from "../lib/evidence-publish.ts";
 import { detailLabel, isClientImpactEvent } from "../lib/impact-contract.ts";
 
@@ -49,4 +49,22 @@ void test("the court bundle matches the case files and every case verifies", () 
     }
   }
   assert.equal(bundle.cases.find((item) => item.id === "case-001")?.ruling.outcome, "claim-falls");
+});
+
+void test("already-published artifacts with legacy max_drawdown rules still verify while new impossible rules are refused", async () => {
+  const legacy = investigate({
+    claim: "Legacy drawdown artifact.",
+    rule: { metric: "max_drawdown", operator: "lt", threshold: 15, perturbationScope: "all" },
+    config: artifact.config,
+    epsilon: false,
+    nullTwin: false,
+    generatedAt: "2026-01-01T00:00:00.000Z",
+  });
+  assert.equal(verifyEvidence(legacy).ok, true);
+  assert.equal((await checkPublishable(legacy)).ok, true);
+  assert.ok(ruleError({ metric: "max_drawdown", operator: "lt", threshold: 5, perturbationScope: "all" }));
+  assert.ok(ruleError({ metric: "max_drawdown", operator: "lte", threshold: 0, perturbationScope: "all" }));
+  assert.ok(ruleError({ metric: "max_drawdown", operator: "gt", threshold: 0, perturbationScope: "all" }));
+  assert.equal(ruleError({ metric: "max_drawdown", operator: "gt", threshold: -15, perturbationScope: "all" }), null);
+  assert.equal(ruleError({ metric: "max_drawdown", operator: "gte", threshold: 0, perturbationScope: "all" }), null);
 });
