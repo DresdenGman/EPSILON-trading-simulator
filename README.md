@@ -385,9 +385,10 @@ We distinguish **planned → submitted → reviewed → tested → changed → i
 
 ## Project map
 
+- [TypeScript engine and CLI](packages/core/README.md) — run a claim and verify its evidence.
+- [Python conformance engine](packages/py/README.md) — check the reference vectors independently.
+
 ```text
-packages/core/     The engine (TypeScript, no runtime dependencies) and the `epsilon` CLI
-packages/py/       Independent Python engine, cross-checked against spec/vectors
 packages/action/   GitHub Action: run claim files in CI, fail on chosen verdicts
 spec/              Protocol specification and conformance vectors
 apps/lab/          The web product: React 19 / Vinext on Cloudflare Workers + D1
