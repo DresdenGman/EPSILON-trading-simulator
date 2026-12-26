@@ -405,7 +405,7 @@ The earlier implementations stay in `archive/`, frozen at the `legacy-v1` tag; t
 
 ## Run and verify
 
-Prerequisites: **Node.js 22.13+ and npm**.
+Prerequisites: **Node.js 22.18+ and npm**, plus **Python 3.10+** for the Python engine and the teaching lab. Per-area check commands are in [CONTRIBUTING.md](CONTRIBUTING.md#development-checks).
 
 ```bash
 node packages/core/bin/epsilon.ts quickstart                 # the 30-second profile
@@ -428,6 +428,7 @@ node spec/tools/generate-vectors.ts && git diff --exit-code -- spec/
 (cd packages/py && python3 -m unittest discover -s tests)
 (cd apps/lab && npm run check && npm run build)
 node cases/build.ts && node hvp/seal.ts
+node docs/media/v3/build-svgs.ts && git diff --exit-code -- docs/media/v3
 python3 tools/check_english.py
 ```
 
@@ -435,7 +436,7 @@ Checks cover the golden case-001 equivalence with the v2 engine, cross-engine co
 
 ## Limits and next steps
 
-**Current limits:** a finite, named perturbation catalogue; ε\* is the nearest break found by a bounded search, not a global boundary; overlapping windows; provider-dependent historical access; social cards are SVG, which some platforms do not render; no proof of general robustness; no personalized advice or live-money trading.
+**Current limits:** a finite, named perturbation catalogue; ε\* is the nearest break found by a bounded search, not a global boundary; overlapping windows; provider-dependent historical access; no proof of general robustness; no personalized advice or live-money trading.
 
 **Next-stage goals, not completed outcomes:**
 

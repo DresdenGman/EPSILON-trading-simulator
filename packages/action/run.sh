@@ -23,15 +23,24 @@ claims=(${CLAIMS:-**/*.claim.json})
 
 for claim in "${claims[@]}"; do
   [[ "$claim" == "$out"/* ]] && continue
-  name="$(basename "$claim" .json)"
-  artifact="$out/$name.artifact.json"
+  # Keep the claim's folder so two claims with the same file name get different artifacts.
+  rel="${claim#./}"; rel="${rel#/}"; rel="${rel//..\//__/}"
+  artifact="$out/${rel%.json}.artifact.json"
+  mkdir -p "$(dirname "$artifact")"
+  rm -f "$artifact"
   echo "::group::epsilon run $claim"
   node "$cli" run "$claim" --out "$artifact" --fail-on "${FAIL_ON:-}" --summary "$summary"
   code=$?
   echo "::endgroup::"
   if [[ $code -eq 3 ]]; then echo "::error file=$claim::verdict is listed in fail-on (${FAIL_ON})"; status=1
-  elif [[ $code -ne 0 ]]; then echo "::error file=$claim::the claim could not be run"; status=1; fi
-  if [[ -f "$artifact" ]]; then
+  elif [[ $code -eq 2 ]]; then
+    echo "::error::fail-on has an unknown verdict name (${FAIL_ON}); expected survives, fragile, rejected, inconclusive"; status=1
+    echo "| ${claim//|/\\|} | — | **could not run** | — | — |" >> "$summary"
+  elif [[ $code -ne 0 ]]; then
+    echo "::error file=$claim::the claim could not be run"; status=1
+    echo "| ${claim//|/\\|} | — | **could not run** | — | — |" >> "$summary"
+  fi
+  if [[ ($code -eq 0 || $code -eq 3) && -f "$artifact" ]]; then
     verdict="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).verdict.verdict)' "$artifact")"
     verdicts+="$(node -e 'process.stdout.write(JSON.stringify(process.argv[1]))' "$claim"):\"$verdict\","
   fi

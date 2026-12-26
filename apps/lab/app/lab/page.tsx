@@ -13,6 +13,8 @@ import { signInBrowser } from "../../lib/signing";
 import { recordImpactEvent } from "../../components/impact-tracker";
 import { EvidenceView } from "../../components/protocol/evidence-view";
 import { fieldNote } from "../../lib/field-note";
+import { NumberField } from "../../components/protocol/number-field";
+import { parseNumberField, THRESHOLD_RANGE } from "../../lib/number-field";
 import referenceCase from "../../data/cases/historical-sensitivity-001.json";
 
 type DataMode = "synthetic" | "csv" | "pack" | "provider";
@@ -22,6 +24,9 @@ const TRIALS_KEY = "epsilon_trials_v1";
 const metricLabels: Record<Metric, string> = { net_return: "Net total return (%)", max_drawdown: "Maximum drawdown (%)", sharpe: "Annualized Sharpe" };
 const operatorLabels: Record<Operator, string> = { gt: ">", gte: "≥", lt: "<", lte: "≤" };
 const V2_TO_ID: Record<string, string> = { "Buy & Hold": "buy-and-hold", "Moving Average (20-day)": "moving-average-20", "Momentum (2%)": "momentum-2pct" };
+const FEE_RANGE = { min: 0, max: 0.05 };
+const SLIPPAGE_RANGE = { min: 0, max: 10 };
+const LAG_RANGE = { min: 0, max: 10, integer: true };
 
 function catalogue(universe: string[], start: string): Array<{ group: string; items: Perturbation[] }> {
   const extended = extendedSet(universe, start);
@@ -43,17 +48,17 @@ export default function LabPage() {
   const [claim, setClaim] = useState("A 20-day moving-average filter on SPY and QQQ stays profitable after realistic costs.");
   const [metric, setMetric] = useState<Metric>("net_return");
   const [operator, setOperator] = useState<Operator>("gt");
-  const [threshold, setThreshold] = useState(0);
+  const [threshold, setThreshold] = useState("0");
   const [scope, setScope] = useState<"all" | "any">("all");
   const [strategyId, setStrategyId] = useState("moving-average-20");
   const [customSpec, setCustomSpec] = useState(JSON.stringify({ id: "my-breakout", name: "Breakout", signal: "close[-1] > highest(close, lookback)", params: { lookback: { default: 20, min: 2, max: 250, integer: true } } }, null, 2));
-  const [paramOverrides, setParamOverrides] = useState<Record<string, number>>({});
+  const [paramOverrides, setParamOverrides] = useState<Record<string, string>>({});
   const [universe, setUniverse] = useState("SPY,QQQ");
   const [start, setStart] = useState("2025-01-02");
   const [end, setEnd] = useState("2025-12-31");
-  const [fee, setFee] = useState(0.0005);
-  const [slippage, setSlippage] = useState(0.01);
-  const [lag, setLag] = useState(0);
+  const [fee, setFee] = useState("0.0005");
+  const [slippage, setSlippage] = useState("0.01");
+  const [lag, setLag] = useState("0");
   const [dataMode, setDataMode] = useState<DataMode>("synthetic");
   const [loaded, setLoaded] = useState<LoadedData>(null);
   const [providerAvailable, setProviderAvailable] = useState(false);
@@ -74,17 +79,25 @@ export default function LabPage() {
   const [notice, setNotice] = useState("");
 
   const symbols = useMemo(() => universe.split(",").map((item) => item.trim().toUpperCase()).filter(Boolean), [universe]);
-  const rule = useMemo<FalsificationRule>(() => ({ metric, operator, threshold, perturbationScope: scope }), [metric, operator, threshold, scope]);
-  const ruleIssue = useMemo(() => (isRule(rule) ? ruleError(rule) : null), [rule]);
+  const thresholdField = parseNumberField("Threshold", threshold, THRESHOLD_RANGE);
+  const feeField = parseNumberField("Fee rate", fee, FEE_RANGE);
+  const slippageField = parseNumberField("Slip / share", slippage, SLIPPAGE_RANGE);
+  const lagField = parseNumberField("Signal lag (bars)", lag, LAG_RANGE);
+  const thresholdValue = thresholdField.value;
+  const rule = useMemo<FalsificationRule>(() => ({ metric, operator, threshold: thresholdValue, perturbationScope: scope }), [metric, operator, thresholdValue, scope]);
+  const ruleIssue = useMemo(() => (!thresholdField.error && isRule(rule) ? ruleError(rule) : null), [rule, thresholdField.error]);
   const groups = useMemo(() => catalogue(symbols, start), [symbols, start]);
   const baseSpec = useMemo<StrategySpec | null>(() => {
     if (strategyId !== "custom") return STDLIB.find((item) => item.id === strategyId) ?? null;
     try { return JSON.parse(customSpec) as StrategySpec; } catch { return null; }
   }, [strategyId, customSpec]);
+  const paramFields = useMemo(() => Object.fromEntries(Object.entries(paramOverrides).map(([name, text]) => [name, parseNumberField(name, text, baseSpec?.params?.[name])])), [baseSpec, paramOverrides]);
   const strategyError = useMemo(() => {
     if (!baseSpec) return "Strategy JSON does not parse.";
-    try { compileStrategy(baseSpec, paramOverrides); return null; } catch (error) { return error instanceof Error ? error.message : "Invalid strategy."; }
-  }, [baseSpec, paramOverrides]);
+    const invalid = Object.values(paramFields).find((field) => field.error);
+    if (invalid) return invalid.error;
+    try { compileStrategy(baseSpec, Object.fromEntries(Object.entries(paramFields).map(([name, field]) => [name, field.value]))); return null; } catch (error) { return error instanceof Error ? error.message : "Invalid strategy."; }
+  }, [baseSpec, paramFields]);
   const disabled = pending || locked;
 
   useEffect(() => {
@@ -98,10 +111,10 @@ export default function LabPage() {
 
   function applyDraft() {
     if (!draft) return;
-    if (draft.rule) { setMetric(draft.rule.metric); setOperator(draft.rule.operator); setThreshold(draft.rule.threshold); setScope(draft.rule.perturbationScope); }
+    if (draft.rule) { setMetric(draft.rule.metric); setOperator(draft.rule.operator); setThreshold(String(draft.rule.threshold)); setScope(draft.rule.perturbationScope); }
     if (draft.strategy) {
       const known = STDLIB.find((item) => item.signal === draft.strategy?.signal && item.id !== draft.strategy?.id);
-      if (known) { setStrategyId(known.id); setParamOverrides(Object.fromEntries(Object.entries(draft.strategy.params ?? {}).map(([name, spec]) => [name, spec.default]))); }
+      if (known) { setStrategyId(known.id); setParamOverrides(Object.fromEntries(Object.entries(draft.strategy.params ?? {}).map(([name, spec]) => [name, String(spec.default)]))); }
       else { setStrategyId("custom"); setCustomSpec(JSON.stringify(draft.strategy, null, 2)); }
     }
     if (draft.universe.length) setUniverse(draft.universe.join(","));
@@ -116,11 +129,12 @@ export default function LabPage() {
     try {
       if (file.size > 20_000_000) throw new Error("CSV files are limited to 20 MB.");
       const parsed = parseCsv(await file.text(), file.name.replace(/\..*$/, "").toUpperCase().replace(/[^A-Z0-9.-]/g, "").slice(0, 10) || "CSV");
-      setLoaded({ series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, file.name), label: `${file.name} · ${Object.keys(parsed.series).join(", ")}` });
+      const skippedNote = parsed.skippedRows > 0 ? ` · ${parsed.skippedRows} ${parsed.skippedRows === 1 ? "row" : "rows"} skipped` : "";
+      setLoaded({ series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, file.name), label: `${file.name} · ${Object.keys(parsed.series).join(", ")}${skippedNote}` });
       setUniverse(Object.keys(parsed.series).slice(0, 8).join(","));
       const dates = Object.values(parsed.series).flat().map((bar) => bar.date).sort();
       if (dates.length) { setStart(dates[Math.min(dates.length - 1, 60)]); setEnd(dates[dates.length - 1]); }
-      setStatus("CSV parsed in this browser / bars never leave the page");
+      setStatus(`CSV parsed in this browser / bars never leave the page${skippedNote}`);
       void recordImpactEvent("csv_loaded", { detail: { mode: parsed.adjusted ? "adjusted" : "unadjusted" } });
     } catch (error) { setLoaded(null); setStatus(error instanceof Error ? error.message : "CSV could not be read."); }
   }
@@ -159,13 +173,15 @@ export default function LabPage() {
 
   function validate(): string | null {
     if (!claim.trim() || claim.length > 240) return "The claim must contain 1–240 characters.";
+    if (thresholdField.error) return thresholdField.error;
     if (!isRule(rule)) return "The rule is incomplete.";
     if (ruleIssue) return ruleIssue;
     if (strategyError) return strategyError;
     if (!symbols.length || symbols.length > 8 || symbols.some((item) => !/^[A-Z][A-Z0-9.-]{0,9}$/.test(item))) return "Use one to eight valid ticker symbols.";
     const days = (Date.parse(end) - Date.parse(start)) / 86_400_000;
     if (!Number.isFinite(days) || days < 30 || days > 3650) return "The window must span 30 days to 10 years.";
-    if (!(fee >= 0 && fee <= 0.05 && slippage >= 0 && slippage <= 10)) return "Costs are outside supported bounds.";
+    const costError = feeField.error ?? slippageField.error ?? lagField.error;
+    if (costError) return costError;
     if ((dataMode === "csv" || dataMode === "pack") && !loaded) return "Load a data file first.";
     if (parent && !forkChange.trim()) return "A fork must say what changed from its parent.";
     return null;
@@ -180,8 +196,8 @@ export default function LabPage() {
     setPermalink(null);
     setNotice("");
     setStatus(`Running ${perturbations.length} perturbations, ε* on ${axes.size} axes${surface ? ", the survival surface" : ""}${nullSamples ? ` and ${nullSamples} null-twin markets` : ""}…`);
-    const strategy = { ...(baseSpec as StrategySpec), params: Object.fromEntries(Object.entries(baseSpec?.params ?? {}).map(([name, spec]) => [name, { ...spec, default: paramOverrides[name] ?? spec.default }])) };
-    const config = { strategy: strategy.id, start, end, universe: symbols, fee, slippage, lag };
+    const strategy = { ...(baseSpec as StrategySpec), params: Object.fromEntries(Object.entries(baseSpec?.params ?? {}).map(([name, spec]) => [name, { ...spec, default: paramFields[name]?.value ?? spec.default }])) };
+    const config = { strategy: strategy.id, start, end, universe: symbols, fee: feeField.value, slippage: slippageField.value, lag: lagField.value };
     const lineage = parent ? forkLineage(parent, forkChange) : undefined;
     try {
       let artifact: EvidenceV3;
@@ -282,16 +298,16 @@ export default function LabPage() {
     setClaim(referenceCase.claim);
     setMetric(referenceCase.falsificationRule.metric as Metric);
     setOperator(referenceCase.falsificationRule.operator as Operator);
-    setThreshold(referenceCase.falsificationRule.threshold);
+    setThreshold(String(referenceCase.falsificationRule.threshold));
     setScope(referenceCase.falsificationRule.perturbationScope as "all" | "any");
     setStrategyId(V2_TO_ID[referenceCase.strategy] ?? "momentum-2pct");
     setParamOverrides({});
     setStart(referenceCase.start);
     setEnd(referenceCase.end);
     setUniverse(referenceCase.universe.join(","));
-    setFee(referenceCase.fee);
-    setSlippage(referenceCase.slippage);
-    setLag(0);
+    setFee(String(referenceCase.fee));
+    setSlippage(String(referenceCase.slippage));
+    setLag("0");
     setSelected(new Set(["epsilon-1", "epsilon-2", "epsilon-3", "epsilon-4", "epsilon-5"]));
     setStatus(dataMode === "provider" ? "Case 001 loaded / historical bars from the provider" : "Case 001 loaded / on synthetic data this is a method demonstration, not the recorded historical case");
   }
@@ -327,12 +343,12 @@ export default function LabPage() {
             <div className="rule-grid rule-grid-4">
               <label>Metric<select value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>{Object.entries(metricLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
               <label>Must be<select value={operator} onChange={(event) => setOperator(event.target.value as Operator)}>{Object.entries(operatorLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <label>Threshold{metric === "max_drawdown" ? " (≤ 0%)" : ""}<input type="number" step={metric === "sharpe" ? "0.1" : "0.5"} value={threshold} onChange={(event) => setThreshold(Number(event.target.value))} /></label>
+              <NumberField label={metric === "max_drawdown" ? "Threshold (≤ 0%)" : "Threshold"} value={threshold} onChange={setThreshold} range={THRESHOLD_RANGE} />
               <label>Under<select value={scope} onChange={(event) => setScope(event.target.value as "all" | "any")}><option value="all">every perturbation</option><option value="any">any perturbation</option></select></label>
             </div>
             {metric === "max_drawdown" ? <p className="field-note">Drawdown is 0% or negative (for example, -15 for a 15% drawdown limit; use &gt; -15 or ≥ -15).</p> : null}
             {ruleIssue ? <div className="field-error" role="alert">{ruleIssue}</div> : null}
-            <p>{describeRule(rule)}</p>
+            <p>{thresholdField.error ?? describeRule(rule)}</p>
           </fieldset>
 
           <label>Data<select disabled={disabled} value={dataMode} onChange={(event) => { setDataMode(event.target.value as DataMode); setLoaded(null); }}>
@@ -349,12 +365,12 @@ export default function LabPage() {
           <div className="config-grid">
             <label>Strategy<select disabled={disabled} value={strategyId} onChange={(event) => { setStrategyId(event.target.value); setParamOverrides({}); }}>{STDLIB.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}<option value="custom">Custom (strategy language)…</option></select></label>
             <label>Universe<input disabled={disabled} value={universe} onChange={(event) => setUniverse(event.target.value.toUpperCase())} maxLength={80} spellCheck={false} /></label>
-            {paramSpecs.map(([name, spec]) => <label key={name}>{name}<input disabled={disabled} type="number" step={spec.integer ? 1 : 0.005} min={spec.min} max={spec.max} value={paramOverrides[name] ?? spec.default} onChange={(event) => setParamOverrides((items) => ({ ...items, [name]: Number(event.target.value) }))} /></label>)}
+            {paramSpecs.map(([name, spec]) => <NumberField key={name} label={name} disabled={disabled} range={spec} value={paramOverrides[name] ?? String(spec.default)} onChange={(text) => setParamOverrides((items) => ({ ...items, [name]: text }))} />)}
             <label>Start<input disabled={disabled} type="date" value={start} onChange={(event) => setStart(event.target.value)} /></label>
             <label>End<input disabled={disabled} type="date" value={end} onChange={(event) => setEnd(event.target.value)} /></label>
-            <label>Fee rate<input disabled={disabled} type="number" step="0.0001" min="0" max="0.05" value={fee} onChange={(event) => setFee(Number(event.target.value))} /></label>
-            <label>Slip / share<input disabled={disabled} type="number" step="0.01" min="0" max="10" value={slippage} onChange={(event) => setSlippage(Number(event.target.value))} /></label>
-            <label>Signal lag (bars)<input disabled={disabled} type="number" step="1" min="0" max="10" value={lag} onChange={(event) => setLag(Math.max(0, Math.min(10, Math.round(Number(event.target.value)))))} /></label>
+            <NumberField label="Fee rate" disabled={disabled} range={FEE_RANGE} value={fee} onChange={setFee} />
+            <NumberField label="Slip / share" disabled={disabled} range={SLIPPAGE_RANGE} value={slippage} onChange={setSlippage} />
+            <NumberField label="Signal lag (bars)" disabled={disabled} range={LAG_RANGE} value={lag} onChange={setLag} />
           </div>
           {strategyId === "custom" ? <label>Strategy specification (JSON)<textarea className="code-input" disabled={disabled} rows={8} value={customSpec} onChange={(event) => setCustomSpec(event.target.value)} spellCheck={false} /></label> : <p className="field-note">{baseSpec?.signal ? `signal: ${baseSpec.signal}` : `entry: ${baseSpec?.entry} · exit: ${baseSpec?.exit}`}{baseSpec?.notes ? ` — ${baseSpec.notes}` : ""}</p>}
           {strategyError ? <p className="field-error">{strategyError}</p> : null}

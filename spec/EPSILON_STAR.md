@@ -21,5 +21,17 @@ always fails. A window scan stops at the data boundary and says so.
 `fragility` ∈ [0, 1] ranks axes for presentation only (1 = already broken).
 The weakest axis is the breaking or failing axis with the highest fragility.
 
-The survival surface evaluates the rule on a grid over two axes (default fee
-1–34× by lag 0–5; at most 400 cells) and reports the survival rate.
+## Survival surface
+
+The surface evaluates two distinct axes on a grid of at most 400 cells.
+The default grid uses fee multipliers 1, 2, 3, 5, 8, 13, 21, 34 on x and
+extra lag of 0–5 bars on y. Fee and slippage values multiply the respective
+baseline costs. Lag values add bars to the baseline lag (zero if omitted).
+Window values add calendar days to both baseline dates.
+
+Each `cells[yIndex][xIndex]` records `pass` from the unrounded metric and
+`metric` rounded to 4 decimals. Return and maximum drawdown use percentage
+points. Sharpe is unscaled. If a run cannot be computed, both fields are
+`null` and the cell is excluded from `evaluated` and the survival rate.
+`survivalRate` is the number of passing cells divided by `evaluated`, rounded
+to 4 decimals, or 0 when no cells could be evaluated.

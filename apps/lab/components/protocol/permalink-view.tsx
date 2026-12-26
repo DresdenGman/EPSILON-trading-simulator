@@ -54,12 +54,32 @@ export function StoredPermalink({ hash }: { hash: string }) {
 export function PortablePermalink() {
   const [state, setState] = useState<{ artifact?: EvidenceV3; error?: string }>({});
   useEffect(() => {
-    const fragment = window.location.hash.slice(1);
-    if (!fragment) { setState({ error: "This link carries no artifact." }); return; }
-    decodePortable(fragment).then((artifact) => {
-      setState({ artifact });
-      void recordImpactEvent("evidence_verified", { detail: { verdict: artifact.verdict.verdict } });
-    }).catch((error: unknown) => setState({ error: error instanceof Error ? error.message : "The link could not be decoded." }));
+    let requestId = 0;
+
+    const loadFromHash = () => {
+      const currentId = ++requestId;
+      const fragment = window.location.hash.slice(1);
+      if (!fragment) {
+        setState({ error: "This link carries no artifact." });
+        return;
+      }
+      setState({});
+      decodePortable(fragment).then((artifact) => {
+        if (currentId !== requestId) return;
+        setState({ artifact });
+        void recordImpactEvent("evidence_verified", { detail: { verdict: artifact.verdict.verdict } });
+      }).catch((error: unknown) => {
+        if (currentId !== requestId) return;
+        setState({ error: error instanceof Error ? error.message : "The link could not be decoded." });
+      });
+    };
+
+    loadFromHash();
+    window.addEventListener("hashchange", loadFromHash);
+    return () => {
+      requestId++;
+      window.removeEventListener("hashchange", loadFromHash);
+    };
   }, []);
   return (
     <Shell>

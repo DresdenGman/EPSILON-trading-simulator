@@ -7,7 +7,9 @@ import {
 } from "../../lib/core";
 import { ProtocolPage } from "../../components/protocol/protocol-shell";
 import { EvidenceView } from "../../components/protocol/evidence-view";
+import { NumberField } from "../../components/protocol/number-field";
 import { recordImpactEvent } from "../../components/impact-tracker";
+import { parseNumberField, THRESHOLD_RANGE } from "../../lib/number-field";
 import { runInvestigation } from "../../lib/run-client";
 
 function download(name: string, text: string, type = "application/json") {
@@ -87,16 +89,18 @@ function Student() {
   const [strategy, setStrategy] = useState(STDLIB[0].id);
   const [metric, setMetric] = useState<Metric>("net_return");
   const [operator, setOperator] = useState<Operator>("gt");
-  const [threshold, setThreshold] = useState(0);
+  const [threshold, setThreshold] = useState("0");
   const [artifact, setArtifact] = useState<EvidenceV3 | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const run = async () => {
     if (!assignment) return;
+    const thresholdField = parseNumberField("Threshold", threshold, THRESHOLD_RANGE);
+    if (thresholdField.error) { setError(thresholdField.error); return; }
     setBusy(true); setError("");
     try {
-      const rule: FalsificationRule = { metric, operator, threshold, perturbationScope: "all" };
+      const rule: FalsificationRule = { metric, operator, threshold: thresholdField.value, perturbationScope: "all" };
       const { artifact: result } = await runInvestigation({
         claim: claim.trim() || "(no claim stated)", rule,
         config: { strategy, universe: assignment.universe, start: assignment.start, end: assignment.end, fee: 0.0005, slippage: 0.01 },
@@ -122,7 +126,7 @@ function Student() {
             <label>Strategy<select value={strategy} onChange={(event) => setStrategy(event.target.value)}>{STDLIB.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label>Metric<select value={metric} onChange={(event) => setMetric(event.target.value as Metric)}><option value="net_return">Net return (%)</option><option value="max_drawdown">Max drawdown (%)</option><option value="sharpe">Sharpe</option></select></label>
             <label>Operator<select value={operator} onChange={(event) => setOperator(event.target.value as Operator)}><option value="gt">&gt;</option><option value="gte">≥</option><option value="lt">&lt;</option><option value="lte">≤</option></select></label>
-            <label>Threshold<input type="number" step="any" value={threshold} onChange={(event) => setThreshold(Number(event.target.value))} /></label>
+            <NumberField label="Threshold" value={threshold} onChange={setThreshold} range={THRESHOLD_RANGE} />
           </div>
           <button type="button" className="run-button" disabled={busy} onClick={() => void run()}>{busy ? "Running…" : "Run the required field"}</button>
         </>

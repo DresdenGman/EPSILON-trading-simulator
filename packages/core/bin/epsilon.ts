@@ -2,18 +2,36 @@
 // EPSILON command line.
 //   node packages/core/bin/epsilon.ts quickstart [--out artifact.json]
 //   node packages/core/bin/epsilon.ts run claim.json [--out artifact.json] [--csv data.csv] [--fail-on rejected,fragile] [--summary summary.md]
-//   node packages/core/bin/epsilon.ts verify artifact.json
+//   node packages/core/bin/epsilon.ts verify artifact.json [more.json ...]
 //   node packages/core/bin/epsilon.ts prosecute artifact.json
 //   node packages/core/bin/epsilon.ts badge artifact.json > badge.svg
 
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
+import { parseArgs } from "node:util";
 import { badgeSvg, describeAxis, investigate, isRule, parseCsv, csvProvenance, prosecute, publicKeyFingerprint, quickstart, ruleError, verifyEvidence, verifyEvidenceV2, verifySignature, type EvidenceV3, type InvestigationInput, type Signature } from "../src/index.ts";
 
-const args = process.argv.slice(2);
-const option = (name: string) => { const index = args.indexOf(name); return index >= 0 ? args[index + 1] : undefined; };
-const positional = args.filter((arg, index) => !arg.startsWith("--") && !(index > 0 && args[index - 1].startsWith("--")));
-const [command, file] = positional;
+/** The command line itself is wrong: exit code 2, before anything runs. */
+class UsageError extends Error {}
+
+function parseCommandLine() {
+  const options = { out: { type: "string" }, csv: { type: "string" }, "fail-on": { type: "string" }, summary: { type: "string" }, help: { type: "boolean" } } as const;
+  let parsed;
+  try {
+    parsed = parseArgs({ options, allowPositionals: true });
+  } catch (error) {
+    throw new UsageError((error as Error).message.replace(/\n/g, " "));
+  }
+  const { values, positionals: [command, ...files] } = parsed;
+  if (values.help) return { values, command: undefined, files: [] };
+  // An empty --fail-on is meant (never fail on a verdict); an empty file name is an unset shell variable.
+  for (const name of ["out", "csv", "summary"] as const) {
+    if (values[name] === "") throw new UsageError(`--${name} needs a file name`);
+  }
+  const limit = { quickstart: 0, run: 1, prosecute: 1, badge: 1 }[command];
+  if (limit !== undefined && files.length > limit) throw new UsageError(`unexpected argument "${files[limit]}" after ${command}`);
+  return { values, command, files };
+}
 
 function summary(artifact: EvidenceV3): string {
   const lines = [
@@ -54,8 +72,7 @@ function parseFailOn(raw: string | undefined): { values: string[]; invalid?: str
   return { values: values.map((item) => item.toLowerCase()) };
 }
 
-function gate(artifact: EvidenceV3, source: string, failOn: string[]) {
-  const summaryFile = option("--summary");
+function gate(artifact: EvidenceV3, source: string, failOn: string[], summaryFile: string | undefined) {
   if (summaryFile) appendFileSync(summaryFile, markdownRow(artifact, source) + "\n");
   if (failOn.includes(artifact.verdict.verdict)) {
     console.error(`\nverdict ${artifact.verdict.verdict} is listed in --fail-on`);
@@ -63,8 +80,7 @@ function gate(artifact: EvidenceV3, source: string, failOn: string[]) {
   }
 }
 
-function save(artifact: EvidenceV3) {
-  const out = option("--out");
+function save(artifact: EvidenceV3, out: string | undefined) {
   if (out) { writeFileSync(out, JSON.stringify(artifact, null, 2) + "\n"); console.log(`\nWrote ${out}`); }
 }
 
@@ -77,12 +93,12 @@ function shortKey(signature: Signature): string {
   }
 }
 
-async function verifySignatures(artifact: EvidenceV3): Promise<boolean> {
+async function verifySignatures(artifact: EvidenceV3, prefix: string): Promise<boolean> {
   const signatures = artifact.signatures ?? [];
   let allOk = true;
   for (const [index, signature] of signatures.entries()) {
     const ok = await verifySignature(artifact.artifactHash, signature);
-    const label = `signature ${index + 1}/${signatures.length} · Ed25519 · key ${shortKey(signature)}`;
+    const label = `${prefix}signature ${index + 1}/${signatures.length} · Ed25519 · key ${shortKey(signature)}`;
     // signer and signedAt are not covered by the signature, so escape them before printing.
     const signer = ok && signature.signer ? ` · signer ${JSON.stringify(signature.signer)}` : "";
     const signed = signature.signedAt ? ` · signed ${String(signature.signedAt).slice(0, 10).replace(/[^\d-]/g, "?")}` : "";
@@ -92,13 +108,28 @@ async function verifySignatures(artifact: EvidenceV3): Promise<boolean> {
   return allOk;
 }
 
+async function verifyFile(file: string, prefix: string): Promise<boolean> {
+  const artifact = JSON.parse(readFileSync(file, "utf8"));
+  if (artifact.format === "epsilon.evidence.v2") {
+    const ok = verifyEvidenceV2(artifact);
+    console.log(ok ? `OK  ${prefix}evidence v2 checksum matches` : `FAIL  ${prefix}evidence v2 checksum does not match`);
+    return ok;
+  }
+  const result = verifyEvidence(artifact);
+  console.log(result.ok ? `OK  ${prefix}${result.format} evidenceId and artifactHash match` : `FAIL  ${prefix}${result.reason}`);
+  const signaturesOk = await verifySignatures(artifact, prefix);
+  return result.ok && signaturesOk;
+}
+
 try {
+  const { values, command, files } = parseCommandLine();
+  const [file] = files;
   if (command === "quickstart") {
     const artifact = quickstart();
     console.log(summary(artifact));
-    save(artifact);
+    save(artifact, values.out);
   } else if (command === "run" && file) {
-    const parsedFailOn = parseFailOn(option("--fail-on"));
+    const parsedFailOn = parseFailOn(values["fail-on"]);
     if (parsedFailOn.invalid !== undefined) {
       console.error(`error: unknown verdict "${parsedFailOn.invalid}" in --fail-on (expected ${VALID_VERDICTS.join(", ")})`);
       process.exitCode = 2;
@@ -107,26 +138,39 @@ try {
       if (!isRule(input.rule)) throw new Error("claim file needs a valid `rule` {metric, operator, threshold, perturbationScope}.");
       const problem = ruleError(input.rule);
       if (problem) throw new Error(problem);
-      const csv = option("--csv") ?? (input.csv ? resolve(dirname(file), input.csv) : undefined);
-      if (csv) { const parsed = parseCsv(readFileSync(csv, "utf8"), basename(csv).replace(/\..*$/, "").toUpperCase()); input.data = { series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, basename(csv)) }; }
+      const csv = values.csv ?? (input.csv ? resolve(dirname(file), input.csv) : undefined);
+      if (csv) {
+        const parsed = parseCsv(readFileSync(csv, "utf8"), basename(csv).replace(/\..*$/, "").toUpperCase());
+        if (parsed.skippedRows > 0) {
+          console.error(`note: skipped ${parsed.skippedRows} CSV ${parsed.skippedRows === 1 ? "row" : "rows"} with missing close values`);
+        }
+        input.data = { series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, basename(csv)) };
+      }
       const artifact = investigate(input);
       console.log(summary(artifact));
-      save(artifact);
-      gate(artifact, file, parsedFailOn.values);
+      save(artifact, values.out);
+      gate(artifact, file, parsedFailOn.values, values.summary);
     }
   } else if (command === "verify" && file) {
-    const artifact = JSON.parse(readFileSync(file, "utf8"));
-    if (artifact.format === "epsilon.evidence.v2") { const ok = verifyEvidenceV2(artifact); console.log(ok ? "OK  evidence v2 checksum matches" : "FAIL  evidence v2 checksum does not match"); process.exitCode = ok ? 0 : 1; }
-    else { const result = verifyEvidence(artifact); console.log(result.ok ? `OK  ${result.format} evidenceId and artifactHash match` : `FAIL  ${result.reason}`); const signaturesOk = await verifySignatures(artifact); process.exitCode = result.ok && signaturesOk ? 0 : 1; }
+    for (const path of files) {
+      const prefix = files.length > 1 ? `${path} · ` : "";
+      try {
+        if (!(await verifyFile(path, prefix))) process.exitCode = 1;
+      } catch (error) {
+        // An unreadable file must not hide the results of the ones after it.
+        console.error(`error: ${prefix}${error instanceof Error ? error.message : String(error)}`);
+        process.exitCode = 1;
+      }
+    }
   } else if (command === "prosecute" && file) {
     console.log(prosecute(JSON.parse(readFileSync(file, "utf8"))));
   } else if (command === "badge" && file) {
     process.stdout.write(badgeSvg(JSON.parse(readFileSync(file, "utf8"))));
   } else {
-    console.log("usage: epsilon <quickstart | run claim.json | verify artifact.json (hashes and signatures) | prosecute artifact.json | badge artifact.json> [--out file] [--csv file] [--fail-on verdicts] [--summary file]");
+    console.log("usage: epsilon <quickstart | run claim.json | verify artifact.json... (hashes and signatures) | prosecute artifact.json | badge artifact.json> [--out file] [--csv file] [--fail-on verdicts] [--summary file]");
     process.exitCode = command ? 2 : 0;
   }
 } catch (error) {
   console.error(`error: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
+  process.exitCode = error instanceof UsageError ? 2 : 1;
 }

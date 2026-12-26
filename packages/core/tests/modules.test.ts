@@ -144,8 +144,45 @@ test("data modes: CSV, open packs and synthetic fingerprints", () => {
   const csv = "Date,Open,High,Low,Close,Adj Close,Volume\n2024-01-02,1,1,1,10,9.5,100\n2024-01-03,1,1,1,11,10.5,100\n";
   const parsed = parseCsv(csv, "ABC");
   assert.equal(parsed.adjusted, true);
+  assert.equal(parsed.skippedRows, 0);
   assert.deepEqual(parsed.series.ABC.map((bar) => bar.close), [9.5, 10.5]);
   assert.equal(csvProvenance(parsed.series, parsed.adjusted, "abc.csv").mode, "user-csv");
+  const expectedFingerprint = dataFingerprint({ ABC: [{ date: "2024-01-02", open: 1, high: 1, low: 1, close: 9.5, volume: 100 }, { date: "2024-01-03", open: 1, high: 1, low: 1, close: 10.5, volume: 100 }] });
+  assert.equal(dataFingerprint(parsed.series), expectedFingerprint);
+
+  // Thousands separators on prices and volume, plus valid grouping enforcement
+  const groupedCsv = 'date,open,high,low,close,volume\n2025-01-02,998.10,"1,001.20",997.00,998.10,"1,234,567"\n2025-01-03,"1,000.00","1,005.50",999.50,"1,002.40","2,345,678"\n';
+  const grouped = parseCsv(groupedCsv, "SPY");
+  assert.equal(grouped.skippedRows, 0);
+  assert.deepEqual(grouped.series.SPY.map((bar) => [bar.date, bar.open, bar.close, bar.volume]), [
+    ["2025-01-02", 998.1, 998.1, 1234567],
+    ["2025-01-03", 1000, 1002.4, 2345678],
+  ]);
+  assert.throws(() => parseCsv('date,close\n2025-01-02,"1,00"\n', "SPY"), /row 2.*1,00/);
+  assert.throws(() => parseCsv('date,close,volume\n2025-01-02,10,"1,00"\n', "SPY"), /row 2.*volume.*1,00/);
+
+  // Documented missing markers skip rows on close and fall back on open/high/low/volume
+  const missingCsv = [
+    "date,open,high,low,close,volume",
+    "2025-01-02,,,,10,",
+    "2025-01-03,null,NaN,N/A,11,-",
+    "2025-01-06,,,,",
+    "2025-01-07,,,,null,",
+    "2025-01-08,,,,NaN,",
+    "2025-01-09,,,,N/A,",
+    "2025-01-10,,,,-,",
+  ].join("\n");
+  const missing = parseCsv(missingCsv, "SPY");
+  assert.equal(missing.skippedRows, 5);
+  assert.deepEqual(missing.series.SPY, [
+    { date: "2025-01-02", open: 10, high: 10, low: 10, close: 10, volume: 0 },
+    { date: "2025-01-03", open: 11, high: 11, low: 11, close: 11, volume: 0 },
+  ]);
+
+  // Unreadable close values throw with the exact 1-indexed CSV row number
+  assert.throws(() => parseCsv("date,close\n2025-01-02,10\n2025-01-03,abc\n", "SPY"), /row 3.*abc/);
+  assert.throws(() => parseCsv("date,close\n\n2025-01-02,10\n2025-01-03,not-a-number\n", "SPY"), /row 4.*not-a-number/);
+
   const a = syntheticData(["SPY"], "2024-01-01", "2024-02-01");
   const b = syntheticData(["SPY"], "2024-01-01", "2024-02-01");
   assert.equal(dataFingerprint(a.series), dataFingerprint(b.series));

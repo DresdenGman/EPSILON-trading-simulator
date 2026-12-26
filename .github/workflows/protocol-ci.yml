@@ -79,3 +79,5 @@ jobs:
           output-dir: gate-check
       - name: The gate must have failed
         run: test "${{ steps.gate.outcome }}" = "failure"
+      - name: Action — same-named claims keep separate artifacts and a broken claim gets no verdict
+        run: bash packages/action/test.sh

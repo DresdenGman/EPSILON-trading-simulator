@@ -7,7 +7,9 @@ import { writeFileSync } from "node:fs";
 import { cspHistory } from "../../packages/core/src/csp.ts";
 import { digest, sha256Hex, stableStringify } from "../../packages/core/src/hash.ts";
 import { evaluate, parse } from "../../packages/core/src/dsl.ts";
+import { deflatedSharpe } from "../../packages/core/src/stats.ts";
 import { runEngine } from "../../packages/core/src/engine.ts";
+import { survivalSurface, type SurfaceAxis } from "../../packages/core/src/epsilon.ts";
 import { STDLIB } from "../../packages/core/src/stdlib.ts";
 import { extendedSet, standardSetV1 } from "../../packages/core/src/perturb.ts";
 import { runField } from "../../packages/core/src/runner.ts";
@@ -61,6 +63,29 @@ for (const source of expressions) for (const anchor of anchors) {
 const invalid = ["close >", "sma(close)", "sma(1, 2)", "foo(1)", "(1", "1 $ 2", "close[1][2]", "and", "ret(1, 2)"];
 write("dsl.json", { description: "DSL evaluation on CSP-v1 MSFT 2024-01-01..2024-06-28 with params {k: 3}. 'insufficient-history' means flat (warm-up); NaN is reported as the string NaN.", series: { symbol: "MSFT", start: "2024-01-01", end: "2024-06-28" }, params: { k: 3 }, cases: dslCases, invalid });
 
+{
+  // Inputs use per-period Sharpe and non-excess kurtosis.
+  const inputs = [
+    { sharpePerPeriod: 0.1, observations: 252, skew: 0, kurtosis: 3, trials: 1, trialSharpeVariance: 0.01 },
+    { sharpePerPeriod: 0.12, observations: 252, skew: 0, kurtosis: 3, trials: 5, trialSharpeVariance: 0 },
+    { sharpePerPeriod: 0.2, observations: 504, skew: -0.8, kurtosis: 6, trials: 50, trialSharpeVariance: 0.002 },
+    { sharpePerPeriod: 0.3, observations: 1000, skew: 0.5, kurtosis: 5, trials: 1000, trialSharpeVariance: 0.001 },
+    { sharpePerPeriod: -0.15, observations: 120, skew: -1.5, kurtosis: 9, trials: 12, trialSharpeVariance: 0.004 },
+    { sharpePerPeriod: 0.05, observations: 30, skew: 0, kurtosis: 3, trials: 0.8, trialSharpeVariance: 1 },
+    { sharpePerPeriod: 0.1, observations: 1, skew: 0, kurtosis: 3, trials: 2, trialSharpeVariance: 0 },
+    { sharpePerPeriod: 1, observations: 20, skew: 2, kurtosis: 3, trials: 3, trialSharpeVariance: 0.1 },
+  ];
+  const cases = inputs.map((input) => {
+    const result = Object.fromEntries(
+      Object.entries(deflatedSharpe(input)).map(([key, value]) => [
+        key, typeof value === "number" && Number.isNaN(value) ? "NaN" : value,
+      ]),
+    );
+    return { input, result };
+  });
+  write("stats.json", { description: "Deflated Sharpe ratios with per-period inputs and non-excess kurtosis.", cases });
+}
+
 // ---------- Engine ----------
 const engineConfigs: Array<RunConfig & { dataFrom: string }> = [
   { strategy: "buy-and-hold", start: "2024-03-01", end: "2024-12-31", universe: ["SPY", "QQQ"], fee: 0.0005, slippage: 0.01, dataFrom: "2024-01-01" },
@@ -81,6 +106,27 @@ write("engine.json", {
     return { config, dataFrom, metrics: output.metrics, observations: output.observations, trades: output.trades, turnover: output.turnover, cost: output.cost, finalPath: output.path[output.path.length - 1], ledgerSample: pick.map((index) => ({ index, ...output.ledger[index] })) };
   }),
 });
+
+// ---------- Survival surface ----------
+{
+  const config: RunConfig = { strategy: "momentum-2pct", params: { lookback: 10, threshold: 0 }, lag: 2, start: "2025-01-02", end: "2025-06-30", universe: ["NVDA"], fee: 0.0003, slippage: 0.05 };
+  const dataFrom = "2024-10-01";
+  const { series } = syntheticData(config.universe, dataFrom, config.end);
+  const grid = (rule: FalsificationRule, axes?: { x: SurfaceAxis; y: SurfaceAxis }) => ({
+    rule, axes, expected: survivalSurface(config, series, rule, undefined, axes),
+  });
+  write("surface.json", {
+    description: "Survival surfaces on synthetic CSP-v1 data [dataFrom, end]. Omitted axes use the default grid.",
+    config, dataFrom,
+    cases: [
+      grid({ metric: "net_return", operator: "gt", threshold: 0, perturbationScope: "all" }),
+      grid({ metric: "max_drawdown", operator: "gte", threshold: -10, perturbationScope: "all" }, {
+        x: { axis: "slippage", values: [1, 5, 20] },
+        y: { axis: "window", values: [-30, 0, 60, 170] },
+      }),
+    ],
+  });
+}
 
 // ---------- Perturbation field + verdict ----------
 const fieldConfig: RunConfig = { strategy: "moving-average-20", start: "2025-03-03", end: "2025-09-30", universe: ["SPY", "QQQ", "IWM"], fee: 0.0005, slippage: 0.01 };
