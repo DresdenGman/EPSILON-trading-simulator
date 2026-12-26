@@ -1,0 +1,1386 @@
+{
+ "description": "Breaking-distance ε* profiles across all five assumption axes on CSP-v1 data 2023-10-01..2026-06-30.",
+ "dataFrom": "2023-10-01",
+ "dataTo": "2026-06-30",
+ "rule": {
+  "metric": "net_return",
+  "operator": "gt",
+  "threshold": 0,
+  "perturbationScope": "all"
+ },
+ "cases": [
+  {
+   "config": {
+    "strategy": "momentum-2pct",
+    "start": "2024-03-01",
+    "end": "2024-09-30",
+    "universe": [
+     "SPY",
+     "QQQ"
+    ],
+    "fee": 0.0005,
+    "slippage": 0.01
+   },
+   "profile": {
+    "rule": {
+     "metric": "net_return",
+     "operator": "gt",
+     "threshold": 0,
+     "perturbationScope": "all"
+    },
+    "baselineMetric": 0.884098197665617,
+    "baselinePasses": true,
+    "axes": [
+     {
+      "axis": "fee",
+      "unit": "× baseline",
+      "status": "breaks",
+      "epsilonStar": 2.951,
+      "detail": null,
+      "bracket": [
+       2.95125,
+       2.95132
+      ],
+      "nonMonotonic": false,
+      "transitions": 1,
+      "fragility": 0.74,
+      "scanned": [
+       {
+        "value": 1,
+        "metric": 0.884098197665617,
+        "pass": true
+       },
+       {
+        "value": 1.5,
+        "metric": 0.6568619149885491,
+        "pass": true
+       },
+       {
+        "value": 2,
+        "metric": 0.4301027321242046,
+        "pass": true
+       },
+       {
+        "value": 3,
+        "metric": -0.021988052513677303,
+        "pass": false
+       },
+       {
+        "value": 4,
+        "metric": -0.47218157620728674,
+        "pass": false
+       },
+       {
+        "value": 6,
+        "metric": -1.3669063871108555,
+        "pass": false
+       },
+       {
+        "value": 8,
+        "metric": -2.2541305275503465,
+        "pass": false
+       },
+       {
+        "value": 12,
+        "metric": -4.006309991644996,
+        "pass": false
+       },
+       {
+        "value": 16,
+        "metric": -5.729182170285496,
+        "pass": false
+       },
+       {
+        "value": 24,
+        "metric": -9.0888203764097,
+        "pass": false
+       },
+       {
+        "value": 32,
+        "metric": -12.33661157269006,
+        "pass": false
+       },
+       {
+        "value": 48,
+        "metric": -18.510411049173538,
+        "pass": false
+       },
+       {
+        "value": 64,
+        "metric": -24.277118838904354,
+        "pass": false
+       }
+      ]
+     },
+     {
+      "axis": "slippage",
+      "unit": "× baseline",
+      "status": "breaks",
+      "epsilonStar": 36.59,
+      "detail": null,
+      "bracket": [
+       36.5871,
+       36.588
+      ],
+      "nonMonotonic": false,
+      "transitions": 1,
+      "fragility": 0.134,
+      "scanned": [
+       {
+        "value": 1,
+        "metric": 0.884098197665617,
+        "pass": true
+       },
+       {
+        "value": 1.5,
+        "metric": 0.8716265098935416,
+        "pass": true
+       },
+       {
+        "value": 2,
+        "metric": 0.8591562554536747,
+        "pass": true
+       },
+       {
+        "value": 3,
+        "metric": 0.8342200459605431,
+        "pass": true
+       },
+       {
+        "value": 4,
+        "metric": 0.8092895679663537,
+        "pass": true
+       },
+       {
+        "value": 6,
+        "metric": 0.759445801597769,
+        "pass": true
+       },
+       {
+        "value": 8,
+        "metric": 0.7096249465952775,
+        "pass": true
+       },
+       {
+        "value": 12,
+        "metric": 0.6100519316976749,
+        "pass": true
+       },
+       {
+        "value": 16,
+        "metric": 0.5105704453300275,
+        "pass": true
+       },
+       {
+        "value": 24,
+        "metric": 0.3118817467149704,
+        "pass": true
+       },
+       {
+        "value": 32,
+        "metric": 0.11355822842105123,
+        "pass": true
+       },
+       {
+        "value": 48,
+        "metric": -0.2819957516437155,
+        "pass": false
+       },
+       {
+        "value": 64,
+        "metric": -0.6760964540151626,
+        "pass": false
+       }
+      ]
+     },
+     {
+      "axis": "lag",
+      "unit": "bars of extra signal delay",
+      "status": "breaks",
+      "epsilonStar": 1,
+      "detail": null,
+      "bracket": [
+       0,
+       1
+      ],
+      "nonMonotonic": false,
+      "transitions": 1,
+      "fragility": 0.9,
+      "scanned": [
+       {
+        "value": 0,
+        "metric": 0.884098197665617,
+        "pass": true
+       },
+       {
+        "value": 1,
+        "metric": -2.3486679152731837,
+        "pass": false
+       },
+       {
+        "value": 2,
+        "metric": -3.3136992947506383,
+        "pass": false
+       },
+       {
+        "value": 3,
+        "metric": -2.4832272516257747,
+        "pass": false
+       },
+       {
+        "value": 4,
+        "metric": -5.99863059201724,
+        "pass": false
+       },
+       {
+        "value": 5,
+        "metric": -6.504609224359981,
+        "pass": false
+       },
+       {
+        "value": 6,
+        "metric": -9.490577043383109,
+        "pass": false
+       },
+       {
+        "value": 7,
+        "metric": -7.066594123346226,
+        "pass": false
+       },
+       {
+        "value": 8,
+        "metric": -7.0161255929866995,
+        "pass": false
+       },
+       {
+        "value": 9,
+        "metric": -8.889725652265756,
+        "pass": false
+       },
+       {
+        "value": 10,
+        "metric": -12.546263264468383,
+        "pass": false
+       }
+      ]
+     },
+     {
+      "axis": "window",
+      "unit": "calendar days of window shift",
+      "status": "breaks",
+      "epsilonStar": 11,
+      "detail": "forward",
+      "bracket": [
+       10,
+       11
+      ],
+      "nonMonotonic": true,
+      "transitions": 4,
+      "fragility": 0.908,
+      "scanned": [
+       {
+        "value": -120,
+        "metric": 1.4594558403914437,
+        "pass": true
+       },
+       {
+        "value": -90,
+        "metric": 4.815141209925722,
+        "pass": true
+       },
+       {
+        "value": -60,
+        "metric": 1.6443372034145032,
+        "pass": true
+       },
+       {
+        "value": -45,
+        "metric": 4.852710564755625,
+        "pass": true
+       },
+       {
+        "value": -30,
+        "metric": 2.0117859098058632,
+        "pass": true
+       },
+       {
+        "value": -20,
+        "metric": 2.091296129338849,
+        "pass": true
+       },
+       {
+        "value": -15,
+        "metric": 2.554710146944239,
+        "pass": true
+       },
+       {
+        "value": -10,
+        "metric": 2.1874576111941657,
+        "pass": true
+       },
+       {
+        "value": -5,
+        "metric": 2.6540262856912022,
+        "pass": true
+       },
+       {
+        "value": 0,
+        "metric": 0.884098197665617,
+        "pass": true
+       },
+       {
+        "value": 5,
+        "metric": 1.1252634307951759,
+        "pass": true
+       },
+       {
+        "value": 10,
+        "metric": 0.2305983333682926,
+        "pass": true
+       },
+       {
+        "value": 15,
+        "metric": -0.268657778058623,
+        "pass": false
+       },
+       {
+        "value": 20,
+        "metric": -1.1086332384186437,
+        "pass": false
+       },
+       {
+        "value": 30,
+        "metric": -1.1345857888002908,
+        "pass": false
+       },
+       {
+        "value": 45,
+        "metric": 0.9296670305768195,
+        "pass": true
+       },
+       {
+        "value": 60,
+        "metric": 0.2690801297801526,
+        "pass": true
+       },
+       {
+        "value": 90,
+        "metric": -0.6054456084625071,
+        "pass": false
+       },
+       {
+        "value": 120,
+        "metric": 1.7650535852227422,
+        "pass": true
+       }
+      ]
+     },
+     {
+      "axis": "drop-asset",
+      "unit": "assets removed",
+      "status": "unbreakable",
+      "epsilonStar": null,
+      "detail": "no single removal breaks it",
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 0,
+      "scanned": [
+       {
+        "value": "SPY",
+        "metric": 1.4608840663278277,
+        "pass": true
+       },
+       {
+        "value": "QQQ",
+        "metric": 0.04884165393532758,
+        "pass": true
+       }
+      ]
+     }
+    ],
+    "weakest": {
+     "axis": "window",
+     "fragility": 0.908,
+     "epsilonStar": 11,
+     "detail": "forward"
+    },
+    "evaluations": 89
+   }
+  },
+  {
+   "config": {
+    "strategy": "moving-average-20",
+    "start": "2024-03-01",
+    "end": "2024-09-30",
+    "universe": [
+     "SPY",
+     "QQQ"
+    ],
+    "fee": 0.0005,
+    "slippage": 0.01
+   },
+   "profile": {
+    "rule": {
+     "metric": "net_return",
+     "operator": "gt",
+     "threshold": 0,
+     "perturbationScope": "all"
+    },
+    "baselineMetric": -1.8582724378649496,
+    "baselinePasses": false,
+    "axes": [
+     {
+      "axis": "fee",
+      "unit": "× baseline",
+      "status": "baseline-fails",
+      "epsilonStar": 0,
+      "detail": null,
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 1,
+      "scanned": [
+       {
+        "value": 1,
+        "metric": -1.8582724378649496,
+        "pass": false
+       },
+       {
+        "value": 1.5,
+        "metric": -2.262544615098505,
+        "pass": false
+       },
+       {
+        "value": 2,
+        "metric": -2.665210925194228,
+        "pass": false
+       },
+       {
+        "value": 3,
+        "metric": -3.4657504997623656,
+        "pass": false
+       },
+       {
+        "value": 4,
+        "metric": -4.259940047416211,
+        "pass": false
+       },
+       {
+        "value": 6,
+        "metric": -5.829462810966801,
+        "pass": false
+       },
+       {
+        "value": 8,
+        "metric": -7.374163160445701,
+        "pass": false
+       },
+       {
+        "value": 12,
+        "metric": -10.390604328499563,
+        "pass": false
+       },
+       {
+        "value": 16,
+        "metric": -13.312223943335722,
+        "pass": false
+       },
+       {
+        "value": 24,
+        "metric": -18.88241090251549,
+        "pass": false
+       },
+       {
+        "value": 32,
+        "metric": -24.1067238991026,
+        "pass": false
+       },
+       {
+        "value": 48,
+        "metric": -33.599455334321206,
+        "pass": false
+       },
+       {
+        "value": 64,
+        "metric": -41.942288580117406,
+        "pass": false
+       }
+      ]
+     },
+     {
+      "axis": "slippage",
+      "unit": "× baseline",
+      "status": "baseline-fails",
+      "epsilonStar": 0,
+      "detail": null,
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 1,
+      "scanned": [
+       {
+        "value": 1,
+        "metric": -1.8582724378649496,
+        "pass": false
+       },
+       {
+        "value": 1.5,
+        "metric": -1.8790711659607773,
+        "pass": false
+       },
+       {
+        "value": 2,
+        "metric": -1.8998656535381242,
+        "pass": false
+       },
+       {
+        "value": 3,
+        "metric": -1.9414419104604286,
+        "pass": false
+       },
+       {
+        "value": 4,
+        "metric": -1.9830012152768806,
+        "pass": false
+       },
+       {
+        "value": 6,
+        "metric": -2.0660689951600086,
+        "pass": false
+       },
+       {
+        "value": 8,
+        "metric": -2.1490690462962925,
+        "pass": false
+       },
+       {
+        "value": 12,
+        "metric": -2.3148661745655774,
+        "pass": false
+       },
+       {
+        "value": 16,
+        "metric": -2.480393024159966,
+        "pass": false
+       },
+       {
+        "value": 24,
+        "metric": -2.8106375804360706,
+        "pass": false
+       },
+       {
+        "value": 32,
+        "metric": -3.139806094987019,
+        "pass": false
+       },
+       {
+        "value": 48,
+        "metric": -3.794928467596559,
+        "pass": false
+       },
+       {
+        "value": 64,
+        "metric": -4.445786978231425,
+        "pass": false
+       }
+      ]
+     },
+     {
+      "axis": "lag",
+      "unit": "bars of extra signal delay",
+      "status": "baseline-fails",
+      "epsilonStar": 0,
+      "detail": null,
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 1,
+      "scanned": [
+       {
+        "value": 0,
+        "metric": -1.8582724378649496,
+        "pass": false
+       },
+       {
+        "value": 1,
+        "metric": -2.11845578821378,
+        "pass": false
+       },
+       {
+        "value": 2,
+        "metric": -0.16477520494690978,
+        "pass": false
+       },
+       {
+        "value": 3,
+        "metric": -3.6372010146621503,
+        "pass": false
+       },
+       {
+        "value": 4,
+        "metric": -6.241366804872161,
+        "pass": false
+       },
+       {
+        "value": 5,
+        "metric": -9.905011185357292,
+        "pass": false
+       },
+       {
+        "value": 6,
+        "metric": -9.972328889863459,
+        "pass": false
+       },
+       {
+        "value": 7,
+        "metric": -5.6374853120117585,
+        "pass": false
+       },
+       {
+        "value": 8,
+        "metric": -9.162298850744666,
+        "pass": false
+       },
+       {
+        "value": 9,
+        "metric": -12.645947596272311,
+        "pass": false
+       },
+       {
+        "value": 10,
+        "metric": -16.60173843991659,
+        "pass": false
+       }
+      ]
+     },
+     {
+      "axis": "window",
+      "unit": "calendar days of window shift",
+      "status": "baseline-fails",
+      "epsilonStar": 0,
+      "detail": null,
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 1,
+      "scanned": []
+     },
+     {
+      "axis": "drop-asset",
+      "unit": "assets removed",
+      "status": "baseline-fails",
+      "epsilonStar": 0,
+      "detail": null,
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 1,
+      "scanned": []
+     }
+    ],
+    "weakest": {
+     "axis": "fee",
+     "fragility": 1,
+     "epsilonStar": 0,
+     "detail": null
+    },
+    "evaluations": 38
+   }
+  },
+  {
+   "config": {
+    "strategy": "buy-and-hold",
+    "start": "2025-01-02",
+    "end": "2025-12-31",
+    "universe": [
+     "SPY",
+     "QQQ"
+    ],
+    "fee": 0.0005,
+    "slippage": 0.01
+   },
+   "profile": {
+    "rule": {
+     "metric": "net_return",
+     "operator": "gt",
+     "threshold": 0,
+     "perturbationScope": "all"
+    },
+    "baselineMetric": 15.825786020148215,
+    "baselinePasses": true,
+    "axes": [
+     {
+      "axis": "fee",
+      "unit": "× baseline",
+      "status": "unbreakable",
+      "epsilonStar": null,
+      "detail": "holds up to ×64",
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 0,
+      "scanned": [
+       {
+        "value": 1,
+        "metric": 15.825786020148215,
+        "pass": true
+       },
+       {
+        "value": 1.5,
+        "metric": 15.79710784264794,
+        "pass": true
+       },
+       {
+        "value": 2,
+        "metric": 15.768429665147398,
+        "pass": true
+       },
+       {
+        "value": 3,
+        "metric": 15.71107331014665,
+        "pass": true
+       },
+       {
+        "value": 4,
+        "metric": 15.653716955145791,
+        "pass": true
+       },
+       {
+        "value": 6,
+        "metric": 15.539004245144405,
+        "pass": true
+       },
+       {
+        "value": 8,
+        "metric": 15.424291535142597,
+        "pass": true
+       },
+       {
+        "value": 12,
+        "metric": 15.194866115139316,
+        "pass": true
+       },
+       {
+        "value": 16,
+        "metric": 14.965440695136213,
+        "pass": true
+       },
+       {
+        "value": 24,
+        "metric": 14.506589855129626,
+        "pass": true
+       },
+       {
+        "value": 32,
+        "metric": 14.047739015123106,
+        "pass": true
+       },
+       {
+        "value": 48,
+        "metric": 13.130037335110245,
+        "pass": true
+       },
+       {
+        "value": 64,
+        "metric": 12.212335655097228,
+        "pass": true
+       }
+      ]
+     },
+     {
+      "axis": "slippage",
+      "unit": "× baseline",
+      "status": "unbreakable",
+      "epsilonStar": null,
+      "detail": "holds up to ×64",
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 0,
+      "scanned": [
+       {
+        "value": 1,
+        "metric": 15.825786020148215,
+        "pass": true
+       },
+       {
+        "value": 1.5,
+        "metric": 15.824219477298062,
+        "pass": true
+       },
+       {
+        "value": 2,
+        "metric": 15.822652934447735,
+        "pass": true
+       },
+       {
+        "value": 3,
+        "metric": 15.819519848747232,
+        "pass": true
+       },
+       {
+        "value": 4,
+        "metric": 15.81638676304673,
+        "pass": true
+       },
+       {
+        "value": 6,
+        "metric": 15.810120591645438,
+        "pass": true
+       },
+       {
+        "value": 8,
+        "metric": 15.803854420244301,
+        "pass": true
+       },
+       {
+        "value": 12,
+        "metric": 15.79132207744205,
+        "pass": true
+       },
+       {
+        "value": 16,
+        "metric": 15.778789734639753,
+        "pass": true
+       },
+       {
+        "value": 24,
+        "metric": 15.75372504903514,
+        "pass": true
+       },
+       {
+        "value": 32,
+        "metric": 15.728660363430524,
+        "pass": true
+       },
+       {
+        "value": 48,
+        "metric": 15.678530992221539,
+        "pass": true
+       },
+       {
+        "value": 64,
+        "metric": 15.628401621012378,
+        "pass": true
+       }
+      ]
+     },
+     {
+      "axis": "lag",
+      "unit": "bars of extra signal delay",
+      "status": "unbreakable",
+      "epsilonStar": null,
+      "detail": "holds up to +10 bars",
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 0,
+      "scanned": [
+       {
+        "value": 0,
+        "metric": 15.825786020148215,
+        "pass": true
+       },
+       {
+        "value": 1,
+        "metric": 15.825786020148215,
+        "pass": true
+       },
+       {
+        "value": 2,
+        "metric": 15.825786020148215,
+        "pass": true
+       },
+       {
+        "value": 3,
+        "metric": 15.825786020148215,
+        "pass": true
+       },
+       {
+        "value": 4,
+        "metric": 15.825786020148215,
+        "pass": true
+       },
+       {
+        "value": 5,
+        "metric": 15.825786020148215,
+        "pass": true
+       },
+       {
+        "value": 6,
+        "metric": 15.825786020148215,
+        "pass": true
+       },
+       {
+        "value": 7,
+        "metric": 15.825786020148215,
+        "pass": true
+       },
+       {
+        "value": 8,
+        "metric": 15.825786020148215,
+        "pass": true
+       },
+       {
+        "value": 9,
+        "metric": 15.825786020148215,
+        "pass": true
+       },
+       {
+        "value": 10,
+        "metric": 15.825786020148215,
+        "pass": true
+       }
+      ]
+     },
+     {
+      "axis": "window",
+      "unit": "calendar days of window shift",
+      "status": "unbreakable",
+      "epsilonStar": null,
+      "detail": "holds within ±120 days",
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 0,
+      "scanned": [
+       {
+        "value": -120,
+        "metric": 21.485026981955222,
+        "pass": true
+       },
+       {
+        "value": -90,
+        "metric": 22.853536454061253,
+        "pass": true
+       },
+       {
+        "value": -60,
+        "metric": 17.63003067300688,
+        "pass": true
+       },
+       {
+        "value": -45,
+        "metric": 18.01473755708267,
+        "pass": true
+       },
+       {
+        "value": -30,
+        "metric": 15.935032082178303,
+        "pass": true
+       },
+       {
+        "value": -20,
+        "metric": 15.467988429540158,
+        "pass": true
+       },
+       {
+        "value": -15,
+        "metric": 13.75512898314768,
+        "pass": true
+       },
+       {
+        "value": -10,
+        "metric": 16.90730145304098,
+        "pass": true
+       },
+       {
+        "value": -5,
+        "metric": 17.659758196297282,
+        "pass": true
+       },
+       {
+        "value": 0,
+        "metric": 15.825786020148215,
+        "pass": true
+       },
+       {
+        "value": 5,
+        "metric": 14.003724097622051,
+        "pass": true
+       },
+       {
+        "value": 10,
+        "metric": 16.700023859894554,
+        "pass": true
+       },
+       {
+        "value": 15,
+        "metric": 15.310785885415124,
+        "pass": true
+       },
+       {
+        "value": 20,
+        "metric": 12.807726308433631,
+        "pass": true
+       },
+       {
+        "value": 30,
+        "metric": 13.19727224898899,
+        "pass": true
+       },
+       {
+        "value": 45,
+        "metric": 13.355219566384458,
+        "pass": true
+       },
+       {
+        "value": 60,
+        "metric": 10.313228641040716,
+        "pass": true
+       },
+       {
+        "value": 90,
+        "metric": 6.838813317192893,
+        "pass": true
+       },
+       {
+        "value": 120,
+        "metric": 2.6856399619370475,
+        "pass": true
+       }
+      ]
+     },
+     {
+      "axis": "drop-asset",
+      "unit": "assets removed",
+      "status": "breaks",
+      "epsilonStar": 1,
+      "detail": "QQQ",
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 0.75,
+      "scanned": [
+       {
+        "value": "SPY",
+        "metric": 38.831747843675025,
+        "pass": true
+       },
+       {
+        "value": "QQQ",
+        "metric": -4.723381979152563,
+        "pass": false
+       }
+      ]
+     }
+    ],
+    "weakest": {
+     "axis": "drop-asset",
+     "fragility": 0.75,
+     "epsilonStar": 1,
+     "detail": "QQQ"
+    },
+    "evaluations": 59
+   }
+  },
+  {
+   "config": {
+    "strategy": "buy-and-hold",
+    "start": "2024-03-01",
+    "end": "2024-09-30",
+    "universe": [
+     "SPY"
+    ],
+    "fee": 0,
+    "slippage": 0.01
+   },
+   "profile": {
+    "rule": {
+     "metric": "net_return",
+     "operator": "gt",
+     "threshold": 0,
+     "perturbationScope": "all"
+    },
+    "baselineMetric": -6.4736245428868795,
+    "baselinePasses": false,
+    "axes": [
+     {
+      "axis": "fee",
+      "unit": "× baseline",
+      "status": "not-applicable",
+      "epsilonStar": null,
+      "detail": null,
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 0,
+      "scanned": [],
+      "note": "Baseline fee is 0, so multiplying it cannot change the result. Set a non-zero fee to measure this axis."
+     },
+     {
+      "axis": "slippage",
+      "unit": "× baseline",
+      "status": "baseline-fails",
+      "epsilonStar": 0,
+      "detail": null,
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 1,
+      "scanned": [
+       {
+        "value": 1,
+        "metric": -6.4736245428868795,
+        "pass": false
+       },
+       {
+        "value": 1.5,
+        "metric": -6.474534722102243,
+        "pass": false
+       },
+       {
+        "value": 2,
+        "metric": -6.475444901317684,
+        "pass": false
+       },
+       {
+        "value": 3,
+        "metric": -6.47726525974851,
+        "pass": false
+       },
+       {
+        "value": 4,
+        "metric": -6.479085618179181,
+        "pass": false
+       },
+       {
+        "value": 6,
+        "metric": -6.482726335040878,
+        "pass": false
+       },
+       {
+        "value": 8,
+        "metric": -6.486367051902519,
+        "pass": false
+       },
+       {
+        "value": 12,
+        "metric": -6.493648485625569,
+        "pass": false
+       },
+       {
+        "value": 16,
+        "metric": -6.500929919348797,
+        "pass": false
+       },
+       {
+        "value": 24,
+        "metric": -6.515492786795063,
+        "pass": false
+       },
+       {
+        "value": 32,
+        "metric": -6.530055654241407,
+        "pass": false
+       },
+       {
+        "value": 48,
+        "metric": -6.55918138913405,
+        "pass": false
+       },
+       {
+        "value": 64,
+        "metric": -6.588307124026727,
+        "pass": false
+       }
+      ]
+     },
+     {
+      "axis": "lag",
+      "unit": "bars of extra signal delay",
+      "status": "baseline-fails",
+      "epsilonStar": 0,
+      "detail": null,
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 1,
+      "scanned": [
+       {
+        "value": 0,
+        "metric": -6.4736245428868795,
+        "pass": false
+       },
+       {
+        "value": 1,
+        "metric": -6.4736245428868795,
+        "pass": false
+       },
+       {
+        "value": 2,
+        "metric": -6.4736245428868795,
+        "pass": false
+       },
+       {
+        "value": 3,
+        "metric": -6.4736245428868795,
+        "pass": false
+       },
+       {
+        "value": 4,
+        "metric": -6.4736245428868795,
+        "pass": false
+       },
+       {
+        "value": 5,
+        "metric": -6.4736245428868795,
+        "pass": false
+       },
+       {
+        "value": 6,
+        "metric": -6.4736245428868795,
+        "pass": false
+       },
+       {
+        "value": 7,
+        "metric": -6.4736245428868795,
+        "pass": false
+       },
+       {
+        "value": 8,
+        "metric": -6.4736245428868795,
+        "pass": false
+       },
+       {
+        "value": 9,
+        "metric": -6.4736245428868795,
+        "pass": false
+       },
+       {
+        "value": 10,
+        "metric": -6.4736245428868795,
+        "pass": false
+       }
+      ]
+     },
+     {
+      "axis": "window",
+      "unit": "calendar days of window shift",
+      "status": "baseline-fails",
+      "epsilonStar": 0,
+      "detail": null,
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 1,
+      "scanned": []
+     },
+     {
+      "axis": "drop-asset",
+      "unit": "assets removed",
+      "status": "not-applicable",
+      "epsilonStar": null,
+      "detail": null,
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 0,
+      "scanned": [],
+      "note": "A one-asset universe has nothing to remove."
+     }
+    ],
+    "weakest": {
+     "axis": "slippage",
+     "fragility": 1,
+     "epsilonStar": 0,
+     "detail": null
+    },
+    "evaluations": 25
+   }
+  },
+  {
+   "config": {
+    "strategy": "buy-and-hold",
+    "start": "2024-03-01",
+    "end": "2024-03-15",
+    "universe": [
+     "SPY",
+     "QQQ"
+    ],
+    "fee": 0.0005,
+    "slippage": 0.01
+   },
+   "profile": {
+    "rule": {
+     "metric": "net_return",
+     "operator": "gt",
+     "threshold": 0,
+     "perturbationScope": "all"
+    },
+    "baselineMetric": null,
+    "baselinePasses": null,
+    "axes": [
+     {
+      "axis": "fee",
+      "unit": "× baseline",
+      "status": "error",
+      "epsilonStar": null,
+      "detail": null,
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 0,
+      "scanned": [],
+      "note": "Baseline run failed: At least 20 aligned market observations are required; found 11."
+     },
+     {
+      "axis": "slippage",
+      "unit": "× baseline",
+      "status": "error",
+      "epsilonStar": null,
+      "detail": null,
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 0,
+      "scanned": [],
+      "note": "Baseline run failed: At least 20 aligned market observations are required; found 11."
+     },
+     {
+      "axis": "lag",
+      "unit": "bars of extra signal delay",
+      "status": "error",
+      "epsilonStar": null,
+      "detail": null,
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 0,
+      "scanned": [],
+      "note": "Baseline run failed: At least 20 aligned market observations are required; found 11."
+     },
+     {
+      "axis": "window",
+      "unit": "calendar days of window shift",
+      "status": "error",
+      "epsilonStar": null,
+      "detail": null,
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 0,
+      "scanned": [],
+      "note": "Baseline run failed: At least 20 aligned market observations are required; found 11."
+     },
+     {
+      "axis": "drop-asset",
+      "unit": "assets removed",
+      "status": "error",
+      "epsilonStar": null,
+      "detail": null,
+      "bracket": null,
+      "nonMonotonic": false,
+      "transitions": 0,
+      "fragility": 0,
+      "scanned": [],
+      "note": "Baseline run failed: At least 20 aligned market observations are required; found 11."
+     }
+    ],
+    "weakest": null,
+    "evaluations": 1
+   }
+  }
+ ]
+}

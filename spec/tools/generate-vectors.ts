@@ -13,6 +13,7 @@ import { survivalSurface, type SurfaceAxis } from "../../packages/core/src/epsil
 import { STDLIB } from "../../packages/core/src/stdlib.ts";
 import { extendedSet, standardSetV1 } from "../../packages/core/src/perturb.ts";
 import { runField } from "../../packages/core/src/runner.ts";
+import { epsilonProfile } from "../../packages/core/src/epsilon.ts";
 import { syntheticData } from "../../packages/core/src/data.ts";
 import type { FalsificationRule, RunConfig } from "../../packages/core/src/types.ts";
 
@@ -141,6 +142,28 @@ write("field.json", {
   benchmark: (({ path, ...run }) => run)(field.benchmark!),
   verdict: field.verdict,
 });
+
+{
+  const epsilonData = syntheticData(["SPY", "QQQ"], "2023-10-01", "2026-06-30");
+  const rule: FalsificationRule = { metric: "net_return", operator: "gt", threshold: 0, perturbationScope: "all" };
+  const epsilonConfigs: RunConfig[] = [
+    { strategy: "momentum-2pct", start: "2024-03-01", end: "2024-09-30", universe: ["SPY", "QQQ"], fee: 0.0005, slippage: 0.01 },
+    { strategy: "moving-average-20", start: "2024-03-01", end: "2024-09-30", universe: ["SPY", "QQQ"], fee: 0.0005, slippage: 0.01 },
+    { strategy: "buy-and-hold", start: "2025-01-02", end: "2025-12-31", universe: ["SPY", "QQQ"], fee: 0.0005, slippage: 0.01 },
+    { strategy: "buy-and-hold", start: "2024-03-01", end: "2024-09-30", universe: ["SPY"], fee: 0, slippage: 0.01 },
+    { strategy: "buy-and-hold", start: "2024-03-01", end: "2024-03-15", universe: ["SPY", "QQQ"], fee: 0.0005, slippage: 0.01 },
+  ];
+  write("epsilon.json", {
+    description: "Breaking-distance ε* profiles across all five assumption axes on CSP-v1 data 2023-10-01..2026-06-30.",
+    dataFrom: "2023-10-01",
+    dataTo: "2026-06-30",
+    rule,
+    cases: epsilonConfigs.map((config) => ({
+      config,
+      profile: epsilonProfile(config, epsilonData.series, rule),
+    })),
+  });
+}
 
 writeFileSync(new URL("../stdlib.json", out), JSON.stringify({ description: "EPSILON strategy standard library (generated from packages/core/src/stdlib.ts).", strategies: STDLIB }, null, 1) + "\n");
 console.log("vectors written");
