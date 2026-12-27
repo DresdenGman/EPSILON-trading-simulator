@@ -4,6 +4,7 @@ export * from "./pyrandom.ts";
 export * from "./dates.ts";
 export * from "./csp.ts";
 export * from "./data.ts";
+export * from "./membership.ts";
 export * from "./dsl.ts";
 export * from "./stdlib.ts";
 export * from "./engine.ts";
