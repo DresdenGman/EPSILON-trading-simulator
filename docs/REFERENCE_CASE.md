@@ -16,7 +16,7 @@ In protocol v3 this case is on file in the conclusion court as [`cases/court/cas
 | Rule | Net total return strictly greater than 0 in all five perturbations |
 | Stresses | Fee ×5; slippage ×5; dates +30d; SPY only; joint fee/slippage/window |
 
-Warm-up data begins 2025-07-18; the shifted end is 2026-03-29. Two uncached symbols require two provider requests, not one per stress. Access/shared capacity can still fail. The shifted window overlaps the baseline; it is not out-of-sample replication. Choosing two existing ETFs does not remove selection or survivorship bias.
+Warm-up data begins 2025-07-18 and the shifted end is 2026-03-29; these dates describe the September v2 run. The v3 instrument loads a wider range (`defaultDataRange` in `packages/core/src/investigate.ts`). Two uncached symbols require two provider requests, not one per stress. Access/shared capacity can still fail. The shifted window overlaps the baseline; it is not out-of-sample replication. Choosing two existing ETFs does not remove selection or survivorship bias.
 
 ### Perturbation design note
 
@@ -38,8 +38,8 @@ under its own identifier.
 
 ## Browser attempt
 
-1. Open [the lab](https://epsilonfield.space/lab). Historical configuration is required; if unavailable, record a blocked historical attempt rather than substitute a demonstration.
-2. Click **Load fixed historical case 001**. This fills inputs only. Check the table, then click **Lock & run evidence field** once.
+1. Open [the lab](https://epsilonfield.space/lab). Choose **Server data provider** in the data selector. If that option is disabled, record a blocked attempt rather than substitute a demonstration.
+2. Click **Load case 001 configuration**. This fills inputs only. Check the table, then click **Lock & run** once.
 3. Confirm historical mode, Massive provenance, and six runs. `survives`, `fragile`, and `rejected` are all reportable. The verdict evaluates five perturbations; inspect the baseline separately.
 4. Download evidence. Save the date, complete build metadata, request, data fingerprint, evidence ID, checksum, all metrics, and verdict. Never share provider keys/private information.
 5. Report mismatches or concerns in [Discussions #8](https://github.com/DresdenGman/EPSILON-trading-simulator/discussions/8) or an issue. Distinguish using the hosted app, running your own checkout, and independently recomputing from equivalent source data.
@@ -48,15 +48,9 @@ For 429, respect `Retry-After`; do not repeatedly submit. For an inaccessible hi
 
 ## Exact API request
 
-From the repository root, after checking availability and permitted use:
+`apps/lab/data/cases/historical-sensitivity-001.json` is the fixed v2 input, and the v3 route `/api/evidence/run` rejects it. The v3 route expects a different shape (`rule`, `config`, `strategy`, `perturbations`). Use the browser steps above to run the case.
 
-```bash
-curl --fail-with-body https://epsilonfield.space/api/evidence/run \
-  -H 'Content-Type: application/json' \
-  --data-binary @apps/lab/data/cases/historical-sensitivity-001.json
-```
-
-This computes and may add a first-party run event; it is not a read-only health check. Raw licensed bars are not returned. Independent recomputation still requires equivalent source data; see [reproduction boundaries](REPRODUCIBILITY.md).
+Raw licensed bars are not returned. Independent recomputation still requires equivalent source data; see [reproduction boundaries](REPRODUCIBILITY.md).
 
 ## Report template
 
