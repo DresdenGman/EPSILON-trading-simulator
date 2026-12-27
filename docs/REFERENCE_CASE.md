@@ -78,6 +78,20 @@ Revised inputs require a new identifier. Do not overwrite this case to improve r
 
 ## First maintainer observation — September 13, 2026
 
+| Field | September 13 report |
+|---|---|
+| Run timestamp (UTC) | 2026-09-13T08:59:07.269Z |
+| Evidence ID | b98caf36aebc9443bf598b8004acd67b78fa12651ccdff7cd16cde8568ee7e5f |
+| Artifact checksum | ee96ae6c5c59ce15aeacf2e130eaad16a9e171bf452a80dbfcc1fdb3e99ac403 |
+| Evidence format | unavailable |
+| Build commit | ea5c04b9cebf4714185b52bd03601da7cd209a46 |
+| Source state | clean |
+| Source fingerprint | a0da2ee9d0c9ecc5f7025619a8ed35b4165d290ac11075c3e38136618fd6d8cd |
+| Data provider | historical-market-data / Massive |
+| Data fingerprint | unavailable |
+
+The September 13 report does not establish that all six rows came from one data snapshot. The hash of exhibit 001-A in `cases/court/case-001.json` covers the transcribed figures only and is not the artifact checksum. No value from exhibit 001-B or D1 appears in this table.
+
 The [maintainer check](https://github.com/DresdenGman/EPSILON-trading-simulator/pull/24#issuecomment-5652344901) returned a net baseline of −7.75%, with 0/5 passing perturbations and a `rejected` verdict. Inputs were not changed after observing that result.
 
 The baseline itself already fails. This case therefore does **not** demonstrate a profitable baseline overturned by small assumption changes. It provides a fixed workflow to inspect and reproduce; it is not evidence of independent validation or investment performance. Any later case testing that different question needs its own identifier and protocol, while retaining this result.
