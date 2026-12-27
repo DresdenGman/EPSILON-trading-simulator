@@ -1,6 +1,13 @@
 "use client";
 
-import { investigate, TrialLedger, type EvidenceV3, type InvestigationInput, type Trial } from "./core.ts";
+import { DEFAULT_SURFACE, investigate, TrialLedger, type EvidenceV3, type InvestigationInput, type SurfaceAxis, type Trial } from "./core.ts";
+
+export const SURFACE_AXES: Record<SurfaceAxis["axis"], SurfaceAxis> = {
+  fee: DEFAULT_SURFACE.x,
+  slippage: { axis: "slippage", values: [1, 2, 4, 8, 16, 32] },
+  lag: DEFAULT_SURFACE.y,
+  window: { axis: "window", values: [-60, -30, 0, 30, 60, 90] },
+};
 
 type Result = { artifact: EvidenceV3; trials: Trial[] };
 let worker: Worker | null = null;

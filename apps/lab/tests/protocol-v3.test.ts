@@ -1,11 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { generateSigningKey, investigate, quickstart, ruleError, signEvidence, verifyCase, verifyEvidence, type CourtCase, type EvidenceV3 } from "../lib/core.ts";
+import { generateSigningKey, investigate, QUICKSTART_INPUT, quickstart, ruleError, signEvidence, verifyCase, verifyEvidence, type CourtCase, type EvidenceV3 } from "../lib/core.ts";
+import { runInvestigation, SURFACE_AXES } from "../lib/run-client.ts";
 import { checkPublishable, isArtifactHash } from "../lib/evidence-publish.ts";
 import { detailLabel, isClientImpactEvent } from "../lib/impact-contract.ts";
 
 const artifact = quickstart();
+
+void test("the lab saves a slippage × window surface in the evidence", async () => {
+  const { artifact: result } = await runInvestigation({
+    ...QUICKSTART_INPUT, epsilon: false, nullTwin: false,
+    surface: { x: SURFACE_AXES.slippage, y: SURFACE_AXES.window },
+  });
+  assert.deepEqual(result.surface?.x, { axis: "slippage", values: [1, 2, 4, 8, 16, 32] });
+  assert.deepEqual(result.surface?.y, { axis: "window", values: [-60, -30, 0, 30, 60, 90] });
+  assert.equal(verifyEvidence(result).ok, true);
+});
 
 void test("publishing accepts a verified artifact and rejects tampering", async () => {
   const ok = await checkPublishable(artifact);

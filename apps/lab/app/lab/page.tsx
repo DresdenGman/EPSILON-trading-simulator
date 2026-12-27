@@ -4,11 +4,11 @@ import Link from "next/link";
 import { ProtocolHeader } from "../../components/protocol/protocol-shell";
 import { useEffect, useMemo, useState } from "react";
 import {
-  AXES, csvProvenance, describeRule, draftFromText, encodePortable, extendedSet, forkLineage, isRule, openDataPack, parseCsv, registerCustom, ruleError,
+  AXES, DEFAULT_SURFACE, csvProvenance, describeRule, draftFromText, encodePortable, extendedSet, forkLineage, isRule, openDataPack, parseCsv, registerCustom, ruleError,
   standardSetV1, STDLIB, TAIL_PRESETS, compileStrategy, type AxisId, type DataPack, type DataProvenance, type Draft, type EvidenceV3,
   type FalsificationRule, type Metric, type Operator, type Perturbation, type Series, type StrategySpec, type Trial,
 } from "../../lib/core";
-import { runInvestigation } from "../../lib/run-client";
+import { runInvestigation, SURFACE_AXES } from "../../lib/run-client";
 import { signInBrowser } from "../../lib/signing";
 import { recordImpactEvent } from "../../components/impact-tracker";
 import { EvidenceView } from "../../components/protocol/evidence-view";
@@ -67,7 +67,9 @@ export default function LabPage() {
   const [customPerturbations, setCustomPerturbations] = useState<Perturbation[]>([]);
   const [customDraft, setCustomDraft] = useState({ label: "", rationale: "", fee: "", slippage: "", lag: "" });
   const [axes, setAxes] = useState<Set<AxisId>>(() => new Set(AXES));
-  const [surface, setSurface] = useState(true);
+  const [showSurface, setShowSurface] = useState(true);
+  const [surfaceAxes, setSurfaceAxes] = useState(DEFAULT_SURFACE);
+  const surface = dataMode !== "provider" && showSurface ? surfaceAxes : false;
   const [nullSamples, setNullSamples] = useState(100);
   const [parent, setParent] = useState<EvidenceV3 | null>(null);
   const [forkChange, setForkChange] = useState("");
@@ -407,7 +409,29 @@ export default function LabPage() {
           <fieldset className="perturb-group" disabled={disabled}>
             <legend>Analyses</legend>
             {AXES.map((axis) => <label key={axis} className="check"><input type="checkbox" checked={axes.has(axis)} onChange={(event) => setAxes((items) => { const next = new Set(items); if (event.target.checked) next.add(axis); else next.delete(axis); return next; })} />ε* on {axis}</label>)}
-            <label className="check"><input type="checkbox" checked={surface} onChange={(event) => setSurface(event.target.checked)} />Survival surface (fee × lag)</label>
+            <label className="check">
+              <input type="checkbox" disabled={dataMode === "provider"} checked={Boolean(surface)} onChange={(event) => setShowSurface(event.target.checked)} />
+              Survival surface{dataMode === "provider" ? " (unavailable with provider data)" : ""}
+            </label>
+            {surface && (
+              <div className="config-grid">
+                {(["x", "y"] as const).map((side) => {
+                  const otherAxis = surface[side === "x" ? "y" : "x"].axis;
+                  return (
+                    <label key={side}>{side.toUpperCase()} axis
+                      <select value={surface[side].axis} onChange={(event) => {
+                        const axis = event.target.value as keyof typeof SURFACE_AXES;
+                        setSurfaceAxes({ ...surface, [side]: SURFACE_AXES[axis] });
+                      }}>
+                        {Object.keys(SURFACE_AXES).map((axis) => (
+                          <option key={axis} value={axis} disabled={axis === otherAxis}>{axis}</option>
+                        ))}
+                      </select>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
             <label>Null-twin markets<select value={nullSamples} onChange={(event) => setNullSamples(Number(event.target.value))}><option value={0}>Off</option><option value={60}>60</option><option value={100}>100</option><option value={200}>200</option></select></label>
             <p className="field-note">Trials kept in this browser: {trials.length} (the deflated Sharpe counts every distinct configuration you try). <button type="button" className="inline-button" onClick={() => { setTrials([]); for (const kind of ["localStorage", "sessionStorage"] as const) { try { browserStorage(kind)?.removeItem(TRIALS_KEY); } catch { /* ignore */ } } }}>Reset</button></p>
           </fieldset>
