@@ -26,8 +26,9 @@ expected output with the corresponding specification before regenerating anythin
 - [Deflated Sharpe](epsilon_core/stats.py), including the probabilistic Sharpe
   and expected maximum Sharpe calculations described in [Statistics](../../spec/STATISTICS.md).
 - [Survival surfaces](epsilon_core/surface.py) over two axes, by default fee and lag.
-  The surface evaluates a grid of points. The separate [epsilon-star search](../../spec/EPSILON_STAR.md)
-  for a failure boundary remains in TypeScript.
+- [Epsilon-star search](epsilon_core/epsilon.py) for the [breaking distance](../../spec/EPSILON_STAR.md)
+  along each of the five assumption axes, checked against the
+  [reference vectors](../../spec/vectors/epsilon.json).
 
 ## Refresh reference vectors
 
