@@ -20,6 +20,7 @@
 - [Reproduce EPSILON results](REPRODUCIBILITY.md): quickstart, conformance, claims, the web lab, comparison rules.
 - [Fixed historical case 001](REFERENCE_CASE.md): immutable inputs and reporting template, not an empirical success claim.
 - [Product architecture](PRODUCT_ARCHITECTURE.md): packages, routes, data modes and computation boundaries.
+- [Request limits](REQUEST_LIMITS.md): in-memory limits, shared budgets, known gaps and open decisions.
 - [Build and evidence identity](RELEASE_IDENTITY.md): source, data, release, and checksum fields.
 - [Independent review log](INDEPENDENT_REVIEW_LOG.md): external challenges, distinct from maintainer checks.
 
