@@ -6,8 +6,9 @@
 import { writeFileSync } from "node:fs";
 import { cspHistory } from "../../packages/core/src/csp.ts";
 import { digest, sha256Hex, stableStringify } from "../../packages/core/src/hash.ts";
-import { evaluate, parse } from "../../packages/core/src/dsl.ts";
-import { deflatedSharpe } from "../../packages/core/src/stats.ts";
+import { evaluate, parse, type StrategySpec } from "../../packages/core/src/dsl.ts";
+import { deflatedSharpe, nullTwin } from "../../packages/core/src/stats.ts";
+import { mulberry32, seedFromString } from "../../packages/core/src/pyrandom.ts";
 import { runEngine } from "../../packages/core/src/engine.ts";
 import { survivalSurface, type SurfaceAxis } from "../../packages/core/src/epsilon.ts";
 import { STDLIB } from "../../packages/core/src/stdlib.ts";
@@ -42,6 +43,38 @@ write("csp.json", {
     return { symbol, start, end, count: bars.length, sha256: digest(bars), first: bars[0], last: bars[bars.length - 1] };
   }),
 });
+
+// ---------- Null twin ----------
+{
+  const start = "2025-01-02", end = "2025-06-30", dataFrom = "2024-10-01";
+  const costs = { start, end, fee: 0.0005, slippage: 0.01 };
+  // Reads open, high, low and volume, so it depends on which surrogate prices are flattened.
+  const channel: StrategySpec = {
+    id: "channel-midpoint", name: "Channel midpoint",
+    signal: "close >= open and close > (highest(high, 10) + lowest(low, 10)) / 2 and volume > sma(volume, 20) * 0.9",
+  };
+  const run = (config: RunConfig, rule: FalsificationRule, options: Parameters<typeof nullTwin>[4], strategy?: StrategySpec) => ({
+    config, rule, options, strategy,
+    expected: nullTwin(config, syntheticData(config.universe, dataFrom, end).series, rule, strategy, options),
+  });
+  write("null-twin.json", {
+    description: "mulberry32 streams, and null twins on CSP-v1 data [dataFrom, end]. Omitted options use the defaults; a case without a strategy resolves config.strategy from stdlib.json.",
+    dataFrom,
+    // The second seed has a two-byte character and a surrogate pair: hashing reads UTF-16 code units.
+    generator: ["null-twin", "ε* 😀"].map((seed) => {
+      const random = mulberry32(seedFromString(seed));
+      return { seed, state: seedFromString(seed), values: Array.from({ length: 10 }, () => random()) };
+    }),
+    cases: [
+      run({ strategy: "moving-average-20", universe: ["SPY"], ...costs }, { metric: "net_return", operator: "gt", threshold: 0, perturbationScope: "all" }, { samples: 20, method: "block-bootstrap", seed: "one-asset" }),
+      // No seed: it is derived from the config, the default method and the clamped block size. Samples are clamped to 10.
+      run({ strategy: "momentum-2pct", params: { lookback: 10, threshold: 0 }, lag: 1, universe: ["SPY", "AMD"], ...costs }, { metric: "sharpe", operator: "gte", threshold: 0, perturbationScope: "all" }, { samples: 5, blockSize: 100 }),
+      run({ strategy: "buy-and-hold", universe: ["AAPL", "MSFT"], ...costs }, { metric: "net_return", operator: "lt", threshold: 0, perturbationScope: "all" }, { samples: 15, method: "block-bootstrap", blockSize: 2, seed: "ε* 😀" }),
+      run({ strategy: "channel-midpoint", universe: ["SPY", "QQQ"], ...costs }, { metric: "net_return", operator: "gt", threshold: 0, perturbationScope: "all" }, { samples: 20, method: "sign-flip", seed: "two-assets" }, channel),
+      run({ strategy: "buy-and-hold", universe: ["TSLA"], ...costs }, { metric: "max_drawdown", operator: "lte", threshold: -10, perturbationScope: "all" }, { samples: 15, method: "sign-flip", seed: "one-asset" }),
+    ],
+  });
+}
 
 // ---------- DSL ----------
 const bars = cspHistory("MSFT", "2024-01-01", "2024-06-28");

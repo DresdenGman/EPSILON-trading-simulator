@@ -1,0 +1,308 @@
+{
+ "description": "mulberry32 streams, and null twins on CSP-v1 data [dataFrom, end]. Omitted options use the defaults; a case without a strategy resolves config.strategy from stdlib.json.",
+ "dataFrom": "2024-10-01",
+ "generator": [
+  {
+   "seed": "null-twin",
+   "state": 3673454865,
+   "values": [
+    0.33391809626482427,
+    0.06416737893596292,
+    0.3350779511965811,
+    0.44508029823191464,
+    0.3262065597809851,
+    0.781107627088204,
+    0.5942644167225808,
+    0.2813474196009338,
+    0.39169631991535425,
+    0.5441080178134143
+   ]
+  },
+  {
+   "seed": "ε* 😀",
+   "state": 2357541295,
+   "values": [
+    0.361966947093606,
+    0.553583353292197,
+    0.06495837355032563,
+    0.48159328289330006,
+    0.09369096159934998,
+    0.7084737124387175,
+    0.6674654942471534,
+    0.8727154610678554,
+    0.6846901883836836,
+    0.5345388434361666
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "config": {
+    "strategy": "moving-average-20",
+    "universe": [
+     "SPY"
+    ],
+    "start": "2025-01-02",
+    "end": "2025-06-30",
+    "fee": 0.0005,
+    "slippage": 0.01
+   },
+   "rule": {
+    "metric": "net_return",
+    "operator": "gt",
+    "threshold": 0,
+    "perturbationScope": "all"
+   },
+   "options": {
+    "samples": 20,
+    "method": "block-bootstrap",
+    "seed": "one-asset"
+   },
+   "expected": {
+    "method": "block-bootstrap",
+    "samples": 20,
+    "blockSize": 5,
+    "seed": "one-asset",
+    "observed": 0.6182578563145524,
+    "nullValues": [
+     13.7408,
+     -4.4329,
+     -5.1154,
+     -11.1107,
+     2.3591,
+     1.9218,
+     -0.4751,
+     -0.2547,
+     -0.5249,
+     0.1293,
+     -2.3459,
+     -4.8285,
+     -1.2076,
+     6.9061,
+     24.3066,
+     -12.7562,
+     -2.1096,
+     3.1264,
+     -8.433,
+     -2.2527
+    ],
+    "pValue": 0.3333,
+    "nullPassRate": 0.35,
+    "failedSamples": 0
+   }
+  },
+  {
+   "config": {
+    "strategy": "momentum-2pct",
+    "params": {
+     "lookback": 10,
+     "threshold": 0
+    },
+    "lag": 1,
+    "universe": [
+     "SPY",
+     "AMD"
+    ],
+    "start": "2025-01-02",
+    "end": "2025-06-30",
+    "fee": 0.0005,
+    "slippage": 0.01
+   },
+   "rule": {
+    "metric": "sharpe",
+    "operator": "gte",
+    "threshold": 0,
+    "perturbationScope": "all"
+   },
+   "options": {
+    "samples": 5,
+    "blockSize": 100
+   },
+   "expected": {
+    "method": "block-bootstrap",
+    "samples": 10,
+    "blockSize": 60,
+    "seed": "2b2c7ab9b3c6fc18",
+    "observed": 0.3591768456472451,
+    "nullValues": [
+     0.3109,
+     0.4851,
+     1.4159,
+     -1.0723,
+     0.3837,
+     0.1209,
+     -0.0006,
+     -0.372,
+     -1.1313,
+     -0.755
+    ],
+    "pValue": 0.3636,
+    "nullPassRate": 0.5,
+    "failedSamples": 0
+   }
+  },
+  {
+   "config": {
+    "strategy": "buy-and-hold",
+    "universe": [
+     "AAPL",
+     "MSFT"
+    ],
+    "start": "2025-01-02",
+    "end": "2025-06-30",
+    "fee": 0.0005,
+    "slippage": 0.01
+   },
+   "rule": {
+    "metric": "net_return",
+    "operator": "lt",
+    "threshold": 0,
+    "perturbationScope": "all"
+   },
+   "options": {
+    "samples": 15,
+    "method": "block-bootstrap",
+    "blockSize": 2,
+    "seed": "ε* 😀"
+   },
+   "expected": {
+    "method": "block-bootstrap",
+    "samples": 15,
+    "blockSize": 2,
+    "seed": "ε* 😀",
+    "observed": -0.795214735462535,
+    "nullValues": [
+     -9.8507,
+     6.905,
+     -17.5976,
+     6.9967,
+     0.6665,
+     4.0724,
+     -3.9594,
+     -1.9817,
+     -9.2004,
+     10.0595,
+     7.9363,
+     4.1013,
+     -16.9153,
+     7.5408,
+     -11.7111
+    ],
+    "pValue": 0.5,
+    "nullPassRate": 0.4667,
+    "failedSamples": 0
+   }
+  },
+  {
+   "config": {
+    "strategy": "channel-midpoint",
+    "universe": [
+     "SPY",
+     "QQQ"
+    ],
+    "start": "2025-01-02",
+    "end": "2025-06-30",
+    "fee": 0.0005,
+    "slippage": 0.01
+   },
+   "rule": {
+    "metric": "net_return",
+    "operator": "gt",
+    "threshold": 0,
+    "perturbationScope": "all"
+   },
+   "options": {
+    "samples": 20,
+    "method": "sign-flip",
+    "seed": "two-assets"
+   },
+   "strategy": {
+    "id": "channel-midpoint",
+    "name": "Channel midpoint",
+    "signal": "close >= open and close > (highest(high, 10) + lowest(low, 10)) / 2 and volume > sma(volume, 20) * 0.9"
+   },
+   "expected": {
+    "method": "sign-flip",
+    "samples": 20,
+    "blockSize": 5,
+    "seed": "two-assets",
+    "observed": 3.640947822389329,
+    "nullValues": [
+     -1.4876,
+     -2.0949,
+     -1.5953,
+     -2.042,
+     -10.3212,
+     -2.2745,
+     -3.8879,
+     8.7438,
+     -7.2525,
+     -7.3938,
+     -3.3008,
+     -9.7701,
+     -0.8878,
+     3.5268,
+     -10.3755,
+     -6.7901,
+     3.8466,
+     -4.5785,
+     -1.4965,
+     5.9127
+    ],
+    "pValue": 0.1905,
+    "nullPassRate": 0.2,
+    "failedSamples": 0
+   }
+  },
+  {
+   "config": {
+    "strategy": "buy-and-hold",
+    "universe": [
+     "TSLA"
+    ],
+    "start": "2025-01-02",
+    "end": "2025-06-30",
+    "fee": 0.0005,
+    "slippage": 0.01
+   },
+   "rule": {
+    "metric": "max_drawdown",
+    "operator": "lte",
+    "threshold": -10,
+    "perturbationScope": "all"
+   },
+   "options": {
+    "samples": 15,
+    "method": "sign-flip",
+    "seed": "one-asset"
+   },
+   "expected": {
+    "method": "sign-flip",
+    "samples": 15,
+    "blockSize": 5,
+    "seed": "one-asset",
+    "observed": -8.93778966803569,
+    "nullValues": [
+     -11.6748,
+     -21.0785,
+     -9.2302,
+     -7.1622,
+     -8.3735,
+     -12.2685,
+     -10.8087,
+     -7.2991,
+     -19.0599,
+     -13.0423,
+     -8.2185,
+     -14.9208,
+     -6.0111,
+     -16.9426,
+     -8.8899
+    ],
+    "pValue": 0.625,
+    "nullPassRate": 0.5333,
+    "failedSamples": 0
+   }
+  }
+ ]
+}
