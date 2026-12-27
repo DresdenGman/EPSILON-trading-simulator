@@ -134,7 +134,7 @@ export function StatisticsView({ statistics, metric }: { statistics: StatisticsB
         {dsr ? (
           <article>
             <span>Deflated Sharpe confidence</span><strong>{Number.isFinite(dsr.dsr) ? `${(dsr.dsr * 100).toFixed(1)}%` : "—"}</strong>
-            <p>{dsr.note} Probabilistic Sharpe (no selection adjustment): {Number.isFinite(dsr.psr) ? `${(dsr.psr * 100).toFixed(1)}%` : "—"}. Trials in this session: {statistics.trialCount}.</p>
+            <p>{dsr.note} Probabilistic Sharpe (no selection adjustment): {Number.isFinite(dsr.psr) ? `${(dsr.psr * 100).toFixed(1)}%` : "—"}. Trials counted: {statistics.trialCount}.</p>
           </article>
         ) : null}
         {twin ? (

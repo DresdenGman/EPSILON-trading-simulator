@@ -111,7 +111,7 @@ Surviving the stresses is not evidence of skill on its own. Every artifact carri
 
 - **Buy-and-hold row.** A claim of skill must beat doing nothing on the same universe. Here it does not (+9.93% against +15.83%).
 - **Null twin.** The same strategy and rule on block-bootstrap surrogate markets with the drift removed. If its twins meet the rule too, a survives verdict says little.
-- **Deflated Sharpe.** Confidence adjusted for every configuration tried in the session, so trying twenty variants and keeping the best is visible in the artifact.
+- **Deflated Sharpe.** Confidence adjusted for every configuration tried (kept in the browser's ledger), so trying twenty variants and keeping the best is visible in the artifact.
 
 <p align="center"><img src="docs/media/v3/null-twin.svg" alt="Animated null twin histogram: 60 surrogate returns, observed +9.93 percent, p = 0.082" width="100%"></p>
 
@@ -293,7 +293,7 @@ Publish → /e/<hash> → verify, sign, fork, prosecute, take to court
 1. **Define:** strategy (standard library or DSL), universe, dates, costs, delay and the rejection rule, before running.
 2. **Stress:** the standard field tests higher fees, higher slippage, a shifted window, a reduced universe and a joint stress; the catalogue adds delay, jump tails, crisis regimes, scenarios and registered custom perturbations.
 3. **Measure the distance:** ε\* per axis says how much room the claim has, not only whether it passed.
-4. **Inspect:** a survives verdict sits beside buy-and-hold, a null-twin p-value and a deflated Sharpe that counts every trial in the session. A result that cannot be computed is inconclusive, never a pass.
+4. **Inspect:** a survives verdict sits beside buy-and-hold, a null-twin p-value and a deflated Sharpe that counts every trial kept in the browser's ledger. A result that cannot be computed is inconclusive, never a pass.
 5. **Publish and challenge:** a content-addressed artifact that any browser re-verifies; forks keep their lineage.
 
 ### Four data modes, never interchangeable

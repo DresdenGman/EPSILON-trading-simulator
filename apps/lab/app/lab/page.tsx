@@ -15,12 +15,13 @@ import { EvidenceView } from "../../components/protocol/evidence-view";
 import { fieldNote } from "../../lib/field-note";
 import { NumberField } from "../../components/protocol/number-field";
 import { parseNumberField, THRESHOLD_RANGE } from "../../lib/number-field";
+import { load, save, TRIALS_KEY, type StorageLike } from "../../lib/trial-ledger-storage";
 import referenceCase from "../../data/cases/historical-sensitivity-001.json";
 
 type DataMode = "synthetic" | "csv" | "pack" | "provider";
 type LoadedData = { series: Series; provenance: DataProvenance; label: string } | null;
 
-const TRIALS_KEY = "epsilon_trials_v1";
+function browserStorage(kind: "localStorage" | "sessionStorage"): StorageLike | null { try { return window[kind]; } catch { return null; } }
 const metricLabels: Record<Metric, string> = { net_return: "Net total return (%)", max_drawdown: "Maximum drawdown (%)", sharpe: "Annualized Sharpe" };
 const operatorLabels: Record<Operator, string> = { gt: ">", gte: "≥", lt: "<", lte: "≤" };
 const V2_TO_ID: Record<string, string> = { "Buy & Hold": "buy-and-hold", "Moving Average (20-day)": "moving-average-20", "Momentum (2%)": "momentum-2pct" };
@@ -101,12 +102,15 @@ export default function LabPage() {
   const disabled = pending || locked;
 
   useEffect(() => {
-    // The trial ledger lives in sessionStorage (an external store); read it after mount.
-    queueMicrotask(() => { try { setTrials(JSON.parse(window.sessionStorage.getItem(TRIALS_KEY) ?? "[]") as Trial[]); } catch { setTrials([]); } });
+    // The trial ledger lives in localStorage (an external store); read it after mount.
+    queueMicrotask(() => setTrials(load(browserStorage("localStorage"), browserStorage("sessionStorage"))));
+    const onStorage = (event: StorageEvent) => { if (event.key === TRIALS_KEY || event.key === null) setTrials(load(browserStorage("localStorage"))); };
+    window.addEventListener("storage", onStorage);
     fetch("/api/health", { cache: "no-store" }).then((response) => response.json()).then((payload) => {
       const health = payload as { historicalAdapter?: { configured?: boolean; enabled?: boolean } };
       setProviderAvailable(Boolean(health.historicalAdapter?.configured && health.historicalAdapter?.enabled));
     }).catch(() => setProviderAvailable(false));
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   function applyDraft() {
@@ -207,14 +211,19 @@ export default function LabPage() {
         if (!response.ok) throw new Error(payload.error ?? "Provider run failed.");
         artifact = payload;
       } else {
+        const local = browserStorage("localStorage");
+        // Another tab may have added trials; without localStorage, this page keeps its own count.
+        const before = local ? load(local, browserStorage("sessionStorage")) : trials;
         const result = await runInvestigation({
           claim, falsification: describeRule(rule), rule, config, strategy, perturbations,
           data: loaded && (dataMode === "csv" || dataMode === "pack") ? { series: loaded.series, provenance: loaded.provenance } : undefined,
           epsilon: [...axes], surface, nullTwin: nullSamples ? { samples: nullSamples } : false, lineage,
-        }, trials);
+        }, before);
+        const fresh = local ? load(local) : before;
+        const next = [...fresh, ...result.trials.slice(before.length).filter((trial) => !fresh.some((item) => item.configHash === trial.configHash))];
         artifact = result.artifact;
-        setTrials(result.trials);
-        window.sessionStorage.setItem(TRIALS_KEY, JSON.stringify(result.trials));
+        setTrials(next);
+        save(local, next);
       }
       setEvidence(artifact);
       setLocked(true);
@@ -400,7 +409,7 @@ export default function LabPage() {
             {AXES.map((axis) => <label key={axis} className="check"><input type="checkbox" checked={axes.has(axis)} onChange={(event) => setAxes((items) => { const next = new Set(items); if (event.target.checked) next.add(axis); else next.delete(axis); return next; })} />ε* on {axis}</label>)}
             <label className="check"><input type="checkbox" checked={surface} onChange={(event) => setSurface(event.target.checked)} />Survival surface (fee × lag)</label>
             <label>Null-twin markets<select value={nullSamples} onChange={(event) => setNullSamples(Number(event.target.value))}><option value={0}>Off</option><option value={60}>60</option><option value={100}>100</option><option value={200}>200</option></select></label>
-            <p className="field-note">Trials this session: {trials.length} (the deflated Sharpe counts every distinct configuration you try). <button type="button" className="inline-button" onClick={() => { setTrials([]); window.sessionStorage.removeItem(TRIALS_KEY); }}>Reset</button></p>
+            <p className="field-note">Trials kept in this browser: {trials.length} (the deflated Sharpe counts every distinct configuration you try). <button type="button" className="inline-button" onClick={() => { setTrials([]); for (const kind of ["localStorage", "sessionStorage"] as const) { try { browserStorage(kind)?.removeItem(TRIALS_KEY); } catch { /* ignore */ } } }}>Reset</button></p>
           </fieldset>
 
           {parent ? <label className="fork-box">Fork of {parent.artifactHash.slice(0, 12)} — what changed?<input value={forkChange} maxLength={300} onChange={(event) => setForkChange(event.target.value)} /></label> : null}
