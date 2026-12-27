@@ -1,0 +1,66 @@
+{
+  "manifest": {
+    "dataset_id": "synthetic-fixture-001",
+    "name": "Synthetic fixture pack (not market data)",
+    "source": "Generated constants for CI verification",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "provenance": "Hand-picked synthetic closes for two fake symbols (SYNA, SYNB) used only to exercise cases/check-packs.ts.",
+    "coverage_start": "2025-01-02",
+    "coverage_end": "2025-01-08",
+    "universe_definition": "Fake symbols SYNA and SYNB (synthetic fixture only)",
+    "adjustment_policy": "Unadjusted synthetic closes",
+    "limitations": [
+      "Synthetic data only: not market history and not evidence about any security.",
+      "Exists solely so cases/check-packs.ts verifies a committed pack in CI."
+    ],
+    "sha256": "7899a17d339448a51acf21a3df05a9b705d53722261e8d49a3a8cc7908b523d9",
+    "approved_for_public_use": true
+  },
+  "series": {
+    "SYNA": [
+      [
+        "2025-01-02",
+        100
+      ],
+      [
+        "2025-01-03",
+        101.25
+      ],
+      [
+        "2025-01-06",
+        99.8
+      ],
+      [
+        "2025-01-07",
+        100.5
+      ],
+      [
+        "2025-01-08",
+        102.1
+      ]
+    ],
+    "SYNB": [
+      [
+        "2025-01-02",
+        50
+      ],
+      [
+        "2025-01-03",
+        49.4
+      ],
+      [
+        "2025-01-06",
+        50.2
+      ],
+      [
+        "2025-01-07",
+        51
+      ],
+      [
+        "2025-01-08",
+        50.75
+      ]
+    ]
+  }
+}

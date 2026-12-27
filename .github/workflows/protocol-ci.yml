@@ -63,6 +63,8 @@ jobs:
           git status --porcelain -- cases apps/lab/data/court-bundle.json | grep . && { echo "::error::court cases are not reproducible from cases/build.ts"; git diff --stat; exit 1; } || true
       - name: HVP-1 preregistration still matches its sealed hash
         run: node hvp/seal.ts
+      - name: Committed data packs open and match their hashes
+        run: node cases/check-packs.ts
       - name: Action — a surviving claim passes and every case artifact verifies
         uses: ./packages/action
         with:
