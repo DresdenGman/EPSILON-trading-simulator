@@ -7,6 +7,8 @@
 | `open-pack` | content-addressed pack with a manifest | opened only if approved for public use, licensed, and the hash matches |
 | `provider` | server-side adapter (e.g. Massive aggregates) | adjusted flag, provider name, retrieval time |
 
+Open-pack evidence notes also include `Universe (stated by the pack author, not verified): ...` from the manifest. This note is provenance context and is not covered by the pack content hash.
+
 **Data fingerprint**: canonical SHA-256 of `{symbol: [[date, close], …]}`.
 
 ## CSP-v1
