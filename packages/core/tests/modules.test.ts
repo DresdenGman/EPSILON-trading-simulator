@@ -189,8 +189,15 @@ test("data modes: CSV, open packs and synthetic fingerprints", () => {
   const series = { SPY: a.series.SPY.map((bar) => [bar.date, bar.close] as [string, number]) };
   const manifest: DataPack["manifest"] = { dataset_id: "t", name: "Test pack", source: "s", license: "CC0-1.0", license_url: "u", provenance: "p", coverage_start: "2024-01-01", coverage_end: "2024-02-01", universe_definition: "SPY", adjustment_policy: "Split and dividend adjusted", limitations: ["test"], sha256: null, approved_for_public_use: true };
   const pack: DataPack = { manifest: { ...manifest, sha256: packHash({ series }) }, series };
-  assert.equal(openDataPack(pack).provenance.mode, "open-pack");
-  assert.equal(openDataPack(pack).provenance.adjusted, true);
+  const opened = openDataPack(pack);
+  assert.equal(opened.provenance.mode, "open-pack");
+  assert.equal(opened.provenance.adjusted, true);
+  assert.ok(opened.provenance.notes?.includes("Universe (stated by the pack author, not verified): SPY"));
+  const unstatedPack = { ...pack, manifest: { ...pack.manifest, universe_definition: "   " } };
+  assert.ok(openDataPack(unstatedPack).provenance.notes?.includes("Universe (stated by the pack author, not verified): not stated"));
+  const missingUniversePack = { ...pack, manifest: { ...pack.manifest } };
+  delete (missingUniversePack.manifest as Partial<DataPack["manifest"]>).universe_definition;
+  assert.ok(openDataPack(missingUniversePack).provenance.notes?.includes("Universe (stated by the pack author, not verified): not stated"));
   assert.equal(openDataPack({ ...pack, manifest: { ...pack.manifest, adjustment_policy: "Unadjusted closes" } }).provenance.adjusted, false);
   assert.throws(() => openDataPack({ ...pack, manifest: { ...pack.manifest, approved_for_public_use: false } }), /not approved/);
   assert.throws(() => openDataPack({ ...pack, series: { SPY: series.SPY.slice(1) } }));
