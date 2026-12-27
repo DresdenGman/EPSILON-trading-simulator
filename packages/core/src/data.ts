@@ -235,7 +235,11 @@ export function openDataPack(pack: DataPack): { series: Series; provenance: Data
       symbols: Object.keys(series),
       fingerprint: dataFingerprint(series),
       timing: SIGNAL_TIMING,
-      notes: [`Pack content hash ${actual}`, ...manifest.limitations],
+            notes: [
+        `Pack content hash ${actual}`,
+        `Universe (stated by the pack author, not verified): ${manifest.universe_definition?.trim() || "not stated"}`,
+        ...manifest.limitations,
+      ],
     },
   };
 }
