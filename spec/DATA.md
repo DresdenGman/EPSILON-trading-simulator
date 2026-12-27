@@ -9,6 +9,16 @@
 
 **Data fingerprint**: canonical SHA-256 of `{symbol: [[date, close], …]}`.
 
+Build an `open-pack` file from `date,close` CSVs with
+`node tools/build-pack.ts --manifest manifest.json --out pack.json AAA=path/a.csv BBB=path/b.csv`.
+The manifest JSON holds the `DataPackManifest` fields except `sha256`, which the
+script computes with `packHash`. Output is deterministic (sorted keys and
+symbols, trailing newline, no timestamps). Rows are validated through
+`validateBars` and the built pack is checked with `openDataPack`; when
+`approved_for_public_use` is `false`, the pack is still written with a warning
+on stderr so it can be staged before approval, while any other failure exits 1
+with no output file.
+
 ## CSP-v1
 
 Per ticker: `s = int(sha256(ticker)[0:8], big-endian)`; base price
