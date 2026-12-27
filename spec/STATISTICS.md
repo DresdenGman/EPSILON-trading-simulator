@@ -1,8 +1,8 @@
 # Statistics
 
-**Trial ledger.** Every distinct configuration a person evaluates in a session
-is a trial (identified by the canonical hash of the configuration); repeating
-an identical configuration adds nothing.
+**Trial ledger.** Every distinct configuration kept in the ledger (in the lab,
+persisted in the browser across tabs) is a trial (identified by the canonical
+hash of the configuration); repeating an identical configuration adds nothing.
 
 **Deflated Sharpe ratio** (Bailey & López de Prado, 2014). With per-period
 Sharpe `SR`, `T` observations, skew `γ3`, kurtosis `γ4`:
