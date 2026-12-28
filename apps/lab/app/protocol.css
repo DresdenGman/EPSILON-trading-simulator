@@ -195,17 +195,18 @@ h3.block-heading { font-size:.62rem; color:var(--muted); font-family:var(--font-
 
 /* Home quickstart */
 .quickstart { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:clamp(1.5rem,4vw,4rem); padding:calc(72px + clamp(2.5rem,5vw,4.5rem)) clamp(1rem,4vw,4.5rem) clamp(2.5rem,5vw,4.5rem); border-bottom:1px solid var(--rule); background:radial-gradient(circle at 80% 30%,rgb(168 140 255 / 9%),transparent 28rem); }
-.quickstart h2 { margin:1rem 0 0; font-size:clamp(2rem,4.2vw,4rem); line-height:.95; letter-spacing:-.055em; }
-.quickstart-copy>p:not(.eyebrow):not(.microcopy) { color:#a5a69f; font-size:.9rem; line-height:1.7; }
+.quickstart h2 { margin:1rem 0 0; font-size:clamp(2rem,4.2vw,4rem); line-height:1.02; letter-spacing:-.055em; }
+.quickstart-copy>p:not(.eyebrow):not(.microcopy) { margin-top:1.6rem; color:#a5a69f; font-size:.9rem; line-height:1.7; }
 .quickstart .primary-button { border:0; cursor:pointer; }
 .quickstart .primary-button:disabled { opacity:.6; cursor:wait; }
 .quickstart-result { align-self:center; min-height:18rem; padding:1.2rem; border:1px solid var(--rule); background:#0c0d0b; }
 .quickstart-result .verdict { text-align:left; }
 .quickstart-result .block-heading { margin-top:1rem; }
 .quickstart-line { margin:.8rem 0 0; color:#b4b5ae; font:.72rem/1.5 var(--font-geist-mono),monospace; }
-.quickstart-placeholder { display:grid; place-items:center; height:100%; min-height:16rem; color:#3d3f39; text-align:center; }
+.quickstart-placeholder { display:grid; place-content:center; gap:1rem; height:100%; min-height:16rem; color:#8d8f88; text-align:center; }
 .quickstart-placeholder span { font:400 5rem/1 Georgia,serif; }
-.quickstart-placeholder p { font:.6rem/1 var(--font-geist-mono),monospace; letter-spacing:.14em; text-transform:uppercase; }
+.quickstart-placeholder p { margin:0; font-size:.9rem; line-height:1.6; }
+.quickstart-placeholder p:last-child { font:.66rem/1.6 var(--font-geist-mono),monospace; letter-spacing:.14em; text-transform:uppercase; }
 .quickstart + .project-hero { padding-top:clamp(4rem,7vw,7rem); }
 
 @media (max-width:900px) {

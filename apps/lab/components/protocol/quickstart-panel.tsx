@@ -40,7 +40,7 @@ export function QuickstartPanel() {
             {artifact.epsilon ? <EpsilonProfileView profile={artifact.epsilon} /> : null}
             <p className="field-note">Synthetic data demonstrates the method; it says nothing about SPY or QQQ. Artifact {artifact.artifactHash.slice(0, 12)}…</p>
           </>
-        ) : !error ? <div className="quickstart-placeholder"><span>ε*</span><p>fee · slippage · delay · window · universe</p></div> : null}
+        ) : !error ? <div className="quickstart-placeholder"><span>ε*</span><p>Run the ε* profile to see here how far each assumption can move.</p><p>fee · slippage · delay · window · universe</p></div> : null}
       </div>
     </section>
   );
