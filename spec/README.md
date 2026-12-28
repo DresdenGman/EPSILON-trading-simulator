@@ -13,6 +13,7 @@ result was seen, the runs under nearby assumptions, and the breaking distance
 | [EPSILON_STAR.md](EPSILON_STAR.md) | Breaking-distance search and the survival surface |
 | [STATISTICS.md](STATISTICS.md) | Trial ledger, deflated Sharpe, null twin, vault |
 | [DATA.md](DATA.md) | The four data modes and fingerprints, CSP-v1 |
+| [UNIVERSE.md](UNIVERSE.md) | Draft point-in-time universe membership and historical coverage contract (not implemented) |
 | [EVIDENCE_V3.md](EVIDENCE_V3.md) | Artifact format, canonical JSON, hashes, signatures, lineage, links |
 | [CONFORMANCE.md](CONFORMANCE.md) | Test vectors and tolerances for independent engines |
 
