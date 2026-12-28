@@ -42,6 +42,25 @@ test("strategy specs are validated", () => {
   assert.equal(compileStrategy(ma, { lookback: 30 }).params.lookback, 30);
 });
 
+test("strategy parameter defaults and axis values obey the declared constraints", () => {
+  const spec = (param: { default: number; axis?: number[]; min?: number; max?: number; integer?: boolean }) => ({
+    id: "bounded-parameter",
+    name: "Bounded parameter",
+    signal: "lookback",
+    params: { lookback: param },
+  });
+
+  assert.throws(() => compileStrategy(spec({ default: 1, min: 2 })), /Parameter "lookback"/);
+  assert.throws(() => compileStrategy(spec({ default: 4, max: 3 })), /Parameter "lookback"/);
+  assert.throws(() => compileStrategy(spec({ default: 2.5, integer: true })), /Parameter "lookback"/);
+  assert.throws(() => compileStrategy(spec({ default: 2, axis: [1], min: 2 })), /Parameter "lookback"/);
+  assert.throws(() => compileStrategy(spec({ default: 2, axis: [4], max: 3 })), /Parameter "lookback"/);
+  assert.throws(() => compileStrategy(spec({ default: 2, axis: [2.5], integer: true })), /Parameter "lookback"/);
+  assert.throws(() => compileStrategy(spec({ default: 2, axis: [Number.NaN] })), /Parameter "lookback"/);
+
+  assert.doesNotThrow(() => compileStrategy(spec({ default: 2, axis: [2, 3], min: 2, max: 3, integer: true })));
+});
+
 test("entry/exit keeps state (hysteresis)", () => {
   const strategy = compileStrategy({ id: "h", name: "h", entry: "close[-1] > 12", exit: "close[-1] < 11", weight: 0.5 });
   const arrays = { ...bars, close: [10, 13, 11.5, 10.5, 12.5] };
