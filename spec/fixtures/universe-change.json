@@ -1,0 +1,37 @@
+{
+  "coverageFrom": "2020-12-20",
+  "coverageTo": "2020-12-22",
+  "scope": "Partial S&P 500 event fixture. Covers only the two affected symbols and two calendar dates; no price observations.",
+  "records": [
+    {
+      "universe": "S&P DJI:S&P 500",
+      "symbol": "AIV",
+      "effectiveFrom": "2020-12-20",
+      "effectiveTo": "2020-12-21",
+      "source": {
+        "url": "https://press.spglobal.com/2020-12-11-Tesla-Set-to-Join-S-P-500-100-Apartment-Income-REIT-to-Join-S-P-MidCap-400",
+        "publishedAt": "2020-12-11",
+        "eventEffective": "2020-12-21 before market open",
+        "assertion": "AIV is removed from the S&P 500 when TSLA is added."
+      },
+      "retrievedAt": "2026-12-27"
+    },
+    {
+      "universe": "S&P DJI:S&P 500",
+      "symbol": "TSLA",
+      "effectiveFrom": "2020-12-21",
+      "effectiveTo": "2020-12-22",
+      "source": {
+        "url": "https://press.spglobal.com/2020-12-11-Tesla-Set-to-Join-S-P-500-100-Apartment-Income-REIT-to-Join-S-P-MidCap-400",
+        "publishedAt": "2020-12-11",
+        "eventEffective": "2020-12-21 before market open",
+        "assertion": "TSLA joins the S&P 500, replacing AIV."
+      },
+      "retrievedAt": "2026-12-27"
+    }
+  ],
+  "expected": [
+    {"date": "2020-12-20", "members": ["AIV"]},
+    {"date": "2020-12-21", "members": ["TSLA"]}
+  ]
+}
