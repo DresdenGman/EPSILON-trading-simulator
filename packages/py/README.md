@@ -25,6 +25,9 @@ expected output with the corresponding specification before regenerating anythin
 - [Perturbation fields](epsilon_core/runner.py) and [verdicts](epsilon_core/verdict.py).
 - [Deflated Sharpe](epsilon_core/stats.py), including the probabilistic Sharpe
   and expected maximum Sharpe calculations described in [Statistics](../../spec/STATISTICS.md).
+- [Null twin](epsilon_core/null_twin.py) surrogates (`block-bootstrap` and
+  `sign-flip`) with seeded generators, and the comparison with the observed run
+  described in [Statistics](../../spec/STATISTICS.md).
 - [Survival surfaces](epsilon_core/surface.py) over two axes, by default fee and lag.
 - [Epsilon-star search](epsilon_core/epsilon.py) for the [breaking distance](../../spec/EPSILON_STAR.md)
   along each of the five assumption axes, checked against the
