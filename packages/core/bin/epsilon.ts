@@ -162,9 +162,12 @@ try {
       process.exitCode = 2;
     } else {
       const input = JSON.parse(readFileSync(file, "utf8")) as InvestigationInput & { csv?: string };
+      if (input === null || typeof input !== "object" || Array.isArray(input)) throw new Error("claim file must be a JSON object.");
       if (!isRule(input.rule)) throw new Error("claim file needs a valid `rule` {metric, operator, threshold, perturbationScope}.");
       const problem = ruleError(input.rule);
       if (problem) throw new Error(problem);
+      if (input.config === null || typeof input.config !== "object" || Array.isArray(input.config)) throw new Error("claim file needs a `config` object.");
+      if (typeof input.claim !== "string" || !input.claim.trim()) throw new Error("claim file needs a non-empty `claim` string.");
       const csv = values.csv ?? (input.csv ? resolve(dirname(file), input.csv) : undefined);
       if (csv) input.data = csvData(csv, input.config.universe ?? []);
       const artifact = investigate(input);

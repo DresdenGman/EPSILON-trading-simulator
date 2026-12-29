@@ -13,6 +13,26 @@ function runCli(...args: string[]) {
   return spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8" });
 }
 
+const example = JSON.parse(readFileSync(CLAIM, "utf8"));
+for (const [problem, input, message] of [
+  ["null input", null, "claim file must be a JSON object."],
+  ["missing config", { ...example, config: undefined }, "claim file needs a `config` object."],
+  ["missing claim", { ...example, claim: undefined }, "claim file needs a non-empty `claim` string."],
+  ["array config", { ...example, config: [] }, "claim file needs a `config` object."],
+  ["blank claim", { ...example, claim: "  " }, "claim file needs a non-empty `claim` string."],
+] as const) {
+  test(`run reports ${problem} in one line`, (t) => {
+    const dir = mkdtempSync(join(tmpdir(), "epsilon-claim-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const file = join(dir, "claim.json");
+    writeFileSync(file, JSON.stringify(input));
+    const { status, stdout, stderr } = runCli("run", file);
+    assert.equal(status, 1);
+    assert.equal(stdout, "");
+    assert.equal(stderr, `error: ${message}\n`);
+  });
+}
+
 test("--fail-on accepts a valid verdict list (case-insensitive)", () => {
   const result = runCli("run", CLAIM, "--fail-on", "survives,fragile,REJECTED,inconclusive");
   assert.equal(result.status, 3);
