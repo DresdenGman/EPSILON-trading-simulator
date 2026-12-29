@@ -108,8 +108,20 @@ async function verifySignatures(artifact: EvidenceV3, prefix: string): Promise<b
   return allOk;
 }
 
+function readEvidence(file: string): EvidenceV3 {
+  const artifact = JSON.parse(readFileSync(file, "utf8"));
+  if (artifact === null || typeof artifact !== "object" || Array.isArray(artifact) || artifact.format !== "epsilon.evidence.v3") {
+    throw new Error(`${file} is not an epsilon.evidence.v3 artifact.`);
+  }
+  return artifact;
+}
+
 async function verifyFile(file: string, prefix: string): Promise<boolean> {
   const artifact = JSON.parse(readFileSync(file, "utf8"));
+  if (artifact === null || typeof artifact !== "object" || Array.isArray(artifact)) {
+    console.log(`FAIL  ${prefix}Expected epsilon.evidence.v3.`);
+    return false;
+  }
   if (artifact.format === "epsilon.evidence.v2") {
     const ok = verifyEvidenceV2(artifact);
     console.log(ok ? `OK  ${prefix}evidence v2 checksum matches` : `FAIL  ${prefix}evidence v2 checksum does not match`);
@@ -187,9 +199,9 @@ try {
       }
     }
   } else if (command === "prosecute" && file) {
-    console.log(prosecute(JSON.parse(readFileSync(file, "utf8"))));
+    console.log(prosecute(readEvidence(file)));
   } else if (command === "badge" && file) {
-    process.stdout.write(badgeSvg(JSON.parse(readFileSync(file, "utf8"))));
+    process.stdout.write(badgeSvg(readEvidence(file)));
   } else {
     console.log("usage: epsilon <quickstart | run claim.json | verify artifact.json... (hashes and signatures) | prosecute artifact.json | badge artifact.json> [--out file] [--csv file] [--fail-on verdicts] [--summary file]");
     process.exitCode = command ? 2 : 0;
