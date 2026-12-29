@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeAxis, epsilonProfile, makeProbe, survivalSurface } from "../src/epsilon.ts";
+import { describeAxis, epsilonProfile, makeProbe, survivalSurface, type AxisId, type SurfaceAxis } from "../src/epsilon.ts";
 import { barsFrom } from "./helpers.ts";
 import type { FalsificationRule, RunConfig, Series } from "../src/types.ts";
 import type { StrategySpec } from "../src/dsl.ts";
@@ -86,4 +86,24 @@ test("survival surface has the requested shape and a consistent rate", () => {
   const passes = surface.cells.flat().filter((cell) => cell.pass).length;
   assert.equal(surface.survivalRate, Number((passes / surface.evaluated).toFixed(4)));
   assert.throws(() => survivalSurface(config, series, positive, undefined, { x: { axis: "fee", values: [1] }, y: { axis: "fee", values: [1] } }));
+});
+
+test("#163 an unknown epsilon axis is rejected, even when the baseline cannot run", () => {
+  const series: Series = { A: barsFrom("2024-01-01", Array(120).fill(0.001)) };
+  const config: RunConfig = { strategy: "buy-and-hold", start: "2024-02-01", end: "2024-04-30", universe: ["A"], fee: 0.002, slippage: 0 };
+  const expected = { message: 'Unknown epsilon axis "fees". Valid axes: fee, slippage, lag, window, drop-asset.' };
+  assert.throws(() => epsilonProfile(config, series, positive, undefined, ["fee", "fees" as AxisId]), expected);
+  assert.throws(() => epsilonProfile(config, {}, positive, undefined, ["fees" as AxisId]), expected);
+});
+
+test("#163 an unknown surface axis is rejected on either side", () => {
+  const config: RunConfig = { strategy: "buy-and-hold", start: "2024-02-01", end: "2024-04-30", universe: ["A"], fee: 0.002, slippage: 0 };
+  const lag: SurfaceAxis = { axis: "lag", values: [0] };
+  // drop-asset is an epsilon axis but has no numeric values to put on a surface.
+  for (const name of ["fees", "drop-asset"]) {
+    const bad = { axis: name, values: [1] } as unknown as SurfaceAxis;
+    const expected = { message: `Unknown surface axis "${name}". Valid axes: fee, slippage, lag, window.` };
+    assert.throws(() => survivalSurface(config, {}, positive, undefined, { x: bad, y: lag }), expected);
+    assert.throws(() => survivalSurface(config, {}, positive, undefined, { x: lag, y: bad }), expected);
+  }
 });

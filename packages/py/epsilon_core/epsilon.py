@@ -385,6 +385,9 @@ def epsilon_profile(
     axes: tuple[str, ...] | list[str] = AXES,
 ) -> dict[str, Any]:
     """Compute the breaking-distance ε* profile across the requested axes."""
+    for axis in axes:
+        if axis not in AXES:
+            raise ValueError(f'Unknown epsilon axis "{axis}". Valid axes: {", ".join(AXES)}.')
     probe = make_probe(series, rule, strategy)
     baseline = probe.check(base)
     baseline_pass = baseline["pass"] is True
