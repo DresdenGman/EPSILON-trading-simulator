@@ -68,6 +68,10 @@ const usageErrors: [args: string[], message: RegExp][] = [
   [["run", CLAIM, "--out="], /--out needs a file name/],
   [["run", CLAIM, "other.claim.json"], /unexpected argument "other\.claim\.json" after run/],
   [["quickstart", CLAIM], /unexpected argument .* after quickstart/],
+  [["run"], /^error: run needs a claim file\n$/],
+  [["run", "--fail-on", "rejected"], /^error: run needs a claim file\n$/],
+  [["verify"], /^error: verify needs an artifact file\n$/],
+  [["bogus", "x"], /^error: unknown command "bogus"\n$/],
 ];
 for (const [args, message] of usageErrors) {
   test(`exit code 2 before anything runs: ${args.join(" ").replace(CLAIM, "claim.json")}`, () => {

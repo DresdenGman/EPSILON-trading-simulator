@@ -28,6 +28,10 @@ function parseCommandLine() {
   for (const name of ["out", "csv", "summary"] as const) {
     if (values[name] === "") throw new UsageError(`--${name} needs a file name`);
   }
+  if (command === undefined) return { values, command, files };
+  const needs: Record<string, string> = { quickstart: "", run: "a claim file", verify: "an artifact file", prosecute: "an artifact file", badge: "an artifact file" };
+  if (!Object.hasOwn(needs, command)) throw new UsageError(`unknown command "${command}"`);
+  if (needs[command] && !files[0]) throw new UsageError(`${command} needs ${needs[command]}`);
   const limit = { quickstart: 0, run: 1, prosecute: 1, badge: 1 }[command];
   if (limit !== undefined && files.length > limit) throw new UsageError(`unexpected argument "${files[limit]}" after ${command}`);
   return { values, command, files };
