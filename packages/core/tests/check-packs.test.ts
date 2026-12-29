@@ -19,7 +19,8 @@ test("committed data packs pass verification", () => {
   const result = runCheck();
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.match(result.stdout, new RegExp(`PASS ${FIXTURE_FILE}`));
-  assert.match(result.stdout, /Verified 1 data pack\(s\)/);
+  assert.match(result.stdout, /PASS synthetic-membership-001\.json/);
+  assert.match(result.stdout, /Verified 2 data pack\(s\)/);
 });
 
 test("check fails with file name and hash mismatch when one close value is edited", () => {

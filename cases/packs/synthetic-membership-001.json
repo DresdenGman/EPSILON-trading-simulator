@@ -1,0 +1,126 @@
+{
+  "manifest": {
+    "adjustment_policy": "Unadjusted synthetic closes",
+    "approved_for_public_use": true,
+    "coverage_end": "2025-02-14",
+    "coverage_start": "2025-02-03",
+    "dataset_id": "synthetic-membership-001",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "limitations": [
+      "Synthetic data only: not market history and not evidence about any security.",
+      "Membership is simulated: it does not describe any real index or universe.",
+      "No delisting return is modelled: SYND has no rows after its exit date 2025-02-06, and its last close is not an exit price.",
+      "The membership file is not part of this pack, so the pack hash does not cover it and the engine does not apply it."
+    ],
+    "name": "Synthetic membership fixture pack (not market data, simulated membership)",
+    "provenance": "Hand-picked synthetic closes for three fake symbols (SYNC, SYND, SYNE). The simulated membership events are in the separate file synthetic-membership-001.membership.csv.",
+    "sha256": "eab05c911c6281e9321ebb4f194cd8c0420b6c320ba6e95548f66a38843f5660",
+    "source": "Generated constants for CI verification",
+    "universe_definition": "Simulated membership of three fake symbols: SYNC stays for the whole window, SYND exits on 2025-02-06 as a simulated delisting, SYNE enters on 2025-02-11"
+  },
+  "series": {
+    "SYNC": [
+      [
+        "2025-02-03",
+        80
+      ],
+      [
+        "2025-02-04",
+        80.6
+      ],
+      [
+        "2025-02-05",
+        79.9
+      ],
+      [
+        "2025-02-06",
+        80.4
+      ],
+      [
+        "2025-02-07",
+        81.2
+      ],
+      [
+        "2025-02-10",
+        81
+      ],
+      [
+        "2025-02-11",
+        81.7
+      ],
+      [
+        "2025-02-12",
+        82.3
+      ],
+      [
+        "2025-02-13",
+        81.9
+      ],
+      [
+        "2025-02-14",
+        82.5
+      ]
+    ],
+    "SYND": [
+      [
+        "2025-02-03",
+        20
+      ],
+      [
+        "2025-02-04",
+        18.5
+      ],
+      [
+        "2025-02-05",
+        15.2
+      ],
+      [
+        "2025-02-06",
+        12.75
+      ]
+    ],
+    "SYNE": [
+      [
+        "2025-02-03",
+        40
+      ],
+      [
+        "2025-02-04",
+        40.3
+      ],
+      [
+        "2025-02-05",
+        41
+      ],
+      [
+        "2025-02-06",
+        40.8
+      ],
+      [
+        "2025-02-07",
+        41.5
+      ],
+      [
+        "2025-02-10",
+        42.1
+      ],
+      [
+        "2025-02-11",
+        41.9
+      ],
+      [
+        "2025-02-12",
+        42.6
+      ],
+      [
+        "2025-02-13",
+        43
+      ],
+      [
+        "2025-02-14",
+        42.7
+      ]
+    ]
+  }
+}

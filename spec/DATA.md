@@ -21,6 +21,39 @@ symbols, trailing newline, no timestamps). Rows are validated through
 on stderr so it can be staged before approval, while any other failure exits 1
 with no output file.
 
+## Membership file
+
+A membership file is a separate CSV that lists when symbols enter and leave a
+universe. It is not part of the `DataPack` format or its hash, and the engine
+does not apply it when selecting symbols. `parseMembershipCsv` reads it and
+`membersAsOf` resolves it; see [UNIVERSE.md](UNIVERSE.md) for the draft contract
+on real historical coverage.
+
+The header is `date,symbol,action`, followed by one event per row:
+
+| Column | Accepted value |
+|---|---|
+| `date` | calendar date as `YYYY-MM-DD` |
+| `symbol` | uppercase, starts with a letter, then letters, digits, `.` or `-`, up to 10 characters |
+| `action` | `in` (enters) or `out` (leaves), lowercase |
+
+- An event takes effect on its date: a symbol is a member on its `in` date and
+  is no longer a member on its `out` date.
+- Rows may be in any order. A symbol may have only one event per date, and an
+  `out` for a symbol that is not a member is an error. A symbol may re-enter.
+- A UTF-8 byte order mark, CRLF line endings, blank lines and spaces around
+  values are accepted. Quoted values are not.
+
+**No look-ahead:** `membersAsOf(events, date)` uses only events dated on or
+before `date`, so later events never change an earlier answer.
+
+[synthetic-membership-001.membership.csv](../cases/packs/synthetic-membership-001.membership.csv)
+is an example for the pack
+[synthetic-membership-001.json](../cases/packs/synthetic-membership-001.json).
+Its symbols and prices are synthetic and its membership is simulated. It does
+not cover any real index. The prices of the delisted symbol stop at its exit
+date, and no delisting return is modelled.
+
 ## CSP-v1
 
 Per ticker: `s = int(sha256(ticker)[0:8], big-endian)`; base price
