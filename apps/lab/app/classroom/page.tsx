@@ -20,7 +20,10 @@ function download(name: string, text: string, type = "application/json") {
 }
 
 async function readJson<T>(file: File | undefined): Promise<T | null> {
-  return file ? JSON.parse(await file.text()) as T : null;
+  if (!file) return null;
+  const parsed: unknown = JSON.parse(await file.text());
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Expected a JSON object.");
+  return parsed as T;
 }
 
 function randomSalt() {
@@ -115,7 +118,7 @@ function Student() {
     <section className="classroom-panel">
       <p className="eyebrow">02 / Student · submit</p>
       <h2>Answer with evidence, not with a return.</h2>
-      <label className="file-input">Assignment file<input type="file" accept="application/json" onChange={async (event) => { try { setAssignment(await readJson<Assignment>(event.target.files?.[0])); setArtifact(null); } catch { setError("That file is not an assignment."); } }} /></label>
+      <label className="file-input">Assignment file<input type="file" accept="application/json" onChange={async (event) => { const file = event.target.files?.[0]; try { setAssignment(await readJson<Assignment>(file)); setArtifact(null); setError(""); } catch { setAssignment(null); setArtifact(null); setError(file ? `${file.name}: That file is not an assignment.` : "That file is not an assignment."); } }} /></label>
       {assignment ? (
         <>
           <p><strong>{assignment.title}</strong> · join code {joinCode(assignment)} · {assignment.universe.join(", ")} · {assignment.start} → {assignment.end} · due {assignment.deadline}</p>
@@ -143,20 +146,46 @@ function Grader() {
   const [rows, setRows] = useState<Array<{ student: string; grade: Grade; artifactHash: string }>>([]);
   const [error, setError] = useState("");
 
+  const loadAssignment = async (file: File | undefined) => {
+    try {
+      setAssignment(await readJson<Assignment>(file));
+      setRows([]);
+      setError("");
+    } catch {
+      setAssignment(null);
+      setRows([]);
+      setError(file ? `${file.name}: That file is not an assignment.` : "That file is not an assignment.");
+    }
+  };
+
+  const loadReveal = async (file: File | undefined) => {
+    try {
+      setReveal(await readJson<HiddenReveal>(file));
+      setRows([]);
+      setError("");
+    } catch {
+      setReveal(null);
+      setRows([]);
+      setError(file ? `${file.name}: That file is not a hidden set.` : "That file is not a hidden set.");
+    }
+  };
+
   const gradeAll = async (files: FileList | null) => {
     if (!assignment || !files) return;
     setError("");
-    if (reveal && !verifyReveal(assignment, reveal)) { setError("The hidden-set file does not match this assignment's commitment."); return; }
+    if (reveal && !verifyReveal(assignment, reveal)) { setRows([]); setError("The hidden-set file does not match this assignment's commitment."); return; }
     const next: typeof rows = [];
+    const failures: string[] = [];
     for (const file of Array.from(files)) {
       try {
         const submission = JSON.parse(await file.text()) as EvidenceV3;
         const range = defaultDataRange(submission.config, [...submission.perturbations, ...(reveal?.perturbations ?? [])]);
         const { series } = syntheticData(submission.config.universe, range.from, range.to);
         next.push({ student: file.name.replace(/\.json$/i, ""), grade: grade(assignment, submission, series, reveal ?? undefined), artifactHash: submission.artifactHash ?? "" });
-      } catch (caught) { setError(`${file.name}: ${caught instanceof Error ? caught.message : "not a v3 artifact"}`); }
+      } catch (caught) { failures.push(`${file.name}: ${caught instanceof Error ? caught.message : "not a v3 artifact"}`); }
     }
     setRows(next);
+    if (failures.length) setError(failures.join("\n"));
     if (next.length) void recordImpactEvent("classroom_graded", { detail: { mode: reveal ? "revealed" : "open" } });
   };
 
@@ -166,8 +195,8 @@ function Grader() {
       <h2>Grade the reasoning. Reveal the hidden set.</h2>
       <p>Grading runs in this browser and is deterministic: the same files give the same gradebook on any machine. Name each submission file after the student.</p>
       <div className="config-grid">
-        <label className="file-input">Assignment<input type="file" accept="application/json" onChange={async (event) => setAssignment(await readJson<Assignment>(event.target.files?.[0]))} /></label>
-        <label className="file-input">Hidden set (optional, after the deadline)<input type="file" accept="application/json" onChange={async (event) => setReveal(await readJson<HiddenReveal>(event.target.files?.[0]))} /></label>
+        <label className="file-input">Assignment<input type="file" accept="application/json" onChange={(event) => void loadAssignment(event.target.files?.[0])} /></label>
+        <label className="file-input">Hidden set (optional, after the deadline)<input type="file" accept="application/json" onChange={(event) => void loadReveal(event.target.files?.[0])} /></label>
         <label className="file-input">Submissions<input type="file" multiple accept="application/json" disabled={!assignment} onChange={(event) => void gradeAll(event.target.files)} /></label>
       </div>
       {error ? <p className="field-error">{error}</p> : null}
