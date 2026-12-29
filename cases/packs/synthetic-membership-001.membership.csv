@@ -1,0 +1,5 @@
+date,symbol,action
+2025-02-03,SYNC,in
+2025-02-03,SYND,in
+2025-02-06,SYND,out
+2025-02-11,SYNE,in
