@@ -47,10 +47,17 @@ for claim in "${claims[@]}"; do
 done
 
 if [[ -n "${VERIFY:-}" ]]; then
-  # shellcheck disable=SC2206
-  files=($VERIFY)
-  for file in "${files[@]}"; do
-    if ! node "$cli" verify "$file"; then echo "::error file=$file::evidence artifact does not verify"; status=1; fi
+  read -r -a verify_patterns <<< "$VERIFY"
+  for pattern in "${verify_patterns[@]}"; do
+    # shellcheck disable=SC2206
+    files=($pattern)
+    if [[ ${#files[@]} -eq 0 ]]; then
+      echo "::error::verify pattern '$pattern' matched no files"; status=1
+      continue
+    fi
+    for file in "${files[@]}"; do
+      if ! node "$cli" verify "$file"; then echo "::error file=$file::evidence artifact does not verify"; status=1; fi
+    done
   done
 fi
 
