@@ -118,6 +118,11 @@ export function grade(assignment: Assignment, submission: EvidenceV3, series: Se
 
 export function gradebookCsv(rows: Array<{ student: string; grade: Grade; artifactHash: string }>): string {
   const ids = rows[0]?.grade.criteria.map((item) => item.id) ?? [];
-  const escape = (value: string) => /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+  const escape = (value: string) => {
+    // A leading =, +, - or @ (even after whitespace) is a spreadsheet formula;
+    // a leading apostrophe keeps the name as plain text when opened.
+    const safe = /^[=+\-@]/.test(value.trimStart()) ? `'${value}` : value;
+    return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+    };
   return [["student", "total", "max", ...ids, "artifactHash"].join(","), ...rows.map((row) => [escape(row.student), row.grade.total, row.grade.max, ...ids.map((id) => row.grade.criteria.find((item) => item.id === id)?.earned ?? ""), row.artifactHash].join(","))].join("\n");
 }

@@ -117,6 +117,21 @@ test("classroom grading is deterministic and rewards discipline, not return", ()
     assert.equal(grade(assignment, submission, series).criteria.find((item) => item.id === "falsifiable")?.earned, 0, JSON.stringify(impossibleRule));
   }
   assert.match(gradebookCsv([{ student: "Ann, B", grade: after, artifactHash: artifact.artifactHash }]), /^student,total,max/);
+  for (const [student, field] of [
+    ["Ann", "Ann"],
+    ["Ann, B", '"Ann, B"'],
+    ['Ann "Q"', '"Ann ""Q"""'],
+    ["Ann\rB", '"Ann\rB"'],
+    ["=2+5", "'=2+5"],
+    ["+2+5", "'+2+5"],
+    ["-2+5", "'-2+5"],
+    ["@SUM(A1)", "'@SUM(A1)"],
+    ["\t=2+5", "'\t=2+5"],
+    [" =2+5", "' =2+5"],
+  ] as const) {
+    const row = gradebookCsv([{ student, grade: after, artifactHash: artifact.artifactHash }]).split("\n")[1];
+    assert.ok(row.startsWith(`${field},`), `${JSON.stringify(student)} -> ${JSON.stringify(row)}`);
+  }
 });
 
 test("crisis challenge: scores, references and stress are consistent", () => {
