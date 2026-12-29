@@ -137,16 +137,18 @@ def apply_perturbation(base: dict, series: dict, perturbation: dict, seed: int =
             if all(edit.get(key) is None for key in ("fee", "slippage", "minFee")):
                 raise ValueError("A cost edit must set at least one of fee, slippage or minFee.")
             for key, label in (("fee", "fee"), ("slippage", "slippage"), ("minFee", "min fee")):
-                if key in edit:
-                    if not (math.isfinite(edit[key]) and 0 <= edit[key] <= 1000):
+                value = edit.get(key)
+                if value is not None:
+                    if isinstance(value, bool) or not (math.isfinite(value) and 0 <= value <= 1000):
                         raise ValueError(f"{key} multiplier must be between 0 and 1000.")
-                    config[key] = base.get(key, 0) * edit[key]
-                    changed.append(f"{label} ×{_fmt(edit[key])}")
+                    config[key] = (base.get(key) or 0) * value
+                    changed.append(f"{label} ×{_fmt(value)}")
         elif category == "timing":
-            if not float(edit["lag"]).is_integer() or not 0 <= edit["lag"] <= 20:
+            if not _integer(edit["lag"]) or not 0 <= edit["lag"] <= 20:
                 raise ValueError("lag must be an integer 0–20.")
-            config["lag"] = (base.get("lag") or 0) + edit["lag"]
-            changed.append(f"signal lag +{edit['lag']} bar{'' if edit['lag'] == 1 else 's'}")
+            lag = int(edit["lag"])
+            config["lag"] = (base.get("lag") or 0) + lag
+            changed.append(f"signal lag +{lag} bar{'' if lag == 1 else 's'}")
         elif category == "window":
             if not _integer(edit["shiftDays"]) or abs(edit["shiftDays"]) > 730:
                 raise ValueError("shiftDays must be an integer within ±730.")
