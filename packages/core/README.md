@@ -33,9 +33,12 @@ copy the file and edit the rule and the accompanying falsification text together
 }
 ```
 
-`verify` checks the evidence ID and artifact hash. A match confirms integrity
-even when the claim fails. `prosecute` prints the case against the claim, and
-`badge` writes an SVG to standard output.
+`verify` checks the evidence ID and artifact hash. For a v3 artifact it also
+checks every Ed25519 signature attached to the artifact, and exits with status
+1 if a hash or any signature fails. An artifact without signatures still passes,
+with only its hash checked. A match confirms integrity even when the claim
+fails. `prosecute` prints the case against the claim, and `badge` writes an SVG
+to standard output.
 
 | Option | Effect |
 | --- | --- |
