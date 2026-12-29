@@ -64,7 +64,13 @@ h3.block-heading { font-size:.62rem; color:var(--muted); font-family:var(--font-
 
 .surface-grid { display:grid; gap:3px; align-items:center; }
 .surface-label { color:#7f817a; font:.56rem/1 var(--font-geist-mono),monospace; text-align:center; }
-.surface-cell { aspect-ratio:1.6; min-height:16px; }
+.surface-cell { aspect-ratio:1.6; min-height:16px; scroll-margin-block:5rem; }
+.surface-cell:focus-visible { outline:2px solid var(--ink); outline-offset:-2px; }
+.surface-grid:not([data-dismissed]) .surface-cell:focus-visible .sr-only {
+  position:fixed; inset:auto 1rem 1rem; z-index:15; margin:0 auto; padding:.6rem .85rem;
+  width:max-content; max-width:calc(100vw - 2rem); height:auto; white-space:normal; clip:auto; clip-path:none;
+  background:var(--ink); color:var(--paper); font:.78rem/1.4 var(--font-geist-mono),monospace;
+}
 .cell-pass { background:rgb(77 217 192 / 55%); }.cell-fail { background:rgb(255 139 93 / 65%); }.cell-null { background:#262824; }
 
 .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(16rem,1fr)); gap:1rem; }

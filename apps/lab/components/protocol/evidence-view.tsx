@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   charges, describeAxis, describeRule, publicKeyFingerprint, redTeam, verifyEvidence, verifySignature,
-  type AxisProfile, type EpsilonProfile, type EvidenceV3, type Metric, type Perturbation, type RunResult, type StatisticsBlock, type SurvivalSurface,
+  type AxisProfile, type EpsilonProfile, type EvidenceV3, type Metric, type Perturbation, type RunResult, type StatisticsBlock, type SurfaceAxis, type SurvivalSurface,
 } from "../../lib/core";
 
 export const RUN_COLORS = ["#f5f5f0", "#a88cff", "#ff8b5d", "#4dd9c0", "#ffc857", "#ef5da8", "#7fb3ff", "#c3e88d", "#f78c6c", "#89ddff", "#ffcb6b", "#c792ea"];
@@ -102,18 +102,68 @@ export function EpsilonProfileView({ profile }: { profile: EpsilonProfile }) {
   );
 }
 
-export function SurfaceView({ surface }: { surface: SurvivalSurface }) {
+export function SurfaceView({ surface, metric }: { surface: SurvivalSurface; metric: Metric }) {
   const label = (axis: string, value: number) => axis === "lag" ? `+${value}` : axis === "window" ? `${value}d` : `${value}×`;
+  const metricName = metric === "sharpe" ? "Annualized Sharpe" : metric === "max_drawdown" ? "Maximum drawdown" : "Net total return";
+  const columns = surface.x.values.length;
+  const last = columns * surface.cells.length - 1;
+  const [cursor, setCursor] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
+  const active = Math.min(cursor, last);
+
+  function coordinate({ axis, values }: SurfaceAxis, index: number) {
+    const value = values[index];
+    const name = AXIS_NAMES[axis];
+    if (axis === "window") return `${name} ${value} day${Math.abs(value) === 1 ? "" : "s"}`;
+    if (axis === "lag") return `${name} +${value} bar${value === 1 ? "" : "s"}`;
+    return `${name} ${label(axis, value)}`;
+  }
+
+  // Keep one Tab stop even on large surfaces. Arrow keys stay in the current row or column.
+  function navigate(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.metaKey || event.shiftKey) return;
+    const column = active % columns;
+    let target = active;
+    switch (event.key) {
+      case "ArrowLeft": if (column > 0) target--; break;
+      case "ArrowRight": if (column < columns - 1) target++; break;
+      case "ArrowUp": target -= columns; break;
+      case "ArrowDown": target += columns; break;
+      case "Home": target = event.ctrlKey ? 0 : active - column; break;
+      case "End": target = event.ctrlKey ? last : active - column + columns - 1; break;
+      case "Escape": setDismissed(true); return;
+      default: return;
+    }
+    event.preventDefault();
+    event.currentTarget.querySelectorAll<HTMLElement>('[role="gridcell"]')[target]?.focus();
+  }
+
   return (
     <section className="surface-view" aria-label="Survival surface">
       <div className="block-heading"><p className="eyebrow">Survival surface</p><h3>{AXIS_NAMES[surface.x.axis]} × {AXIS_NAMES[surface.y.axis]} — {Math.round(surface.survivalRate * 100)}% of {surface.evaluated} cells pass</h3></div>
-      <div className="surface-grid" style={{ gridTemplateColumns: `4rem repeat(${surface.x.values.length}, minmax(0, 1fr))` }}>
-        <span />
-        {surface.x.values.map((value) => <span key={`x${value}`} className="surface-label">{label(surface.x.axis, value)}</span>)}
+      <div className="surface-grid" role="grid" aria-label="Survival surface" aria-readonly="true"
+        aria-description="Use the arrow keys to move between cells." onKeyDown={navigate}
+        data-dismissed={dismissed || undefined} style={{ gridTemplateColumns: `4rem repeat(${columns}, minmax(0, 1fr))` }}>
+        <div role="row" style={{ display: "contents" }}>
+          <span role="columnheader"><span className="sr-only">{AXIS_NAMES[surface.y.axis]}</span></span>
+          {surface.x.values.map((value) => <span role="columnheader" key={`x${value}`} className="surface-label">{label(surface.x.axis, value)}</span>)}
+        </div>
         {surface.cells.map((row, y) => (
-          <div key={`r${y}`} className="surface-row" style={{ display: "contents" }}>
-            <span className="surface-label">{label(surface.y.axis, surface.y.values[y])}</span>
-            {row.map((cell, x) => <span key={`c${x}`} className={`surface-cell ${cell.pass === null ? "cell-null" : cell.pass ? "cell-pass" : "cell-fail"}`} title={`${label(surface.x.axis, surface.x.values[x])}, ${label(surface.y.axis, surface.y.values[y])}: ${cell.metric === null ? "error" : cell.metric.toFixed(3)}`} />)}
+          <div key={`r${y}`} className="surface-row" role="row" style={{ display: "contents" }}>
+            <span role="rowheader" className="surface-label">{label(surface.y.axis, surface.y.values[y])}</span>
+            {row.map((cell, x) => {
+              const index = y * columns + x;
+              const result = cell.pass === null ? "Not evaluated" : cell.pass ? "Pass" : "Fail";
+              const value = cell.metric === null ? "unavailable" : `${cell.metric.toFixed(3)}${metric === "sharpe" ? "" : "%"}`;
+              const description = `${coordinate(surface.x, x)}, ${coordinate(surface.y, y)}. ${result}. ${metricName} ${value}`;
+              return (
+                <span key={`c${x}`} className={`surface-cell ${cell.pass === null ? "cell-null" : cell.pass ? "cell-pass" : "cell-fail"}`}
+                  role="gridcell" title={description} tabIndex={index === active ? 0 : -1}
+                  onFocus={() => { setCursor(index); setDismissed(false); }}>
+                  <span className="sr-only">{description}</span>
+                </span>
+              );
+            })}
           </div>
         ))}
       </div>
@@ -239,7 +289,7 @@ export function EvidenceView({ artifact, onAdopt, permalink, actions, note }: { 
         <div><span>Nearest failure</span><strong>{artifact.verdict.nearestFailure ? artifact.verdict.nearestFailure.label : "none"}</strong></div>
       </div>
       {artifact.epsilon ? <EpsilonProfileView profile={artifact.epsilon} /> : null}
-      {artifact.surface ? <SurfaceView surface={artifact.surface} /> : null}
+      {artifact.surface ? <SurfaceView surface={artifact.surface} metric={metric} /> : null}
       {artifact.statistics ? <StatisticsView statistics={artifact.statistics} metric={metric} /> : null}
       <ProsecutorView artifact={artifact} onAdopt={onAdopt} />
       <IntegrityView artifact={artifact} permalink={permalink} />
