@@ -359,7 +359,7 @@ export default function LabPage() {
             </div>
             {metric === "max_drawdown" ? <p className="field-note">Drawdown is 0% or negative (for example, -15 for a 15% drawdown limit; use &gt; -15 or ≥ -15).</p> : null}
             {ruleIssue ? <div className="field-error" role="alert">{ruleIssue}</div> : null}
-            <p>{thresholdField.error ?? describeRule(rule)}</p>
+            {thresholdField.error ? null : <p>{describeRule(rule)}</p>}
           </fieldset>
 
           <label>Data<select disabled={disabled} value={dataMode} onChange={(event) => { setDataMode(event.target.value as DataMode); setLoaded(null); }}>
