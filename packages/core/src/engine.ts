@@ -90,12 +90,17 @@ export function runEngine(config: RunConfig, series: Series, strategySpec?: Stra
   const strategy = compile(config, strategySpec);
   const universe = config.universe;
   if (!universe.length) throw new EngineError("The universe is empty.");
+  if (new Set(universe).size !== universe.length) throw new EngineError("universe must not contain duplicate symbols.");
   for (const symbol of universe) if (!series[symbol]?.length) throw new EngineError(`No bars for ${symbol}.`);
   const lag = config.lag ?? 0;
   if (!Number.isInteger(lag) || lag < 0 || lag > 20) throw new EngineError("lag must be an integer from 0 to 20.");
+  if (!Number.isFinite(config.fee) || config.fee < 0) throw new EngineError("fee must be a finite, non-negative number.");
+  if (!Number.isFinite(config.slippage) || config.slippage < 0) throw new EngineError("slippage must be a finite, non-negative number.");
   const minFee = config.minFee ?? 0;
+  if (!Number.isFinite(minFee) || minFee < 0) throw new EngineError("minFee must be a finite, non-negative number.");
   const capital = config.capital ?? 100_000;
-  if (minFee > 0 && !(capital > 0)) throw new EngineError("minFee requires positive capital.");
+  if (!Number.isFinite(capital) || capital < 0) throw new EngineError("capital must be a finite, non-negative number.");
+  if (minFee > 0 && capital === 0) throw new EngineError("capital must be positive when minFee is set.");
 
   const traded = strategy.assets === "first" ? new Set([universe[0]]) : new Set(universe);
   const dates = sharedDates(universe, series, config.start, config.end);
