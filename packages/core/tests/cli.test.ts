@@ -429,3 +429,18 @@ test("the claim file csv field resolves the symbol the same way", () => {
   assert.equal(multi.result.stderr.trim(), 'error: prices.csv has no symbol column, but the claim uses SPY, QQQ. Add a "symbol" column.');
   assert.equal(multi.artifact, null);
 });
+
+for (const command of ["verify", "prosecute", "badge"]) {
+  for (const [shape, text] of [["null", "null"], ["an empty object", "{}"], ["an array", "[]"]] as const) {
+    test(`${command} says a file holding ${shape} is not an evidence artifact`, (t) => {
+      const dir = mkdtempSync(join(tmpdir(), "epsilon-notevidence-"));
+      t.after(() => rmSync(dir, { recursive: true, force: true }));
+      const file = join(dir, "artifact.json");
+      writeFileSync(file, text);
+      const { status, stdout, stderr } = runCli(command, file);
+      assert.notEqual(status, 0);
+      assert.doesNotMatch(stderr, /Cannot read properties/);
+      assert.match(`${stdout}${stderr}`, /epsilon.evidence.v3/);
+    });
+  }
+}
