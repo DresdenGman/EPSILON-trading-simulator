@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ProtocolHeader } from "../../components/protocol/protocol-shell";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   AXES, DEFAULT_SURFACE, csvProvenance, describeRule, draftFromText, encodePortable, extendedSet, forkLineage, isRule, openDataPack, parseCsv, registerCustom, ruleError,
   standardSetV1, STDLIB, TAIL_PRESETS, compileStrategy, type AxisId, type DataPack, type DataProvenance, type Draft, type EvidenceV3,
@@ -13,6 +13,7 @@ import { signInBrowser } from "../../lib/signing";
 import { recordImpactEvent } from "../../components/impact-tracker";
 import { EvidenceView } from "../../components/protocol/evidence-view";
 import { fieldNote } from "../../lib/field-note";
+import { copyText } from "../../lib/clipboard";
 import { NumberField } from "../../components/protocol/number-field";
 import { parseNumberField, THRESHOLD_RANGE } from "../../lib/number-field";
 import { load, save, TRIALS_KEY, type StorageLike } from "../../lib/trial-ledger-storage";
@@ -79,7 +80,7 @@ export default function LabPage() {
   const [pending, setPending] = useState(false);
   const [locked, setLocked] = useState(false);
   const [permalink, setPermalink] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<ReactNode>("");
 
   const symbols = useMemo(() => universe.split(",").map((item) => item.trim().toUpperCase()).filter(Boolean), [universe]);
   const thresholdField = parseNumberField("Threshold", threshold, THRESHOLD_RANGE);
@@ -300,9 +301,18 @@ export default function LabPage() {
   async function portableLink() {
     if (!evidence) return;
     const url = `${window.location.origin}/e/view#${await encodePortable(evidence)}`;
-    await navigator.clipboard.writeText(url).catch(() => undefined);
+    const copied = await copyText(url);
     setPermalink(url);
-    setNotice("Portable link copied. It contains the whole artifact; nothing is stored on a server.");
+    setNotice(copied
+      ? "Portable link copied. It contains the whole artifact; nothing is stored on a server."
+      : "The browser did not allow copying. Select the link next to Permalink further down to copy it.");
+  }
+
+  async function copyBadge(link: string) {
+    const markdown = `[![ε-evidence](${link}/badge.svg)](${link})`;
+    setNotice(await copyText(markdown)
+      ? "Badge markdown copied."
+      : <>The browser did not allow copying. Select the badge markdown here to copy it: <code>{markdown}</code></>);
   }
 
   function loadCase001() {
@@ -455,7 +465,7 @@ export default function LabPage() {
                   <button type="button" onClick={() => void sign()}>Sign (Ed25519)</button>
                   <button type="button" onClick={() => void publish()}>Publish permalink</button>
                   <button type="button" onClick={() => void portableLink()}>Portable link</button>
-                  {permalink?.includes("/e/") && !permalink.includes("/e/view") ? <button type="button" onClick={() => void navigator.clipboard.writeText(`[![ε-evidence](${permalink}/badge.svg)](${permalink})`)}>Copy badge markdown</button> : null}
+                  {permalink?.includes("/e/") && !permalink.includes("/e/view") ? <button type="button" onClick={() => void copyBadge(permalink)}>Copy badge markdown</button> : null}
                 </div>
               </div>
             } />

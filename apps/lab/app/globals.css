@@ -135,6 +135,7 @@ footer a:hover { color:var(--ink); }
 .table-head { color:var(--dim); font-size:.52rem; letter-spacing:.08em; text-transform:uppercase; }
 .artifact-actions { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-top:1rem; }
 .artifact-actions p { margin:0; color:var(--dim); font:.52rem/1.5 var(--font-geist-mono),monospace; text-transform:uppercase; }
+.artifact-actions p code { text-transform:none; }
 .artifact-actions>div { display:flex; gap:.55rem; }
 .artifact-actions button,.artifact-actions a { border:1px solid var(--rule); background:transparent; color:var(--ink); padding:.7rem .85rem; font-size:.68rem; cursor:pointer; white-space:nowrap; }
 .artifact-actions button:hover,.artifact-actions a:hover { border-color:var(--ink); }
