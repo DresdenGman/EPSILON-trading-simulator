@@ -19,6 +19,7 @@ label.check input { accent-color:var(--signal); }
 .inline-button:hover:not(:disabled) { border-color:var(--ink); }
 .inline-button:disabled { opacity:.45; cursor:not-allowed; }
 .field-error { margin:.8rem 0 0; color:var(--fail); font-size:.76rem; line-height:1.5; }
+.number-field-error { color:var(--fail); font:400 .72rem/1.45 var(--font-geist-sans),sans-serif; letter-spacing:0; text-transform:none; }
 .file-input input { cursor:pointer; }
 .perturb-group { margin:1rem 0 0; padding:.8rem 1rem 1rem; border:1px solid var(--rule); }
 .perturb-group legend { padding:0 .4rem; color:#b0b1ab; font:.56rem/1 var(--font-geist-mono),monospace; letter-spacing:.1em; text-transform:uppercase; }
