@@ -9,7 +9,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { badgeSvg, describeAxis, investigate, isRule, parseCsv, csvProvenance, prosecute, publicKeyFingerprint, quickstart, ruleError, verifyEvidence, verifyEvidenceV2, verifySignature, type EvidenceV3, type InvestigationInput, type Signature } from "../src/index.ts";
+import { badgeSvg, csvHasSymbolColumn, csvProvenance, describeAxis, investigate, isRule, parseCsv, prosecute, publicKeyFingerprint, quickstart, ruleError, SYMBOL_PATTERN, verifyEvidence, verifyEvidenceV2, verifySignature, type EvidenceV3, type InvestigationInput, type Signature } from "../src/index.ts";
 
 /** The command line itself is wrong: exit code 2, before anything runs. */
 class UsageError extends Error {}
@@ -121,6 +121,33 @@ async function verifyFile(file: string, prefix: string): Promise<boolean> {
   return result.ok && signaturesOk;
 }
 
+/** Series + provenance for a --csv file, naming the symbols from the claim's universe. */
+function csvData(csv: string, universe: string[]) {
+  const fileName = basename(csv);
+  const text = readFileSync(csv, "utf8");
+  let parsed: ReturnType<typeof parseCsv>;
+  if (csvHasSymbolColumn(text)) {
+    parsed = parseCsv(text);
+  } else if (universe.length > 1) {
+    throw new Error(`${fileName} has no symbol column, but the claim uses ${universe.join(", ")}. Add a "symbol" column.`);
+  } else {
+    const stem = fileName.replace(/\..*$/, "");
+    const symbol = universe[0];
+    if (symbol !== undefined && SYMBOL_PATTERN.test(stem) && stem !== symbol) {
+      throw new Error(`${fileName} has no symbol column; the file name looks like the ticker ${stem}, not ${symbol}. Rename the file or add a "symbol" column.`);
+    }
+    parsed = parseCsv(text, symbol);
+    if (symbol !== undefined) console.log(`${fileName} has no symbol column; using it as ${symbol}`);
+  }
+  if (parsed.skippedRows > 0) {
+    console.error(`note: skipped ${parsed.skippedRows} CSV ${parsed.skippedRows === 1 ? "row" : "rows"} with missing close values`);
+  }
+  const found = Object.keys(parsed.series);
+  const missing = universe.filter((item) => !found.includes(item));
+  if (missing.length) throw new Error(`${fileName} is missing ${missing.join(", ")}; found ${found.join(", ")}.`);
+  return { series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, fileName) };
+}
+
 try {
   const { values, command, files } = parseCommandLine();
   const [file] = files;
@@ -139,13 +166,7 @@ try {
       const problem = ruleError(input.rule);
       if (problem) throw new Error(problem);
       const csv = values.csv ?? (input.csv ? resolve(dirname(file), input.csv) : undefined);
-      if (csv) {
-        const parsed = parseCsv(readFileSync(csv, "utf8"), basename(csv).replace(/\..*$/, "").toUpperCase());
-        if (parsed.skippedRows > 0) {
-          console.error(`note: skipped ${parsed.skippedRows} CSV ${parsed.skippedRows === 1 ? "row" : "rows"} with missing close values`);
-        }
-        input.data = { series: parsed.series, provenance: csvProvenance(parsed.series, parsed.adjusted, basename(csv)) };
-      }
+      if (csv) input.data = csvData(csv, input.config.universe ?? []);
       const artifact = investigate(input);
       console.log(summary(artifact));
       save(artifact, values.out);
