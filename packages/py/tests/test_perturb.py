@@ -48,6 +48,23 @@ class NoOpPerturbationTests(unittest.TestCase):
                 self.assertNotEqual(result["verdict"]["verdict"], "inconclusive")
                 self.assertTrue(apply_perturbation(CONFIG, SERIES, {"id": "x", "label": "x", "edits": [edit]})["changed"])
 
+    def test_cost_edit_ignores_none_sibling_and_none_base_min_fee(self):
+        applied = apply_perturbation(
+            {**CONFIG, "minFee": None},
+            SERIES,
+            {"id": "x", "label": "x", "edits": [{"category": "cost", "fee": 5, "slippage": None, "minFee": 2}]},
+        )
+        self.assertEqual(applied["config"]["fee"], CONFIG["fee"] * 5)
+        self.assertEqual(applied["config"]["slippage"], CONFIG["slippage"])
+        self.assertEqual(applied["config"]["minFee"], 0)
+        self.assertEqual(applied["changed"], ["fee ×5", "min fee ×2"])
+
+    def test_bool_multipliers_and_lag_are_rejected(self):
+        self.assert_rejected([{"category": "cost", "fee": True}], "fee multiplier must be between 0 and 1000")
+        self.assert_rejected([{"category": "cost", "slippage": False}], "slippage multiplier must be between 0 and 1000")
+        self.assert_rejected([{"category": "timing", "lag": True}], "lag must be an integer 0–20")
+        self.assert_rejected([{"category": "timing", "lag": False}], "lag must be an integer 0–20")
+
 
 if __name__ == "__main__":
     unittest.main()
