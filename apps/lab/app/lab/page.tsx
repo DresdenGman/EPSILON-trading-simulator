@@ -16,7 +16,7 @@ import { fieldNote } from "../../lib/field-note";
 import { copyText } from "../../lib/clipboard";
 import { NumberField } from "../../components/protocol/number-field";
 import { parseNumberField, THRESHOLD_RANGE } from "../../lib/number-field";
-import { load, save, TRIALS_KEY, type StorageLike } from "../../lib/trial-ledger-storage";
+import { load, recordArtifact, saveRun, TRIALS_KEY, type StorageLike } from "../../lib/trial-ledger-storage";
 import referenceCase from "../../data/cases/historical-sensitivity-001.json";
 
 type DataMode = "synthetic" | "csv" | "pack" | "provider";
@@ -207,27 +207,27 @@ export default function LabPage() {
     const config = { strategy: strategy.id, start, end, universe: symbols, fee: feeField.value, slippage: slippageField.value, lag: lagField.value };
     const lineage = parent ? forkLineage(parent, forkChange) : undefined;
     try {
+      const local = browserStorage("localStorage");
+      // Another tab may have added trials; without localStorage, this page keeps its own count.
+      const before = local ? load(local, browserStorage("sessionStorage")) : trials;
       let artifact: EvidenceV3;
+      let after: Trial[];
       if (dataMode === "provider") {
         const response = await fetch("/api/evidence/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ claim, falsification: describeRule(rule), rule, config, strategy, perturbations, epsilon: [...axes], lineage }) });
         const payload = await response.json() as EvidenceV3 & { error?: string };
         if (!response.ok) throw new Error(payload.error ?? "Provider run failed.");
         artifact = payload;
+        after = recordArtifact(artifact, before);
       } else {
-        const local = browserStorage("localStorage");
-        // Another tab may have added trials; without localStorage, this page keeps its own count.
-        const before = local ? load(local, browserStorage("sessionStorage")) : trials;
         const result = await runInvestigation({
           claim, falsification: describeRule(rule), rule, config, strategy, perturbations,
           data: loaded && (dataMode === "csv" || dataMode === "pack") ? { series: loaded.series, provenance: loaded.provenance } : undefined,
           epsilon: [...axes], surface, nullTwin: nullSamples ? { samples: nullSamples } : false, lineage,
         }, before);
-        const fresh = local ? load(local) : before;
-        const next = [...fresh, ...result.trials.slice(before.length).filter((trial) => !fresh.some((item) => item.configHash === trial.configHash))];
         artifact = result.artifact;
-        setTrials(next);
-        save(local, next);
+        after = result.trials;
       }
+      setTrials(saveRun(local, before, after));
       setEvidence(artifact);
       setLocked(true);
       setParent(null);

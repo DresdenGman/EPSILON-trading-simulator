@@ -1,4 +1,4 @@
-import type { Trial } from "./core.ts";
+import { TrialLedger, type EvidenceV3, type Trial } from "./core.ts";
 
 export const TRIALS_KEY = "epsilon_trials_v1";
 export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -29,4 +29,22 @@ export function load(local: StorageLike | null | undefined, session?: StorageLik
 export function save(local: StorageLike | null | undefined, trials: Trial[]): void {
   if (!local) return;
   try { local.setItem(TRIALS_KEY, JSON.stringify(trials)); } catch { /* ignore */ }
+}
+
+/** The ledger after a run whose artifact was built without it, as the server route does. */
+export function recordArtifact(artifact: Pick<EvidenceV3, "config" | "strategy" | "runs" | "generatedAt">, trials: Trial[]): Trial[] {
+  const baseline = artifact.runs[0];
+  // A failed baseline has no Sharpe; investigate() does not record it either.
+  if (baseline?.status !== "succeeded") return trials;
+  const ledger = new TrialLedger(trials);
+  ledger.record(artifact.config, artifact.strategy.id, baseline.sharpe / Math.sqrt(252), baseline.observations, artifact.generatedAt);
+  return ledger.toJSON();
+}
+
+/** Save the trials a run added to `before`, keeping any that another tab stored during the run. */
+export function saveRun(local: StorageLike | null | undefined, before: Trial[], after: Trial[]): Trial[] {
+  const fresh = local ? load(local) : before;
+  const next = [...fresh, ...after.slice(before.length).filter((trial) => !fresh.some((item) => item.configHash === trial.configHash))];
+  save(local, next);
+  return next;
 }

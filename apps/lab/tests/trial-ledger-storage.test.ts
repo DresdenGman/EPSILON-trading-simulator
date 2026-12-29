@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Trial } from "../lib/core.ts";
-import { load, save, TRIALS_KEY, type StorageLike } from "../lib/trial-ledger-storage.ts";
+import { investigate, QUICKSTART_INPUT, TrialLedger, type EvidenceV3, type RunConfig, type Trial } from "../lib/core.ts";
+import { load, recordArtifact, save, saveRun, TRIALS_KEY, type StorageLike } from "../lib/trial-ledger-storage.ts";
 
 function fakeStorage(): StorageLike & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -74,4 +74,53 @@ void test("a throwing storage gives an empty ledger and does not throw on save",
   const readOnlyLocal: StorageLike = { getItem: () => null, setItem: () => { throw new Error("quota"); }, removeItem: () => undefined };
   assert.deepEqual(load(readOnlyLocal, session), [entry]);
   assert.equal(session.getItem(TRIALS_KEY), JSON.stringify([entry]));
+});
+
+const config: RunConfig = { ...QUICKSTART_INPUT.config, lag: 0 };
+
+/** An artifact as the server route returns it: built with an empty ledger and sent as JSON. */
+function serverArtifact(overrides: Partial<RunConfig> = {}): EvidenceV3 {
+  return JSON.parse(JSON.stringify(investigate({ ...QUICKSTART_INPUT, config: { ...config, ...overrides }, epsilon: false, nullTwin: false }))) as EvidenceV3;
+}
+
+function providerRun(local: StorageLike, artifact: EvidenceV3): Trial[] {
+  const before = load(local);
+  return saveRun(local, before, recordArtifact(artifact, before));
+}
+
+void test("provider runs add one trial per distinct configuration and survive a reload", () => {
+  const local = fakeStorage();
+  const artifact = serverArtifact();
+  const [recorded] = providerRun(local, artifact);
+  assert.equal(recorded.strategyId, artifact.strategy.id);
+  assert.equal(recorded.sharpePerPeriod, artifact.runs[0].sharpe / Math.sqrt(252));
+  assert.equal(recorded.observations, artifact.runs[0].observations);
+  assert.equal(recorded.at, artifact.generatedAt);
+  assert.equal(providerRun(local, serverArtifact({ fee: 0.001 })).length, 2);
+  assert.equal(providerRun(local, serverArtifact()).length, 2);
+  assert.equal(load(local).length, 2);
+});
+
+void test("a local run of a configuration first tried through the provider is not a second trial", () => {
+  const local = fakeStorage();
+  const before = providerRun(local, serverArtifact());
+  const ledger = new TrialLedger(before);
+  investigate({ ...QUICKSTART_INPUT, config, epsilon: false, nullTwin: false, ledger });
+  assert.deepEqual(saveRun(local, before, ledger.toJSON()), before);
+});
+
+void test("a provider run with a failed baseline adds no trial", () => {
+  const artifact = serverArtifact();
+  artifact.runs[0].status = "failed";
+  assert.deepEqual(recordArtifact(artifact, [trial("t1")]), [trial("t1")]);
+});
+
+void test("saveRun keeps the trials another tab stored during the run", () => {
+  const local = fakeStorage();
+  const before = [trial("t1")];
+  save(local, [...before, trial("other"), trial("t3", "same")]);
+  const next = saveRun(local, before, [...before, trial("t2"), trial("t4", "same")]);
+  assert.deepEqual(next.map((item) => item.id), ["t1", "other", "t3", "t2"]);
+  assert.deepEqual(load(local), next);
+  assert.deepEqual(saveRun(null, before, [...before, trial("t2")]), [trial("t1"), trial("t2")]);
 });
