@@ -306,6 +306,12 @@ export type CompiledStrategy = {
 
 const ID = /^[a-z0-9][a-z0-9.-]{0,63}$/;
 
+function validateParameterBounds(name: string, param: ParamSpec, value: number): void {
+  if (param.integer && !Number.isInteger(value)) throw new Error(`Parameter "${name}" must be an integer.`);
+  if (param.min !== undefined && value < param.min) throw new Error(`Parameter "${name}" must be ≥ ${param.min}.`);
+  if (param.max !== undefined && value > param.max) throw new Error(`Parameter "${name}" must be ≤ ${param.max}.`);
+}
+
 export function compileStrategy(spec: StrategySpec, overrides: Record<string, number> = {}): CompiledStrategy {
   if (!spec || typeof spec !== "object") throw new Error("Strategy must be an object.");
   if (!ID.test(spec.id ?? "")) throw new Error("Strategy id must be 1–64 lowercase letters, digits, dots or dashes.");
@@ -324,15 +330,19 @@ export function compileStrategy(spec: StrategySpec, overrides: Record<string, nu
   for (const [name, param] of Object.entries(declared)) {
     if (!/^[a-z_][a-z0-9_]{0,31}$/i.test(name) || KEYWORDS.has(name) || (SERIES_NAMES as readonly string[]).includes(name)) throw new Error(`Invalid parameter name "${name}".`);
     if (!Number.isFinite(param?.default)) throw new Error(`Parameter "${name}" needs a numeric default.`);
+    validateParameterBounds(name, param, param.default);
+    if (param.axis !== undefined && !Array.isArray(param.axis)) throw new Error(`Parameter "${name}" axis must be an array.`);
+    for (const value of param.axis ?? []) {
+      if (!Number.isFinite(value)) throw new Error(`Parameter "${name}" axis values must be finite numbers.`);
+      validateParameterBounds(name, param, value);
+    }
     params[name] = param.default;
   }
   for (const [name, value] of Object.entries(overrides)) {
     if (!(name in params)) throw new Error(`Unknown parameter override "${name}".`);
     if (!Number.isFinite(value)) throw new Error(`Override for "${name}" must be a finite number.`);
     const param = declared[name];
-    if (param.integer && !Number.isInteger(value)) throw new Error(`Parameter "${name}" must be an integer.`);
-    if (param.min !== undefined && value < param.min) throw new Error(`Parameter "${name}" must be ≥ ${param.min}.`);
-    if (param.max !== undefined && value > param.max) throw new Error(`Parameter "${name}" must be ≤ ${param.max}.`);
+    validateParameterBounds(name, param, value);
     params[name] = value;
   }
 
