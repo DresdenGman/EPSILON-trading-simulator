@@ -70,6 +70,36 @@ Public artifact or redacted supporting record:
 
 Revised inputs require a new identifier. Do not overwrite this case to improve returns. A maintainer's successful run proves the path was exercised, not external or independent confirmation.
 
+## Comparing a result with case 001
+
+Equivalent source data means the same data fingerprint, as `packages/core/src/evidence.ts` already defines it in the artifact's `data` block. A different fingerprint means the data differs, even when the configuration is identical.
+
+A difference in the six results can come from any of these causes:
+
+- **Symbols:** a different universe, or the same symbols in a different order from SPY, QQQ.
+- **Date range and warm-up:** different baseline, shifted or loaded dates, or a different warm-up start.
+- **Adjusted-close convention:** closes adjusted for splits or dividends in one source and not the other.
+- **Corporate actions:** splits or dividends applied differently or missing.
+- **Trading calendar and timezone:** different session days, holidays, or date alignment.
+- **Missing bars:** a bar present in one source and absent in the other.
+- **Data revision:** the provider revised history between the two runs.
+
+A fingerprint covers every loaded bar, so one changed or missing bar changes it. v2 and v3 fingerprints use different schemes and date ranges, so they cannot be compared with each other.
+
+No data fingerprint is publicly recorded for the September 13 run (its data fingerprint is `unavailable`). So today no result can be called a same-data rerun of that run.
+
+| Outcome | Condition | What it establishes |
+|---|---|---|
+| Blocked attempt | The six returns were not all produced | Nothing about the result; record the blocker |
+| Exact same-data rerun | Same fingerprint, this repository's engine, all values match | The procedure repeats on the same data |
+| Independent recomputation | Same fingerprint, a separately written engine, all values match | A separate implementation agrees on the same data |
+| Mismatch | Same fingerprint, at least one value differs | A disagreement to investigate and report |
+| Same-method/different-data check | The fingerprints differ, or one of them is unknown | Only the differences between the two data sets; not a reproduction |
+
+"All values match" means the six net returns are equal at the two decimals shown and the verdict is the same. For a same-method/different-data check, report the six differences and both verdicts, with no numeric pass or fail.
+
+Demonstration run D1 ([`PUBLIC_DATA_DEMONSTRATION_D1.md`](PUBLIC_DATA_DEMONSTRATION_D1.md)) is a same-method/different-data check. It is not a reproduction of case 001.
+
 ## First maintainer observation — September 13, 2026
 
 The [maintainer check](https://github.com/DresdenGman/EPSILON-trading-simulator/pull/24#issuecomment-5652344901) returned a net baseline of −7.75%, with 0/5 passing perturbations and a `rejected` verdict. Inputs were not changed after observing that result.
