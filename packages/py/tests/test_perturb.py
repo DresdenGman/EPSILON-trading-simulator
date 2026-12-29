@@ -1,4 +1,4 @@
-"""Regression tests for issue #50: perturbations that cannot stress anything must fail."""
+"""Regression tests for #50 and #157: perturbations that cannot stress anything must fail."""
 
 from __future__ import annotations
 
@@ -39,6 +39,14 @@ class NoOpPerturbationTests(unittest.TestCase):
 
     def test_empty_edits_list_is_rejected(self):
         self.assert_rejected([], "Perturbation x has no edits")
+
+    def test_unknown_universe_mode_is_rejected_even_with_a_valid_drop_symbol(self):
+        for edit in ({"category": "universe", "mode": "halve"}, {"category": "universe", "mode": "halve", "symbol": "BBB"}):
+            with self.subTest(edit=edit):
+                self.assert_rejected([edit], "Unknown universe mode")
+
+    def test_scenario_without_events_is_rejected(self):
+        self.assert_rejected([{"category": "scenario", "events": []}], "A scenario edit must include at least one event")
 
     def test_valid_cost_edit_still_runs(self):
         for edit in ({"category": "cost", "fee": 3}, {"category": "cost", "slippage": 2}, {"category": "cost", "minFee": 0}):

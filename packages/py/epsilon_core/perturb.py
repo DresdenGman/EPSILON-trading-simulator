@@ -157,15 +157,18 @@ def apply_perturbation(base: dict, series: dict, perturbation: dict, seed: int =
             config["end"] = shift_days(config["end"], shift)
             changed.append(f"window {'+' if shift >= 0 else ''}{shift}d")
         elif category == "universe":
-            if edit["mode"] == "narrow-half":
+            mode = edit.get("mode")
+            if mode == "narrow-half":
                 narrow = config["universe"][: max(1, math.ceil(len(config["universe"]) / 2))]
                 changed.append(f"{','.join(config['universe'])} → {','.join(narrow)}")
                 config["universe"] = narrow
-            else:
+            elif mode == "drop":
                 if edit["symbol"] not in config["universe"] or len(config["universe"]) < 2:
                     raise ValueError(f"Cannot drop {edit['symbol']}.")
                 config["universe"] = [symbol for symbol in config["universe"] if symbol != edit["symbol"]]
                 changed.append(f"drop {edit['symbol']}")
+            else:
+                raise ValueError("Unknown universe mode.")
         elif category == "tail":
             if edit["model"] not in ("jump", "gev", "pareto", "simple"):
                 raise ValueError("Unknown tail model.")
@@ -178,6 +181,8 @@ def apply_perturbation(base: dict, series: dict, perturbation: dict, seed: int =
             tail, seeds, quantile = edit, int(edit["seeds"]), edit["quantile"]
             changed.append(f"{edit['model']} tail p={_fmt(edit['probability'])} × {seeds} seeds (q{math.floor(quantile * 100 + 0.5)})")
         elif category == "scenario":
+            if not isinstance(edit.get("events"), list) or not edit["events"]:
+                raise ValueError("A scenario edit must include at least one event.")
             _validate_events(edit["events"])
             events.extend(edit["events"])
             changed.append(f"{len(edit['events'])} scripted event{'' if len(edit['events']) == 1 else 's'}")
