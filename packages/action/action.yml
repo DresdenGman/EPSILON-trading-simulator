@@ -14,7 +14,7 @@ inputs:
     required: false
     default: rejected
   verify:
-    description: Optional glob of existing evidence artifacts (v2 or v3) to verify; any mismatch fails the job.
+    description: Optional glob of existing evidence artifacts (v2 or v3) to verify; any mismatch or pattern matching no files fails the job.
     required: false
     default: ""
   output-dir:
