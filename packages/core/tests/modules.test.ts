@@ -140,6 +140,17 @@ test("crisis challenge: scores, references and stress are consistent", () => {
   assert.equal(flat.total, Number(((0.3 * (50 / 150) + 0.25 * 0.25 + 0.2) * 100).toFixed(2)));
 });
 
+test("crisis score: drawdown points fall from 1 at 0% to 0 at -50% or worse", () => {
+  const { metrics } = replay(crisisMarket(CRISIS_PRESETS[1]), []);
+  const scoreAt = (maxDrawdown: number) => compositeScore({ metrics: { ...metrics, maxDrawdown }, dailyReturns: [0.01, -0.01] });
+  const { drawdown: _best, ...others } = scoreAt(0).breakdown;
+  for (const [maxDrawdown, expected] of [[0, 1], [-0.25, 0.5], [-0.5, 0], [-0.8, 0]]) {
+    const { drawdown, ...rest } = scoreAt(maxDrawdown).breakdown;
+    assert.equal(drawdown.normalized, expected, `drawdown ${maxDrawdown}`);
+    assert.deepEqual(rest, others, "the other components don't change");
+  }
+});
+
 test("data modes: CSV, open packs and synthetic fingerprints", () => {
   const csv = "Date,Open,High,Low,Close,Adj Close,Volume\n2024-01-02,1,1,1,10,9.5,100\n2024-01-03,1,1,1,11,10.5,100\n";
   const parsed = parseCsv(csv, "ABC");

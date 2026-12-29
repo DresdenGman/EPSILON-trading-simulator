@@ -108,10 +108,11 @@ export function compositeScore(result: Pick<ReplayResult, "metrics" | "dailyRetu
     winRate: active.length ? (wins.length / active.length) * 100 : 0,
     profitFactor: losses > 0 ? gains / losses : gains > 0 ? 5 : 0,
   };
+  // Core stores drawdown as zero or negative; mock.py scored its size, so flip the sign.
   const breakdown = {
     return: { raw: raw.return, normalized: normalize(raw.return, -50, 100), weight: 0.3 },
     sharpe: { raw: raw.sharpe, normalized: normalize(raw.sharpe, -1, 3), weight: 0.25 },
-    drawdown: { raw: raw.drawdown, normalized: normalize(raw.drawdown, 0, 50, true), weight: 0.2 },
+    drawdown: { raw: raw.drawdown, normalized: normalize(-raw.drawdown, 0, 50, true), weight: 0.2 },
     winRate: { raw: raw.winRate, normalized: normalize(raw.winRate, 0, 100), weight: 0.15 },
     profitFactor: { raw: raw.profitFactor, normalized: normalize(raw.profitFactor, 0, 5), weight: 0.1 },
   };
