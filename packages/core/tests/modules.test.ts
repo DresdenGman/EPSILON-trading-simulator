@@ -5,7 +5,7 @@ import { fileCase, rule as ruleCase, verifyCase, type Exhibit } from "../src/cou
 import { createAssignment, grade, gradebookCsv, joinCode, syntheticAssignmentData, verifyReveal } from "../src/classroom.ts";
 import { compositeScore, crisisMarket, CRISIS_PRESETS, references, replay, stressDecisions } from "../src/crisis.ts";
 import { investigate, quickstart, defaultDataRange } from "../src/investigate.ts";
-import { syntheticData, parseCsv, csvProvenance, dataFingerprint, openDataPack, packHash, type DataPack } from "../src/data.ts";
+import { syntheticData, parseCsv, csvProvenance, dataFingerprint, openDataPack, packHash, barsFromAggregates, type DataPack } from "../src/data.ts";
 import { standardSetV1 } from "../src/perturb.ts";
 import { isClientEvent, sanitizeDetail } from "../src/impact.ts";
 import { compileStrategy } from "../src/dsl.ts";
@@ -233,4 +233,64 @@ test("impact events accept protocol names and strip anything identifying", () =>
   assert.equal(isClientEvent("evidence_verified"), true);
   assert.equal(isClientEvent("verified_historical_run"), false);
   assert.deepEqual(sanitizeDetail({ verdict: "survives", axis: "fee", email: "x@y", artifactHash: "zz" }), { verdict: "survives", axis: "fee" });
+});
+
+test("barsFromAggregates converts valid payloads and rejects bad fields or duplicate dates", () => {
+  const day1 = Date.UTC(2024, 0, 2);
+  const day2 = Date.UTC(2024, 0, 3);
+
+  // Ordinary payload with full OHLCV and omitted optional fields converts identically
+  assert.deepEqual(
+    barsFromAggregates([
+      { t: day1, o: 100, h: 105, l: 99, c: 104, v: 1200 },
+      { t: day2, c: 106 },
+    ]),
+    [
+      { date: "2024-01-02", open: 100, high: 105, low: 99, close: 104, volume: 1200 },
+      { date: "2024-01-03", open: 106, high: 106, low: 106, close: 106, volume: 0 },
+    ],
+  );
+
+  // Rows with non-positive or non-finite close continue to be skipped
+  assert.deepEqual(
+    barsFromAggregates([
+      { t: day1, c: 0 },
+      { t: day1, c: -5 },
+      { t: day1, c: Number.NaN },
+      { t: day1, c: Number.POSITIVE_INFINITY },
+      { t: day2, c: 10 },
+    ]),
+    [{ date: "2024-01-03", open: 10, high: 10, low: 10, close: 10, volume: 0 }],
+  );
+
+  // Zero volume is allowed
+  assert.deepEqual(barsFromAggregates([{ t: day1, c: 10, v: 0 }]), [
+    { date: "2024-01-02", open: 10, high: 10, low: 10, close: 10, volume: 0 },
+  ]);
+
+  // Invalid open, high, low values throw naming the field
+  for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+    assert.throws(() => barsFromAggregates([{ t: day1, o: bad, c: 10 }]), /open/);
+    assert.throws(() => barsFromAggregates([{ t: day1, h: bad, c: 10 }]), /high/);
+    assert.throws(() => barsFromAggregates([{ t: day1, l: bad, c: 10 }]), /low/);
+  }
+
+  // Inverted high/low throws naming both fields
+  assert.throws(() => barsFromAggregates([{ t: day1, o: 10, h: 9, l: 11, c: 10 }]), /high.*low/);
+
+  // Negative or non-finite volume throws naming volume
+  for (const bad of [-1, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+    assert.throws(() => barsFromAggregates([{ t: day1, c: 10, v: bad }]), /volume/);
+  }
+
+  // Invalid or out-of-range timestamps throw naming timestamp / t
+  for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, 1e20, Date.UTC(10000, 0, 1)]) {
+    assert.throws(() => barsFromAggregates([{ t: bad, c: 10 }]), /timestamp|\bt\b|date/i);
+  }
+
+  // Duplicate UTC dates throw even when millisecond timestamps differ
+  assert.throws(
+    () => barsFromAggregates([{ t: day1, c: 10 }, { t: day1 + 3_600_000, c: 11 }]),
+    /duplicate.*2024-01-02/,
+  );
 });
