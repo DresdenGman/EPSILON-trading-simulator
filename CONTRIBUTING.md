@@ -55,9 +55,9 @@ The workflows in `.github/workflows/` are the source of truth; the commands belo
 |---|---|
 | `packages/core/` | `(cd packages/core && npm ci && npm test && npm run typecheck)`<br>`node packages/core/bin/epsilon.ts quickstart --out /tmp/quickstart.json && node packages/core/bin/epsilon.ts verify /tmp/quickstart.json`<br>`node docs/media/v3/build-svgs.ts && git diff --exit-code -- docs/media/v3`<br>Then regenerate the files listed below and run the `spec/`, `cases/` and `hvp/`, and `apps/lab/` rows. |
 | `packages/py/`, `spec/` | `node spec/tools/generate-vectors.ts && git diff --exit-code -- spec/`<br>`(cd packages/py && python3 -m unittest discover -s tests -v)` |
-| `packages/action/` | `CLAIMS=packages/action/examples/ma20-synthetic.claim.json FAIL_ON=rejected VERIFY='cases/artifacts/*.json' OUTPUT_DIR=/tmp/epsilon-evidence bash packages/action/run.sh` must exit 0.<br>`CLAIMS=packages/action/examples/momentum-synthetic.claim.json FAIL_ON=rejected OUTPUT_DIR=/tmp/gate-check bash packages/action/run.sh` must exit 1. |
+| `packages/action/` | `CLAIMS=packages/action/examples/ma20-synthetic.claim.json FAIL_ON=rejected VERIFY='cases/artifacts/*.json' OUTPUT_DIR=/tmp/epsilon-evidence bash packages/action/run.sh` must exit 0.<br>`CLAIMS=packages/action/examples/momentum-synthetic.claim.json FAIL_ON=rejected OUTPUT_DIR=/tmp/gate-check bash packages/action/run.sh` must exit 1.<br>`bash packages/action/test.sh` |
 | `apps/lab/` | `(cd apps/lab && npm ci && npm run check && npm run build)` |
-| `cases/`, `hvp/` | `node cases/build.ts`, then `git status --porcelain -- cases apps/lab/data/court-bundle.json` must print nothing.<br>`node hvp/seal.ts`<br>Then the `apps/lab/` row, because the lab bundles both. |
+| `cases/`, `hvp/` | `node cases/build.ts`, then `git status --porcelain -- cases apps/lab/data/court-bundle.json` must print nothing.<br>`node hvp/seal.ts`<br>`node cases/check-packs.ts`<br>Then the `apps/lab/` row, because the lab bundles both. |
 | `teaching/` | `python3 -m unittest discover -s teaching -p test_selection_bias.py`<br>`python3 teaching/selection_bias.py --candidates 100 --seed 20261003 > /tmp/selection-report.json` |
 | Documentation only | `python3 -m unittest tools.test_english_text && python3 tools/check_english.py` |
 
