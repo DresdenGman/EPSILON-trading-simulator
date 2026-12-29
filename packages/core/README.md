@@ -54,6 +54,7 @@ Start with [investigate.ts](src/investigate.ts) to follow a claim from input to 
 | [types.ts](src/types.ts) | Shared contracts for bars, configurations and results. |
 | [investigate.ts](src/investigate.ts) | Coordinates the investigation and builds a v3 artifact. |
 | [data.ts](src/data.ts) | Loads synthetic or CSV bars and records provenance. |
+| [membership.ts](src/membership.ts) | Parses point-in-time universe membership CSVs and resolves active members. |
 | [csp.ts](src/csp.ts) | Generates deterministic CSP-v1 synthetic price series. |
 | [dates.ts](src/dates.ts) | Handles calendar arithmetic and date ranges. |
 | [pyrandom.ts](src/pyrandom.ts) | Reproduces Python's seeded random sequences. |
