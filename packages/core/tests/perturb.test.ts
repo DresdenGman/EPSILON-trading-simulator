@@ -116,3 +116,19 @@ test("#50 a valid cost edit still runs", () => {
     assert.notEqual(field.verdict.verdict, "inconclusive", JSON.stringify(edit));
   }
 });
+
+test("#157 an unknown universe mode is rejected even with a valid drop symbol", () => {
+  for (const edit of [{ category: "universe", mode: "halve" }, { category: "universe", mode: "halve", symbol: "BBB" }]) {
+    const field = field50([edit]);
+    assert.equal(field.perturbations[0].status, "failed", JSON.stringify(edit));
+    assert.match(String(field.perturbations[0].error), /Unknown universe mode/);
+    assert.equal(field.verdict.verdict, "inconclusive", JSON.stringify(edit));
+  }
+});
+
+test("#157 a scenario without events is rejected", () => {
+  const field = field50([{ category: "scenario", events: [] }]);
+  assert.equal(field.perturbations[0].status, "failed");
+  assert.match(String(field.perturbations[0].error), /A scenario edit must include at least one event/);
+  assert.equal(field.verdict.verdict, "inconclusive");
+});

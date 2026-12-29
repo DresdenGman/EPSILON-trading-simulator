@@ -23,6 +23,8 @@ passed. Both engines reject:
 - an edit whose `category` is not one of the eight categories above;
 - a `cost` edit that sets none of `fee`, `slippage` or `minFee`, for
   example because the field name is misspelled;
+- a `universe` edit whose `mode` is neither `narrow-half` nor `drop`;
+- a `scenario` edit without a non-empty `events` list;
 - a perturbation whose `edits` list is empty.
 
 An edit outside its limits fails the entire perturbation. For a tail edit,

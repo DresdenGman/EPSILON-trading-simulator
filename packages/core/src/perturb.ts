@@ -100,6 +100,7 @@ function validateEdit(edit: Edit, universe: string[]) {
     case "timing": if (!Number.isInteger(edit.lag) || edit.lag < 0 || edit.lag > 20) throw new Error("lag must be an integer 0–20."); return;
     case "window": if (!Number.isInteger(edit.shiftDays) || Math.abs(edit.shiftDays) > 730) throw new Error("shiftDays must be an integer within ±730."); return;
     case "universe":
+      if (edit.mode !== "narrow-half" && edit.mode !== "drop") throw new Error("Unknown universe mode.");
       if (edit.mode === "drop" && !universe.includes(edit.symbol)) throw new Error(`Cannot drop ${edit.symbol}: not in the universe.`);
       if (edit.mode === "drop" && universe.length < 2) throw new Error("Cannot drop the only asset.");
       return;
@@ -109,7 +110,10 @@ function validateEdit(edit: Edit, universe: string[]) {
       if (!Number.isInteger(edit.seeds) || edit.seeds < 1 || edit.seeds > 1000) throw new Error("Tail seeds must be 1–1000.");
       if (!(edit.quantile >= 0 && edit.quantile <= 1)) throw new Error("Tail quantile must be in [0, 1].");
       return;
-    case "scenario": edit.events.forEach(validateEvent); return;
+    case "scenario":
+      if (!Array.isArray(edit.events) || edit.events.length === 0) throw new Error("A scenario edit must include at least one event.");
+      edit.events.forEach(validateEvent);
+      return;
     case "regime": if (!(edit.template in REGIME_TEMPLATES)) throw new Error("Unknown regime template."); if (edit.anchor && !isIsoDate(edit.anchor)) throw new Error("Regime anchor must be an ISO date."); return;
     default: throw new Error(`Unknown perturbation category "${(edit as { category: string }).category}".`);
     case "custom":
