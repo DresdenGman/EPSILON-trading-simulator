@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import math
 import random
+import re
 from datetime import date, timedelta
 
 CSP_MODEL_VERSION = "CSP-v1"
@@ -17,9 +18,22 @@ def _constants(code: str) -> tuple[float, float, int]:
     return 50 + stable % 250, ((stable % 900) - 450) / 10_000_000, 1_000_000 + stable % 500_000
 
 
+def _parse_day(text: str) -> date:
+    # date.fromisoformat accepts YYYYMMDD only from Python 3.11 on.
+    match = re.fullmatch(r"([0-9]{4})(-?)([0-9]{2})\2([0-9]{2})", text)
+    if match is None:
+        raise ValueError(f"expected a date as YYYY-MM-DD or YYYYMMDD, got {text!r}")
+    return date(int(match[1]), int(match[3]), int(match[4]))
+
+
 def csp_history(code: str, start: str, end: str) -> list[dict]:
-    end_day = date.fromisoformat(end)
-    start_day = date.fromisoformat(start)
+    """Return the daily bars of ``code`` from ``start`` to ``end``, both included.
+
+    Each bound is a date as ``YYYY-MM-DD`` or ``YYYYMMDD``; anything else raises
+    ``ValueError``. Weekends and days before 2020-01-01 have no bar.
+    """
+    end_day = _parse_day(end)
+    start_day = _parse_day(start)
     if end_day < CSP_ANCHOR:
         return []
     base_price, drift, base_volume = _constants(code)
@@ -48,7 +62,8 @@ def csp_history(code: str, start: str, end: str) -> list[dict]:
     if end_day > last:
         last = end_day
     _memo[code] = (last, close, bars)
-    return [dict(bar) for bar in bars if start_day.isoformat() <= bar["date"] <= end]
+    first_date, last_date = start_day.isoformat(), end_day.isoformat()
+    return [dict(bar) for bar in bars if first_date <= bar["date"] <= last_date]
 
 
 def csp_series(symbols: list[str], start: str, end: str) -> dict[str, list[dict]]:
