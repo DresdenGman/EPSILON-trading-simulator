@@ -64,6 +64,33 @@ void test("corrupt JSON and non-array JSON give an empty ledger", () => {
   }
 });
 
+void test("a damaged entry cannot block a run or add a false trial", () => {
+  const local = fakeStorage();
+  const first = trial("t1");
+  const last = { ...trial("t2"), sharpePerPeriod: -0.02 };
+  local.setItem(TRIALS_KEY, JSON.stringify([
+    null, first, {}, [], "bad", { ...first, id: 1 }, { ...first, configHash: null },
+    { ...first, strategyId: false }, { ...first, at: 0 }, { ...first, sharpePerPeriod: "0" },
+    { ...first, observations: -1 }, { ...first, observations: 1.5 }, last,
+  ]));
+  const next = providerRun(local, serverArtifact());
+  assert.deepEqual(next.slice(0, 2), [first, last]);
+  assert.equal(next.length, 3);
+  assert.deepEqual(load(local), next);
+});
+
+void test("session migration stores only valid trials, in order", () => {
+  const local = fakeStorage();
+  const session = fakeStorage();
+  const entries = [trial("t1"), { ...trial("t2"), sharpePerPeriod: 0 }];
+  // JSON.parse accepts an exponent that overflows to Infinity.
+  const mixed = [null, entries[0], {}, { ...trial("bad"), sharpePerPeriod: "overflow" }, entries[1]];
+  session.setItem(TRIALS_KEY, JSON.stringify(mixed).replace('"overflow"', "1e400"));
+  assert.deepEqual(load(local, session), entries);
+  assert.deepEqual(JSON.parse(local.getItem(TRIALS_KEY) ?? "null"), entries);
+  assert.equal(session.getItem(TRIALS_KEY), null);
+});
+
 void test("a throwing storage gives an empty ledger and does not throw on save", () => {
   assert.deepEqual(load(throwingStorage, fakeStorage()), []);
   assert.deepEqual(load(fakeStorage(), throwingStorage), []);

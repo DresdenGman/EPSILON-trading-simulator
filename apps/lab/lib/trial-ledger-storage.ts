@@ -3,11 +3,20 @@ import { TrialLedger, type EvidenceV3, type Trial } from "./core.ts";
 export const TRIALS_KEY = "epsilon_trials_v1";
 export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
+function isTrial(value: unknown): value is Trial {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const trial = value as Partial<Trial>;
+  return typeof trial.id === "string" && typeof trial.configHash === "string"
+    && typeof trial.strategyId === "string" && typeof trial.at === "string"
+    && Number.isFinite(trial.sharpePerPeriod)
+    && typeof trial.observations === "number" && Number.isSafeInteger(trial.observations) && trial.observations >= 0;
+}
+
 function parseTrials(raw: string | null): Trial[] | null {
   if (raw === null) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as Trial[]) : null;
+    return Array.isArray(parsed) ? parsed.filter(isTrial) : null;
   } catch { return null; }
 }
 
@@ -20,9 +29,9 @@ export function load(local: StorageLike | null | undefined, session?: StorageLik
   let sessionRaw: string | null;
   try { sessionRaw = session.getItem(TRIALS_KEY); } catch { return []; }
   const adopted = parseTrials(sessionRaw);
-  if (!adopted || sessionRaw === null) return [];
+  if (!adopted) return [];
   // Adopt the old per-tab ledger once so it is not counted twice.
-  try { local.setItem(TRIALS_KEY, sessionRaw); session.removeItem(TRIALS_KEY); } catch { /* ignore */ }
+  try { local.setItem(TRIALS_KEY, JSON.stringify(adopted)); session.removeItem(TRIALS_KEY); } catch { /* ignore */ }
   return adopted;
 }
 
