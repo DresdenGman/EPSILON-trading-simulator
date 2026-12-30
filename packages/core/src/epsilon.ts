@@ -17,6 +17,10 @@ import type { FalsificationRule, Metric, RunConfig, Series } from "./types.ts";
 export type AxisId = "fee" | "slippage" | "lag" | "window" | "drop-asset";
 export const AXES: readonly AxisId[] = ["fee", "slippage", "lag", "window", "drop-asset"];
 
+function assertKnownAxis(kind: "epsilon" | "surface", axis: string, valid: readonly string[]): void {
+  if (!valid.includes(axis)) throw new Error(`Unknown ${kind} axis "${axis}". Valid axes: ${valid.join(", ")}.`);
+}
+
 export type AxisSample = { value: number | string; metric: number | null; pass: boolean | null; error?: string };
 
 export type AxisProfile = {
@@ -173,6 +177,7 @@ function scanDrop(probe: Probe, base: RunConfig, baselinePass: boolean): AxisPro
 }
 
 export function epsilonProfile(base: RunConfig, series: Series, rule: FalsificationRule, strategy?: StrategySpec, axes: readonly AxisId[] = AXES): EpsilonProfile {
+  for (const axis of axes) assertKnownAxis("epsilon", axis, AXES);
   const probe = makeProbe(series, rule, strategy);
   const baseline = probe.check(base);
   const baselinePass = baseline.pass === true;
@@ -220,6 +225,7 @@ export function describeAxis(profile: AxisProfile): string {
 // ---------- Two-dimensional survival surface ----------
 
 export type SurfaceAxis = { axis: "fee" | "slippage" | "lag" | "window"; values: number[] };
+const SURFACE_AXIS_IDS: ReadonlyArray<SurfaceAxis["axis"]> = ["fee", "slippage", "lag", "window"];
 export type SurvivalSurface = {
   x: SurfaceAxis;
   y: SurfaceAxis;
@@ -242,6 +248,7 @@ function applyAxis(config: RunConfig, base: RunConfig, axis: SurfaceAxis["axis"]
 }
 
 export function survivalSurface(base: RunConfig, series: Series, rule: FalsificationRule, strategy?: StrategySpec, axes = DEFAULT_SURFACE): SurvivalSurface {
+  for (const { axis } of [axes.x, axes.y]) assertKnownAxis("surface", axis, SURFACE_AXIS_IDS);
   if (axes.x.axis === axes.y.axis) throw new Error("Surface axes must differ.");
   if (axes.x.values.length * axes.y.values.length > 400) throw new Error("Surface is limited to 400 cells.");
   const probe = makeProbe(series, rule, strategy);

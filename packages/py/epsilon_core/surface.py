@@ -7,6 +7,8 @@ from .dates import shift_days
 from .engine import run_engine
 from .verdict import passes_rule
 
+SURFACE_AXES = ("fee", "slippage", "lag", "window")
+
 DEFAULT_SURFACE = {
     "x": {"axis": "fee", "values": [1, 2, 3, 5, 8, 13, 21, 34]},
     "y": {"axis": "lag", "values": [0, 1, 2, 3, 4, 5]},
@@ -36,6 +38,9 @@ def survival_surface(base: dict, series: dict, rule: dict, strategy: dict | None
     if axes is None:
         axes = DEFAULT_SURFACE
     x, y = axes["x"], axes["y"]
+    for axis in (x["axis"], y["axis"]):
+        if axis not in SURFACE_AXES:
+            raise ValueError(f'Unknown surface axis "{axis}". Valid axes: {", ".join(SURFACE_AXES)}.')
     if x["axis"] == y["axis"]:
         raise ValueError("Surface axes must differ.")
     if len(x["values"]) * len(y["values"]) > 400:

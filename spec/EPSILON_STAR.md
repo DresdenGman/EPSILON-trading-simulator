@@ -10,6 +10,8 @@ which the falsification rule stops holding.
 | window | calendar days, forward and backward | 5, 10, 15, 20, 30, 45, 60, 90, 120; then integer bisection |
 | drop-asset | assets removed | each single symbol |
 
+Both engines reject any other axis name with an error that lists the valid ones.
+
 Statuses: `breaks` (ε\* and a bracket), `unbreakable` (holds over the scanned
 range), `baseline-fails` (ε\* = 0), `not-applicable` (e.g. a zero baseline fee
 cannot be multiplied), `error` (the baseline itself could not run).
@@ -44,6 +46,7 @@ The weakest axis is the `breaks` or `baseline-fails` axis with the highest
 ## Survival surface
 
 The surface evaluates two distinct axes on a grid of at most 400 cells.
+Each axis is `fee`, `slippage`, `lag` or `window`; any other name is rejected.
 The default grid uses fee multipliers 1, 2, 3, 5, 8, 13, 21, 34 on x and
 extra lag of 0–5 bars on y. Fee and slippage values multiply the respective
 baseline costs. Lag values add bars to the baseline lag (zero if omitted).
