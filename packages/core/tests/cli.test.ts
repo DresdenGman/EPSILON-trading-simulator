@@ -448,3 +448,20 @@ for (const command of ["verify", "prosecute", "badge"]) {
     });
   }
 }
+
+test("run rejects invalid nullTwin method, samples, and blockSize with a clear error", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "epsilon-nulltwin-bad-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const [label, badNullTwin, pattern] of [
+    ["method", { method: "bootstrp" }, /Unknown null-twin method "bootstrp"/],
+    ["samples", { samples: 12.5 }, /samples.*integer/],
+    ["blockSize", { blockSize: 2.5 }, /blockSize.*integer/],
+  ] as const) {
+    const file = join(dir, `${label}.claim.json`);
+    writeFileSync(file, claimText(["SPY"], { epsilon: false, nullTwin: badNullTwin }));
+    const result = runCli("run", file);
+    assert.equal(result.status, 1, label);
+    assert.equal(result.stdout, "", label);
+    assert.match(result.stderr, pattern, label);
+  }
+});

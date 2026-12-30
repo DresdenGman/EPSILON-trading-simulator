@@ -110,6 +110,14 @@ class NullTwinRules(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unknown null method"):
             null_twin(CONFIG, {}, RULE, method="shuffle")
 
+    def test_non_integer_samples_and_block_size(self):
+        for bad in (10.5, float("nan"), float("inf"), True, "20"):
+            with self.assertRaisesRegex(ValueError, "samples.*integer"):
+                null_twin(CONFIG, {}, RULE, samples=bad)
+        for bad in (2.5, float("nan"), float("inf"), False, "5"):
+            with self.assertRaisesRegex(ValueError, "block_size.*integer"):
+                null_twin(CONFIG, {}, RULE, block_size=bad)
+
 
 if __name__ == "__main__":
     unittest.main()

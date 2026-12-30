@@ -168,6 +168,8 @@ export class TrialLedger {
 // ---------- Null twin ----------
 
 export type NullMethod = "block-bootstrap" | "sign-flip";
+export const NULL_METHODS: readonly NullMethod[] = ["block-bootstrap", "sign-flip"];
+export type NullTwinOptions = { samples?: number; method?: NullMethod; blockSize?: number; seed?: string };
 export type NullTwin = {
   method: NullMethod;
   samples: number;
@@ -180,6 +182,30 @@ export type NullTwin = {
   nullPassRate: number;
   failedSamples: number;
 };
+
+export function validateNullTwinOptions(options: NullTwinOptions = {}): { method: NullMethod; samples: number; blockSize: number; seed?: string } {
+  if (options === null || typeof options !== "object" || Array.isArray(options)) {
+    throw new Error("Invalid nullTwin options: expected an object.");
+  }
+  const method = options.method ?? "block-bootstrap";
+  if (!NULL_METHODS.includes(method)) {
+    throw new Error(`Unknown null-twin method "${String(method)}". Expected one of: ${NULL_METHODS.join(", ")}.`);
+  }
+  const rawSamples = options.samples ?? 200;
+  if (typeof rawSamples !== "number" || !Number.isInteger(rawSamples)) {
+    throw new Error(`Invalid null-twin samples ${JSON.stringify(options.samples)}: expected an integer.`);
+  }
+  const rawBlockSize = options.blockSize ?? 5;
+  if (typeof rawBlockSize !== "number" || !Number.isInteger(rawBlockSize)) {
+    throw new Error(`Invalid null-twin blockSize ${JSON.stringify(options.blockSize)}: expected an integer.`);
+  }
+  return {
+    method,
+    samples: Math.min(Math.max(rawSamples, 10), 2000),
+    blockSize: Math.min(Math.max(rawBlockSize, 1), 60),
+    seed: options.seed,
+  };
+}
 
 function surrogateBars(bars: Bar[], method: NullMethod, blockSize: number, random: () => number): Bar[] {
   if (bars.length < 3) return bars;
@@ -207,11 +233,9 @@ function surrogateBars(bars: Bar[], method: NullMethod, blockSize: number, rando
   });
 }
 
-export function nullTwin(config: RunConfig, series: Series, rule: FalsificationRule, strategy: StrategySpec | undefined, options: { samples?: number; method?: NullMethod; blockSize?: number; seed?: string } = {}): NullTwin {
-  const samples = Math.min(Math.max(options.samples ?? 200, 10), 2000);
-  const method = options.method ?? "block-bootstrap";
-  const blockSize = Math.min(Math.max(options.blockSize ?? 5, 1), 60);
-  const seed = options.seed ?? digest({ config, method, blockSize }).slice(0, 16);
+export function nullTwin(config: RunConfig, series: Series, rule: FalsificationRule, strategy: StrategySpec | undefined, options: NullTwinOptions = {}): NullTwin {
+  const { method, samples, blockSize, seed: explicitSeed } = validateNullTwinOptions(options);
+  const seed = explicitSeed ?? digest({ config, method, blockSize }).slice(0, 16);
   const value = (cfg: RunConfig, data: Series) => {
     const output = runEngine(cfg, data, strategy);
     return rule.metric === "max_drawdown" ? output.metrics.maxDrawdown * 100 : rule.metric === "sharpe" ? output.metrics.sharpe : output.metrics.totalReturn * 100;

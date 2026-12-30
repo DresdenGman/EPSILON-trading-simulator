@@ -45,6 +45,25 @@ test("null twin is deterministic and separates drift from demeaned surrogates", 
   assert.equal(flip.method, "sign-flip");
 });
 
+test("nullTwin rejects unknown methods and non-integer samples/blockSize while still clamping out-of-range integers", () => {
+  const series = { A: barsFrom("2024-01-01", Array.from({ length: 200 }, (_, i) => 0.003 + 0.01 * Math.sin(i * 1.3))) };
+  const config: RunConfig = { strategy: "buy-and-hold", start: "2024-03-01", end: "2024-09-30", universe: ["A"], fee: 0, slippage: 0 };
+  const rule: FalsificationRule = { metric: "net_return", operator: "gt", threshold: 0, perturbationScope: "all" };
+
+  assert.throws(() => nullTwin(config, series, rule, undefined, { method: "bootstrp" as never }), /Unknown null-twin method "bootstrp"/);
+  assert.throws(() => nullTwin(config, series, rule, undefined, { samples: 10.5 }), /samples.*integer/);
+  assert.throws(() => nullTwin(config, series, rule, undefined, { samples: Number.NaN }), /samples.*integer/);
+  assert.throws(() => nullTwin(config, series, rule, undefined, { samples: Number.POSITIVE_INFINITY }), /samples.*integer/);
+  assert.throws(() => nullTwin(config, series, rule, undefined, { blockSize: 2.5 }), /blockSize.*integer/);
+  assert.throws(() => nullTwin(config, series, rule, undefined, { blockSize: Number.NaN }), /blockSize.*integer/);
+
+  const clamped = nullTwin(config, series, rule, undefined, { samples: 3, blockSize: 0, seed: "c" });
+  assert.equal(clamped.samples, 10);
+  assert.equal(clamped.blockSize, 1);
+  const clampedHigh = nullTwin(config, series, rule, undefined, { samples: 10, blockSize: 100, seed: "c" });
+  assert.equal(clampedHigh.blockSize, 60);
+});
+
 const prereg: Preregistration = {
   id: "TEST", version: "1", title: "t", createdAt: "2026-01-01T00:00:00Z", claim: "c", decisionRule: "d", protocol: {},
   windows: { primary: ["2026-03-02", "2026-05-29"], replication: ["2026-06-01", "2026-08-31"], selectionRule: "next quarter" },

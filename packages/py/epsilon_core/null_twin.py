@@ -78,6 +78,10 @@ def null_twin(config: dict, series: dict, rule: dict, strategy: dict | None = No
     """Run the strategy on surrogate markets without directional structure and compare it with the observed run."""
     if method not in METHODS:
         raise ValueError(f"Unknown null method: {method}")
+    if isinstance(samples, bool) or not isinstance(samples, int):
+        raise ValueError(f"Invalid null-twin samples {samples!r}: expected an integer.")
+    if isinstance(block_size, bool) or not isinstance(block_size, int):
+        raise ValueError(f"Invalid null-twin block_size {block_size!r}: expected an integer.")
     samples = min(max(samples, 10), 2000)
     block_size = min(max(block_size, 1), 60)
     if seed is None:
