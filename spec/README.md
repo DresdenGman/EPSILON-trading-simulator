@@ -7,13 +7,13 @@ result was seen, the runs under nearby assumptions, and the breaking distance
 
 | Document | Defines |
 |---|---|
-| [ENGINE.md](ENGINE.md) | The weight engine: timing, costs, metrics, rounding |
+| [ENGINE.md](ENGINE.md) | The weight engine: timing, costs, point-in-time membership, metrics, rounding |
 | [DSL.md](DSL.md) | The strategy language and the standard library |
 | [PERTURBATIONS.md](PERTURBATIONS.md) | The eight perturbation categories and the field runner |
 | [EPSILON_STAR.md](EPSILON_STAR.md) | Breaking-distance search and the survival surface |
 | [STATISTICS.md](STATISTICS.md) | Trial ledger, deflated Sharpe, null twin, vault |
 | [DATA.md](DATA.md) | The four data modes and fingerprints, CSP-v1 |
-| [UNIVERSE.md](UNIVERSE.md) | Draft point-in-time universe membership and historical coverage contract (not implemented) |
+| [UNIVERSE.md](UNIVERSE.md) | Draft contract for point-in-time membership records, coverage and provenance (only the engine rules in ENGINE.md are implemented) |
 | [EVIDENCE_V3.md](EVIDENCE_V3.md) | Artifact format, canonical JSON, hashes, signatures, lineage, links |
 | [CONFORMANCE.md](CONFORMANCE.md) | Test vectors and tolerances for independent engines |
 

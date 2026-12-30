@@ -11,7 +11,7 @@
       "Synthetic data only: not market history and not evidence about any security.",
       "Membership is simulated: it does not describe any real index or universe.",
       "No delisting return is modelled: SYND has no rows after its exit date 2025-02-06, and its last close is not an exit price.",
-      "The membership file is not part of this pack, so the pack hash does not cover it and the engine does not apply it."
+      "The membership file is not part of this pack, so the pack hash does not cover it and opening the pack does not apply it."
     ],
     "name": "Synthetic membership fixture pack (not market data, simulated membership)",
     "provenance": "Hand-picked synthetic closes for three fake symbols (SYNC, SYND, SYNE). The simulated membership events are in the separate file synthetic-membership-001.membership.csv.",
