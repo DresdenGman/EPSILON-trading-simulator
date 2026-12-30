@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { ProtocolHeader } from "./protocol-shell";
 import { useEffect, useState } from "react";
-import { decodePortable, type EvidenceV3 } from "../../lib/core";
+import type { EvidenceV3 } from "../../lib/core";
+import { openPortableEvidence, openStoredEvidence, type EvidenceChild } from "../../lib/evidence-permalink";
 import { recordImpactEvent } from "../impact-tracker";
 import { EvidenceView } from "./evidence-view";
-
-type Child = { artifact_hash: string; verdict: string; claim: string; created_at: string };
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -20,14 +19,11 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 /** /e/<hash>: fetch the stored artifact and verify it here, in the reader's browser. */
 export function StoredPermalink({ hash }: { hash: string }) {
-  const [state, setState] = useState<{ artifact?: EvidenceV3; children?: Child[]; error?: string }>({});
+  const [state, setState] = useState<{ artifact?: EvidenceV3; children?: EvidenceChild[]; error?: string }>({});
   useEffect(() => {
-    fetch(`/api/evidence/${hash}`).then(async (response) => {
-      const payload = await response.json() as { artifact?: EvidenceV3; children?: Child[]; error?: string };
-      if (!response.ok || !payload.artifact) throw new Error(payload.error ?? "Not found.");
-      if (payload.artifact.artifactHash !== hash) throw new Error("The stored artifact does not carry the hash in this address.");
-      setState({ artifact: payload.artifact, children: payload.children ?? [] });
-      void recordImpactEvent("evidence_verified", { artifactHash: hash, detail: { verdict: payload.artifact.verdict.verdict } });
+    openStoredEvidence(hash).then(({ artifact, children }) => {
+      setState({ artifact, children });
+      void recordImpactEvent("evidence_verified", { artifactHash: hash, detail: { verdict: artifact.verdict.verdict } });
     }).catch((error: unknown) => setState({ error: error instanceof Error ? error.message : "Could not load." }));
   }, [hash]);
   const origin = typeof window === "undefined" ? "" : window.location.origin;
@@ -64,7 +60,7 @@ export function PortablePermalink() {
         return;
       }
       setState({});
-      decodePortable(fragment).then((artifact) => {
+      openPortableEvidence(fragment).then((artifact) => {
         if (currentId !== requestId) return;
         setState({ artifact });
         void recordImpactEvent("evidence_verified", { detail: { verdict: artifact.verdict.verdict } });
