@@ -278,6 +278,26 @@ test("barsFromAggregates converts valid payloads and rejects bad fields or dupli
   // Inverted high/low throws naming both fields
   assert.throws(() => barsFromAggregates([{ t: day1, o: 10, h: 9, l: 11, c: 10 }]), /high.*low/);
 
+  // Open or close outside [low, high] throws naming the violated bound and fields
+  assert.throws(() => barsFromAggregates([{ t: day1, h: 9, l: 8, c: 10 }]), /high.*close/);
+  assert.throws(() => barsFromAggregates([{ t: day1, o: 8.5, h: 9, l: 8, c: 10 }]), /high.*close/);
+  assert.throws(() => barsFromAggregates([{ t: day1, o: 10, h: 9, l: 8, c: 8.5 }]), /high.*open/);
+  assert.throws(() => barsFromAggregates([{ t: day1, h: 10, l: 9, c: 8 }]), /low.*close/);
+  assert.throws(() => barsFromAggregates([{ t: day1, o: 9.5, h: 10, l: 9, c: 8 }]), /low.*close/);
+  assert.throws(() => barsFromAggregates([{ t: day1, o: 8, h: 10, l: 9, c: 9.5 }]), /low.*open/);
+
+  // Boundary bars where open or close equals high/low are accepted
+  assert.deepEqual(
+    barsFromAggregates([
+      { t: day1, o: 10, h: 10, l: 8, c: 8 },
+      { t: day2, o: 8, h: 10, l: 8, c: 10 },
+    ]),
+    [
+      { date: "2024-01-02", open: 10, high: 10, low: 8, close: 8, volume: 0 },
+      { date: "2024-01-03", open: 8, high: 10, low: 8, close: 10, volume: 0 },
+    ],
+  );
+
   // Negative or non-finite volume throws naming volume
   for (const bad of [-1, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
     assert.throws(() => barsFromAggregates([{ t: day1, c: 10, v: bad }]), /volume/);

@@ -296,6 +296,8 @@ export function barsFromAggregates(results: Array<{ t: number; o?: number; h?: n
     const low = bar.l ?? bar.c;
     if (!Number.isFinite(low) || low <= 0) throw new Error(`Aggregate row ${index} (${date}): low must be a positive finite number.`);
     if (high < low) throw new Error(`Aggregate row ${index} (${date}): high (${high}) must not be below low (${low}).`);
+    if (high < Math.max(open, bar.c)) throw new Error(`Aggregate row ${index} (${date}): high (${high}) must not be below open (${open}) or close (${bar.c}).`);
+    if (low > Math.min(open, bar.c)) throw new Error(`Aggregate row ${index} (${date}): low (${low}) must not be above open (${open}) or close (${bar.c}).`);
     const volume = bar.v ?? 0;
     if (!Number.isFinite(volume) || volume < 0) throw new Error(`Aggregate row ${index} (${date}): volume must be a finite, non-negative number.`);
     seen.add(date);
