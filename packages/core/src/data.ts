@@ -278,7 +278,30 @@ export async function providerData(adapter: ProviderAdapter, symbols: string[], 
 
 /** Bars from a timestamp/close provider payload (Massive / Polygon style aggregates). */
 export function barsFromAggregates(results: Array<{ t: number; o?: number; h?: number; l?: number; c: number; v?: number }>): Bar[] {
-  return results
-    .filter((bar) => Number.isFinite(bar.c) && bar.c > 0)
-    .map((bar) => ({ date: new Date(bar.t).toISOString().slice(0, 10), open: bar.o ?? bar.c, high: bar.h ?? bar.c, low: bar.l ?? bar.c, close: bar.c, volume: bar.v ?? 0 }));
+  const seen = new Set<string>();
+  const bars: Bar[] = [];
+  for (let index = 0; index < results.length; index += 1) {
+    const bar = results[index];
+    if (!Number.isFinite(bar.c) || bar.c <= 0) continue;
+    if (!Number.isFinite(bar.t)) throw new Error(`Aggregate row ${index}: invalid timestamp (t).`);
+    const parsed = new Date(bar.t);
+    if (!Number.isFinite(parsed.getTime())) throw new Error(`Aggregate row ${index}: invalid timestamp (t).`);
+    const date = parsed.toISOString().slice(0, 10);
+    if (!isIsoDate(date)) throw new Error(`Aggregate row ${index}: invalid date "${date}" from timestamp (t).`);
+    if (seen.has(date)) throw new Error(`Aggregate row ${index}: duplicate date ${date}.`);
+    const open = bar.o ?? bar.c;
+    if (!Number.isFinite(open) || open <= 0) throw new Error(`Aggregate row ${index} (${date}): open must be a positive finite number.`);
+    const high = bar.h ?? bar.c;
+    if (!Number.isFinite(high) || high <= 0) throw new Error(`Aggregate row ${index} (${date}): high must be a positive finite number.`);
+    const low = bar.l ?? bar.c;
+    if (!Number.isFinite(low) || low <= 0) throw new Error(`Aggregate row ${index} (${date}): low must be a positive finite number.`);
+    if (high < low) throw new Error(`Aggregate row ${index} (${date}): high (${high}) must not be below low (${low}).`);
+    if (high < Math.max(open, bar.c)) throw new Error(`Aggregate row ${index} (${date}): high (${high}) must not be below open (${open}) or close (${bar.c}).`);
+    if (low > Math.min(open, bar.c)) throw new Error(`Aggregate row ${index} (${date}): low (${low}) must not be above open (${open}) or close (${bar.c}).`);
+    const volume = bar.v ?? 0;
+    if (!Number.isFinite(volume) || volume < 0) throw new Error(`Aggregate row ${index} (${date}): volume must be a finite, non-negative number.`);
+    seen.add(date);
+    bars.push({ date, open, high, low, close: bar.c, volume });
+  }
+  return bars;
 }
