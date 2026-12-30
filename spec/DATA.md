@@ -24,10 +24,11 @@ with no output file.
 ## Membership file
 
 A membership file is a separate CSV that lists when symbols enter and leave a
-universe. It is not part of the `DataPack` format or its hash, and the engine
-does not apply it when selecting symbols. `parseMembershipCsv` reads it and
-`membersAsOf` resolves it; see [UNIVERSE.md](UNIVERSE.md) for the draft contract
-on real historical coverage.
+universe. It is not part of the `DataPack` format or its hash. `parseMembershipCsv`
+reads it and `membersAsOf` resolves it. The engine applies the events only when a
+caller passes them to `runEngine`, as [ENGINE.md](ENGINE.md#point-in-time-membership)
+specifies; evidence artifacts do not use or record them yet. See
+[UNIVERSE.md](UNIVERSE.md) for the draft contract on real historical coverage.
 
 The header is `date,symbol,action`, followed by one event per row:
 

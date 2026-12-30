@@ -1,6 +1,9 @@
 # Point-in-time universe membership
 
-**Draft: not implemented.** This contract is a proposal for issue #20.
+**Draft.** The engine can apply membership events
+([ENGINE.md](ENGINE.md#point-in-time-membership)); the records, coverage
+window, provenance and evidence fields below are not implemented.
+This contract is a proposal for issue #20.
 It does not change the v3 engine, artifact schema, data packs or existing
 evidence hashes. It defines evidence needed before a historical universe can
 be described as point-in-time, not a membership data provider.
@@ -13,16 +16,16 @@ presence of price bars, does not establish historical membership. Membership
 is a fact about a defined universe at a date; it is distinct from tradeability,
 availability of an observation and the identity of a security.
 
-Today's engine uses the common-date intersection of all symbols in the run,
-as specified in [ENGINE.md](ENGINE.md). A symbol beginning or ending inside
-the requested window can silently shorten the sample. This may also hide
+Without membership events, the engine uses the common-date intersection of all
+symbols in the run, as specified in [ENGINE.md](ENGINE.md). A symbol beginning
+or ending inside the requested window can silently shorten the sample. This may also hide
 missing observations for otherwise eligible members. The contract does not
 change that behavior; it identifies a limitation to disclose.
 
 The existing [membership event helper](../packages/core/src/membership.ts)
-can resolve an as-of symbol set from supplied entry and exit events. It is
-not wired into engine universe selection and does not establish historical
-coverage or source provenance. This draft complements the helper rather
+can resolve an as-of symbol set from supplied entry and exit events, and
+`runEngine` can use those events to select members. Neither establishes
+historical coverage or source provenance. This draft complements the helper rather
 than introducing a second runtime resolver.
 
 ## Membership records
