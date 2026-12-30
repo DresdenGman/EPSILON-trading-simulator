@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
-import { cspHistory, generateSigningKey, investigate, publicKeyFingerprint, quickstart, signEvidence, type EvidenceV3, type FalsificationRule } from "../src/index.ts";
+import { cspHistory, generateSigningKey, investigate, publicKeyFingerprint, quickstart, signEvidence, syntheticData, type EvidenceV3, type FalsificationRule } from "../src/index.ts";
 
 const CLI = resolve(import.meta.dirname, "../bin/epsilon.ts");
 const CLAIM = resolve(import.meta.dirname, "../../action/examples/ma20-synthetic.claim.json");
@@ -14,12 +14,25 @@ function runCli(...args: string[]) {
 }
 
 const example = JSON.parse(readFileSync(CLAIM, "utf8"));
+function windowClaim(start: string, end: string) {
+  return { ...example, config: { ...example.config, start, end } };
+}
+
 for (const [problem, input, message] of [
   ["null input", null, "claim file must be a JSON object."],
   ["missing config", { ...example, config: undefined }, "claim file needs a `config` object."],
   ["missing claim", { ...example, claim: undefined }, "claim file needs a non-empty `claim` string."],
   ["array config", { ...example, config: [] }, "claim file needs a `config` object."],
   ["blank claim", { ...example, claim: "  " }, "claim file needs a non-empty `claim` string."],
+  ["partly early synthetic window", windowClaim("2019-12-31", "2020-06-30"), "Synthetic claims must start on or after 2020-01-01."],
+  ["fully early synthetic window", windowClaim("2018-01-01", "2018-03-31"), "Synthetic claims must start on or after 2020-01-01."],
+  ["early window with supplied synthetic bars", {
+    ...windowClaim("2019-12-31", "2020-01-31"),
+    data: syntheticData(example.config.universe, "2020-01-01", "2020-01-31"),
+  }, "Synthetic claims must start on or after 2020-01-01."],
+  ["reversed synthetic window", windowClaim("2025-01-03", "2024-01-01"), "start must not be after end."],
+  ["invalid synthetic start", windowClaim("2019-02-29", "2020-06-30"), "Invalid ISO date: 2019-02-29"],
+  ["invalid synthetic end", windowClaim("2020-01-01", "2019-13-01"), "Invalid ISO date: 2019-13-01"],
 ] as const) {
   test(`run reports ${problem} in one line`, (t) => {
     const dir = mkdtempSync(join(tmpdir(), "epsilon-claim-"));
@@ -32,6 +45,19 @@ for (const [problem, input, message] of [
     assert.equal(stderr, `error: ${message}\n`);
   });
 }
+
+test("run accepts the first synthetic date even when warm-up starts earlier", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "epsilon-claim-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "claim.json");
+  const out = join(dir, "out.json");
+  writeFileSync(file, JSON.stringify(windowClaim("2020-01-01", "2020-06-30")));
+  const { status, stderr } = runCli("run", file, "--out", out);
+  assert.equal(status, 0, stderr);
+  const artifact = JSON.parse(readFileSync(out, "utf8")) as EvidenceV3;
+  assert.equal(artifact.config.start, "2020-01-01");
+  assert.ok(artifact.runs[0].observations > 0);
+});
 
 test("--fail-on accepts a valid verdict list (case-insensitive)", () => {
   const result = runCli("run", CLAIM, "--fail-on", "survives,fragile,REJECTED,inconclusive");
@@ -163,11 +189,11 @@ test("verify omits the signer and date when they are missing", () => {
   assert.equal(result.lines[1], `OK  signature 1/1 · Ed25519 · key ${shortKey(valid.publicKey)}`);
 });
 
-test("run --csv reports skipped rows when rows have missing close markers", () => {
+test("run --csv accepts pre-2020 data and reports rows with missing close markers", () => {
   const dir = mkdtempSync(join(tmpdir(), "epsilon-csv-cli-"));
   try {
     const csvRows = ["date,close"];
-    const start = new Date("2024-01-02T00:00:00Z");
+    const start = new Date("2019-01-02T00:00:00Z");
     for (let i = 0; i < 160; i += 1) {
       const d = new Date(start.getTime() + i * 86_400_000).toISOString().slice(0, 10);
       csvRows.push(i === 10 || i === 20 ? `${d},` : `${d},"${(1000 + i).toLocaleString("en-US")}.50"`);
@@ -183,8 +209,8 @@ test("run --csv reports skipped rows when rows have missing close markers", () =
         config: {
           strategy: "moving-average-20",
           universe: ["SPY"],
-          start: "2024-03-01",
-          end: "2024-06-01",
+          start: "2019-03-01",
+          end: "2019-06-01",
           fee: 0.001,
           slippage: 0.0005,
         },

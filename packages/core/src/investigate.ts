@@ -9,6 +9,8 @@ import { requiredRange, standardSetV1, type Perturbation } from "./perturb.ts";
 import { runField } from "./runner.ts";
 import { deflatedSharpe, nullTwin, TrialLedger, validateNullTwinOptions, type NullTwinOptions } from "./stats.ts";
 import { syntheticData, WARMUP_DAYS } from "./data.ts";
+import { CSP_ANCHOR } from "./csp.ts";
+import { toTime } from "./dates.ts";
 import { compileStrategy, type StrategySpec } from "./dsl.ts";
 import type { DataProvenance, FalsificationRule, RunConfig, Series } from "./types.ts";
 
@@ -43,6 +45,11 @@ export function investigate(input: InvestigationInput): EvidenceV3 {
   const strategy = input.strategy ?? resolveStrategy(input.config.strategy);
   compileStrategy(strategy, input.config.params ?? {});
   const config: RunConfig = { ...input.config, strategy: strategy.id };
+  // Check the claim itself. Warm-up and window shifts can reach before the anchor.
+  if (input.data == null || input.data.provenance.mode === "controlled-synthetic") {
+    if (toTime(config.start) > toTime(config.end)) throw new Error("start must not be after end.");
+    if (config.start < CSP_ANCHOR) throw new Error(`Synthetic claims must start on or after ${CSP_ANCHOR}.`);
+  }
   const perturbations = input.perturbations ?? standardSetV1();
   const data = input.data ?? (() => { const range = defaultDataRange(config, perturbations); return syntheticData(config.universe, range.from, range.to); })();
   const field = runField({ config, series: data.series, strategy, perturbations, rule: input.rule, runStartedAt: input.generatedAt });
