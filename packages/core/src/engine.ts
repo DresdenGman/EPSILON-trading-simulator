@@ -78,12 +78,15 @@ function checkMembership(universe: string[], events: readonly MembershipEvent[])
     if (action !== "in" && action !== "out") throw new EngineError(`Invalid membership action "${action}" for ${symbol} on ${date}.`);
   }
   for (const symbol of universe) if (!events.some((event) => event.symbol === symbol)) throw new EngineError(`No membership events for ${symbol}.`);
+  // Resolving the last date walks the whole list, so an inconsistent event after the window fails too.
+  const last = events.reduce((latest, event) => (event.date > latest ? event.date : latest), events[0].date);
+  try { membersAsOf(events, last); } catch (error) { throw new EngineError((error as Error).message); }
 }
 
 /**
  * Sessions of a run with membership events. The calendar is every date on which
- * any universe symbol has a bar, so a member's missing bar is an error here and
- * never shortens the sample.
+ * any universe symbol has a bar, so a member's missing bar is an error here
+ * unless no symbol has a bar on that date.
  */
 function memberSessions(config: RunConfig, series: Series, events: readonly MembershipEvent[], lag: number): Session[] {
   const { universe } = config;

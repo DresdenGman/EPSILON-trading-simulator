@@ -195,7 +195,7 @@
      "QQQ",
      "IWM"
     ],
-    "minFee": 5,
+    "minFee": 50,
     "capital": 50000
    },
    "membership": [
@@ -225,28 +225,28 @@
    },
    "status": "succeeded",
    "metrics": {
-    "totalReturn": -0.04044210771016765,
-    "sharpe": -0.3169773259131472,
-    "maxDrawdown": -0.12083223397504694,
-    "annualizedVol": 0.12570750693106497,
-    "meanReturn": -0.00015812075156435476,
-    "stdReturn": 0.007918828601750626,
-    "skew": -0.08662760270913487,
-    "kurtosis": 2.4471160264665452
+    "totalReturn": -0.043586605921125954,
+    "sharpe": -0.34659872817154985,
+    "maxDrawdown": -0.1228257753521177,
+    "annualizedVol": 0.12585555945730334,
+    "meanReturn": -0.00017310070175087383,
+    "stdReturn": 0.007928155034260186,
+    "skew": -0.08609779296053278,
+    "kurtosis": 2.4443785523437715
    },
    "observations": 218,
    "trades": 6,
    "turnover": 3,
-   "cost": 0.0031932593836735564,
-   "finalPath": 95.95578922898324,
+   "cost": 0.006458888524334709,
+   "finalPath": 95.6413394078874,
    "ledgerSample": [
     {
      "index": 0,
      "date": "2024-03-01",
      "grossReturn": -0.010601483614408214,
-     "netReturn": -0.011652637400397611,
+     "netReturn": -0.01265263740039761,
      "turnover": 1,
-     "executionCost": 0.0010511537859893962,
+     "executionCost": 0.002051153785989396,
      "activePositions": 2
     },
     {
@@ -262,9 +262,9 @@
      "index": 76,
      "date": "2024-06-17",
      "grossReturn": -0.005148959188988833,
-     "netReturn": -0.006201323029343778,
+     "netReturn": -0.007253147352968277,
      "turnover": 1,
-     "executionCost": 0.0010523638403549449,
+     "executionCost": 0.0021041881639794436,
      "activePositions": 1
     },
     {
@@ -280,9 +280,9 @@
      "index": 110,
      "date": "2024-08-02",
      "grossReturn": 0.003881375119529573,
-     "netReturn": 0.002791633362200358,
+     "netReturn": 0.001577828545163704,
      "turnover": 1,
-     "executionCost": 0.0010897417573292154,
+     "executionCost": 0.002303546574365869,
      "activePositions": 2
     },
     {

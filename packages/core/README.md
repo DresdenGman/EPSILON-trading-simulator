@@ -66,7 +66,8 @@ const { series } = syntheticData(config.universe, "2024-01-01", config.end);
 const output = runEngine(config, series, undefined, { membership });
 ```
 
-A member without a bar fails the run instead of shortening it. The
+A member without a bar on a date when another universe symbol has one fails the
+run instead of shortening it. The
 [engine specification](../../spec/ENGINE.md#point-in-time-membership) has the
 full rules. The CLI, perturbations and evidence artifacts do not use membership
 events yet.

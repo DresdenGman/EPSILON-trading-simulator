@@ -143,7 +143,19 @@ test("membership that cannot be established fails the run", () => {
     ["no session for the lagged cutoff", () => run(both, { lag: 2 }), new RegExp(`Membership for ${dates[1]} is unknown`)],
     ["bad date", () => run([...both, ...events(["2024-2-1", "B", "out"])]), /Invalid membership event date "2024-2-1" for B/],
     ["bad action", () => run([...both, { date: dates[9], symbol: "B", action: "OUT" as MembershipAction }]), /Invalid membership action "OUT" for B/],
-    ["out for a non-member", () => run([...both, ...events([dates[9], "B", "out"], [dates[12], "B", "out"])]), /B/],
+    ["out for a non-member", () => run([...both, ...events([dates[9], "B", "out"], [dates[12], "B", "out"])]), new RegExp(`Cannot remove B on ${dates[12]}`)],
+    ["out for a non-member after the window", () => run([...both, ...events([dates[40], "B", "out"], [dates[45], "B", "out"])], { end: dates[40] }), new RegExp(`Cannot remove B on ${dates[45]}`)],
+    ["two events on one date", () => run([...both, ...events([dates[9], "B", "out"], [dates[9], "B", "in"])]), new RegExp(`Duplicate membership event for B on ${dates[9]}`)],
   ];
-  for (const [label, fails, message] of cases) assert.throws(fails, message, label);
+  for (const [label, fails, message] of cases) {
+    assert.throws(fails, (error: unknown) => error instanceof EngineError && message.test(error.message), label);
+  }
+});
+
+test("a date on which no universe symbol has a bar is not a session", () => {
+  const membership = [...both, ...events([dates[30], "A", "out"])];
+  const stopped: Series = { A: until("A", dates[30]).A, B: until("B", dates[40]).B };
+  assert.equal(run(membership, {}, stopped).ledger.at(-1)?.date, dates[40], "the data end at B's last bar");
+  // A non-member's bars extend the calendar, so the same gap in B is now visible.
+  assert.throws(() => run(membership, {}, { ...stopped, A: series.A }), new RegExp(`No bar for member B on ${dates[41]}`));
 });

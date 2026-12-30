@@ -158,7 +158,7 @@ write("engine.json", {
   const cases: MembershipCase[] = [
     { id: "all-members-throughout", config: { strategy: "moving-average-20", ...window, universe }, membership: founding },
     { id: "exit-and-entry", config: { strategy: "buy-and-hold", ...window, universe }, membership: [spy, qqq, qqqOut, iwmIn], lastBar: { QQQ: "2024-06-14" } },
-    { id: "exit-and-entry-min-fee", config: { strategy: "buy-and-hold", ...window, universe, minFee: 5, capital: 50_000 }, membership: [spy, qqq, qqqOut, iwmIn], lastBar: { QQQ: "2024-06-14" } },
+    { id: "exit-and-entry-min-fee", config: { strategy: "buy-and-hold", ...window, universe, minFee: 50, capital: 50_000 }, membership: [spy, qqq, qqqOut, iwmIn], lastBar: { QQQ: "2024-06-14" } },
     { id: "re-entry-stateful", config: { strategy: "legacy-service-ma-crossover", ...window, universe }, membership: [...founding, qqqOut, { date: "2024-09-16", symbol: "QQQ", action: "in" }] },
     { id: "lag", config: { strategy: "momentum-2pct", ...window, universe, lag: 2 }, membership: [spy, qqq, qqqOut, iwmIn] },
     { id: "weekend-event", config: { strategy: "buy-and-hold", ...window, universe: ["SPY", "QQQ"] }, membership: [spy, qqq, { ...qqqOut, date: "2024-06-15" }] },

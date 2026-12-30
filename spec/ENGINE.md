@@ -50,7 +50,11 @@ symbols the run may hold, and the events decide when it holds them.
 
 **Calendar.** The sessions are the dates on which **any** universe symbol has a
 bar, in ascending order. The run covers the sessions within `[start, end]`. The
-first session of the data is skipped (there is no prior close).
+first session of the data is skipped (there is no prior close). The engine has no
+exchange calendar. It cannot see a trading day on which no universe symbol has
+a bar, so bars that all stop before `end` shorten the run, as they do without
+events. A bar of a symbol that is not a member at the time still makes its date
+a session, so symbols with different trading calendars do not mix in one run.
 
 **Members.** For session `k` the information cutoff is session `k − 1 − lag`,
 the same delay the signal has. The members are the symbols whose latest event
@@ -72,8 +76,8 @@ prior close of the session in which it is closed). It needs no bar in that
 session. The other cost rules apply with this `N`. Daily net return is the sum
 of `e × r − cost` over members and leaving symbols, divided by `N`.
 
-**Failures.** The run MUST fail, and MUST NOT shorten the sample or assume a
-price or a delisting return, when
+**Failures.** The run MUST fail, and MUST NOT skip the session or assume a price
+or a delisting return, when
 
 - a member has no bar on a session or on the session before it (the error names
   the symbol and the date). This includes a symbol whose bars stop before its
@@ -81,8 +85,8 @@ price or a delisting return, when
   sessions after its `out` date;
 - a member is not in `universe`, or a `universe` symbol has no events;
 - a session has no members, or no session exists at its cutoff;
-- an event is invalid: a bad date or action, two events for one symbol on one
-  date, or an `out` for a symbol that is not a member.
+- any event, even one after `end`, is invalid: a bad date or action, two events
+  for one symbol on one date, or an `out` for a symbol that is not a member.
 
 ## Metrics
 
