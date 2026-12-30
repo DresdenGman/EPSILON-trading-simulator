@@ -7,6 +7,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import {
   QUICKSTART_INPUT, defaultDataRange, investigate, quickstart, resolveStrategy, standardSetV1, syntheticData,
   type CourtCase, type VaultState,
@@ -117,7 +118,7 @@ const surface = withSurface.surface!;
 const twin = artifact.statistics!.nullTwin!;
 const court = JSON.parse(readFileSync(new URL("apps/lab/data/court-bundle.json", root), "utf8")) as { cases: CourtCase[] };
 const vault = JSON.parse(readFileSync(new URL("hvp/vault.json", root), "utf8")) as VaultState;
-const cli = execFileSync(process.execPath, [new URL("packages/core/bin/epsilon.ts", root).pathname, "quickstart"], { encoding: "utf8" }).trimEnd().split("\n");
+const cli = execFileSync(process.execPath, [fileURLToPath(new URL("packages/core/bin/epsilon.ts", root)), "quickstart"], { encoding: "utf8" }).trimEnd().split("\n");
 const vectors = (name: string) => JSON.parse(readFileSync(new URL(`spec/vectors/${name}.json`, root), "utf8"));
 
 // ---------------------------------------------------------------- 1. hero
