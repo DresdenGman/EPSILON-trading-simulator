@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { generateSigningKey, investigate, QUICKSTART_INPUT, quickstart, ruleError, signEvidence, verifyCase, verifyEvidence, type CourtCase, type EvidenceV3 } from "../lib/core.ts";
+import { createEvidence, generateSigningKey, investigate, QUICKSTART_INPUT, quickstart, ruleError, signEvidence, verifyCase, verifyEvidence, type CourtCase, type EvidenceCore, type EvidenceV3 } from "../lib/core.ts";
 import { runInvestigation, SURFACE_AXES } from "../lib/run-client.ts";
 import { checkPublishable, isArtifactHash } from "../lib/evidence-publish.ts";
 import { detailLabel, isClientImpactEvent } from "../lib/impact-contract.ts";
@@ -35,6 +35,30 @@ void test("publishing verifies every signature", async () => {
   assert.equal((await checkPublishable(signed)).ok, true);
   const forged = { ...signed, signatures: [{ ...signed.signatures![0], signature: signed.signatures![0].signature.replace(/^./, (char) => (char === "A" ? "B" : "A")) }] };
   assert.equal((await checkPublishable(forged)).ok, false);
+});
+
+void test("publishing rejects hash-valid artifacts with missing or invalid required fields", async () => {
+  const envelope = ["artifactHash", "signatures", "evidenceId", "generatedAt", "integrity", "format", "software"];
+  const core: Record<string, unknown> = Object.fromEntries(Object.entries(artifact).filter(([key]) => !envelope.includes(key)));
+  const rebuild = (fields: Record<string, unknown>) => createEvidence(fields as unknown as EvidenceCore, artifact.software, artifact.generatedAt);
+  assert.equal(rebuild(core).artifactHash, artifact.artifactHash, "rebuilt core reproduces the original artifact");
+  const missing = ["claim", "data", "verdict", "lineage"].map((field) => [field, rebuild(Object.fromEntries(Object.entries(core).filter(([key]) => key !== field)))] as [string, EvidenceV3]);
+  const invalid = [
+    ["claim", rebuild({ ...core, claim: 42 })],
+    ["data", rebuild({ ...core, data: null })],
+    ["verdict", rebuild({ ...core, verdict: "survives" })],
+    ["lineage", rebuild({ ...core, lineage: "root" })],
+  ] as Array<[string, EvidenceV3]>;
+  for (const [field, candidate] of [...missing, ...invalid]) {
+    assert.equal(verifyEvidence(candidate).ok, true, `${field}: hashes must still verify`);
+    const check = await checkPublishable(candidate);
+    assert.equal(check.ok, false, field);
+    if (!check.ok) {
+      assert.equal(check.status, 422, field);
+      assert.ok(check.error.includes(field), `${field}: error must name the field, got: ${check.error}`);
+    }
+  }
+  assert.equal((await checkPublishable(artifact)).ok, true, "complete artifacts still pass");
 });
 
 void test("protocol event details reduce to one short label", () => {
