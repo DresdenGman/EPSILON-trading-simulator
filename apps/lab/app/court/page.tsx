@@ -4,7 +4,11 @@ import { ProtocolPage } from "../../components/protocol/protocol-shell";
 import { OutcomeBadge } from "../../components/protocol/court-view";
 import { COURT_CASES } from "../../lib/court-data";
 
-export const metadata: Metadata = { title: "Conclusion court", description: "Claims tried against their own pre-committed rules, with every exhibit and argument on the record." };
+export const metadata: Metadata = {
+  title: "Conclusion court",
+  description: "Claims tried against their own pre-committed rules, with every exhibit and argument on the record.",
+  alternates: { canonical: "/court" },
+};
 
 export default function CourtIndex() {
   return (
