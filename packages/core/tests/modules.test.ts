@@ -209,6 +209,10 @@ test("data modes: CSV, open packs and synthetic fingerprints", () => {
   assert.throws(() => parseCsv("date,close\n2025-01-02,10\n2025-01-03,abc\n", "SPY"), /row 3.*abc/);
   assert.throws(() => parseCsv("date,close\n\n2025-01-02,10\n2025-01-03,not-a-number\n", "SPY"), /row 4.*not-a-number/);
 
+  // Unreadable and impossible dates also throw with the row number and original text
+  assert.throws(() => parseCsv("date,close\n2025-01-02,10\n\n01/02/2025,12\n", "SPY"), /CSV row 4: unrecognized date "01\/02\/2025"/);
+  assert.throws(() => parseCsv("date,close\n2025-01-02,10\n2025/13/45,11\n", "SPY"), /CSV row 3: unrecognized date "2025\/13\/45"/);
+
   const a = syntheticData(["SPY"], "2024-01-01", "2024-02-01");
   const b = syntheticData(["SPY"], "2024-01-01", "2024-02-01");
   assert.equal(dataFingerprint(a.series), dataFingerprint(b.series));
