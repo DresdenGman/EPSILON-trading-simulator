@@ -1,6 +1,7 @@
 import { compileStrategy, decide, type BarArrays, type CompiledStrategy, type StrategySpec } from "./dsl.ts";
 import { findStrategy } from "./stdlib.ts";
-import { toTime } from "./dates.ts";
+import { isIsoDate, toTime } from "./dates.ts";
+import { membersAsOf, type MembershipEvent } from "./membership.ts";
 import type { Bar, LedgerEntry, RawMetrics, RunConfig, RunResult, Series } from "./types.ts";
 
 // The EPSILON weight engine.
@@ -11,7 +12,9 @@ import type { Bar, LedgerEntry, RawMetrics, RunConfig, RunResult, Series } from 
 // close-to-close return. Costs are charged on exposure changes:
 //   fee:       max(fee × traded notional, minFee) when minFee > 0, else fee × turnover
 //   slippage:  turnover × slippage / prior close   (currency per share)
-// With minFee = 0 this is exactly the original instrument engine
+// With membership events, the allocation is 1 / members on that bar and only
+// current members are held (spec/ENGINE.md, "Point-in-time membership").
+// With minFee = 0 and no membership events this is exactly the original instrument engine
 // (apps/lab/lib/backtest.ts, formerly instrument/lib/backtest.ts; revision epsilon-instrument-2026.08.30).
 
 export const MIN_OBSERVATIONS = 20;
@@ -27,6 +30,14 @@ export type EngineOutput = {
   cost: number;
   trades: number;
 };
+
+export type EngineOptions = {
+  /** Entry and exit events. When given, each bar holds only the members known at its information cutoff. */
+  membership?: readonly MembershipEvent[];
+};
+
+/** One return date and the symbols that share the equity on it. */
+type Session = { date: string; members: ReadonlySet<string> };
 
 function arraysFor(bars: Bar[]): BarArrays {
   return {
@@ -54,6 +65,50 @@ function sharedDates(universe: string[], series: Series, start: string, end: str
     .filter(([date, count]) => count === universe.length && toTime(date) >= from && toTime(date) <= to)
     .map(([date]) => date)
     .sort();
+}
+
+function staticSessions(config: RunConfig, series: Series): Session[] {
+  const members = new Set(config.universe);
+  return sharedDates(config.universe, series, config.start, config.end).map((date) => ({ date, members }));
+}
+
+function checkMembership(universe: string[], events: readonly MembershipEvent[]): void {
+  for (const { date, symbol, action } of events) {
+    if (!isIsoDate(date)) throw new EngineError(`Invalid membership event date "${date}" for ${symbol}.`);
+    if (action !== "in" && action !== "out") throw new EngineError(`Invalid membership action "${action}" for ${symbol} on ${date}.`);
+  }
+  for (const symbol of universe) if (!events.some((event) => event.symbol === symbol)) throw new EngineError(`No membership events for ${symbol}.`);
+}
+
+/**
+ * Sessions of a run with membership events. The calendar is every date on which
+ * any universe symbol has a bar, so a member's missing bar is an error here and
+ * never shortens the sample.
+ */
+function memberSessions(config: RunConfig, series: Series, events: readonly MembershipEvent[], lag: number): Session[] {
+  const { universe } = config;
+  checkMembership(universe, events);
+  const barDates = new Map(universe.map((symbol) => [symbol, new Set(series[symbol].map((bar) => bar.date))]));
+  const calendar = [...new Set(universe.flatMap((symbol) => series[symbol].map((bar) => bar.date)))].sort();
+  const from = toTime(config.start);
+  const to = toTime(config.end);
+  const sessions: Session[] = [];
+  for (let index = 1; index < calendar.length; index += 1) {
+    const date = calendar[index];
+    if (toTime(date) < from || toTime(date) > to) continue;
+    const prior = calendar[index - 1];
+    const cutoff = calendar[index - 1 - lag];
+    if (cutoff === undefined) throw new EngineError(`Membership for ${date} is unknown: no bars ${lag + 1} sessions earlier.`);
+    const members = membersAsOf(events, cutoff);
+    if (!members.length) throw new EngineError(`No members for ${date} (membership as of ${cutoff}).`);
+    for (const symbol of members) {
+      const dates = barDates.get(symbol);
+      if (!dates) throw new EngineError(`${symbol} is a member as of ${cutoff} but is not in the universe.`);
+      for (const needed of [prior, date]) if (!dates.has(needed)) throw new EngineError(`No bar for member ${symbol} on ${needed}.`);
+    }
+    sessions.push({ date, members: new Set(members) });
+  }
+  return sessions;
 }
 
 export function computeMetrics(returns: number[], path: number[]): RawMetrics {
@@ -86,7 +141,7 @@ export function compile(config: RunConfig, strategy?: StrategySpec): CompiledStr
   return compileStrategy(strategy ?? resolveStrategy(config.strategy), config.params ?? {});
 }
 
-export function runEngine(config: RunConfig, series: Series, strategySpec?: StrategySpec): EngineOutput {
+export function runEngine(config: RunConfig, series: Series, strategySpec?: StrategySpec, options: EngineOptions = {}): EngineOutput {
   const strategy = compile(config, strategySpec);
   const universe = config.universe;
   if (!universe.length) throw new EngineError("The universe is empty.");
@@ -103,16 +158,22 @@ export function runEngine(config: RunConfig, series: Series, strategySpec?: Stra
   if (minFee > 0 && capital === 0) throw new EngineError("capital must be positive when minFee is set.");
 
   const traded = strategy.assets === "first" ? new Set([universe[0]]) : new Set(universe);
-  const dates = sharedDates(universe, series, config.start, config.end);
+  const { membership } = options;
+  const sessions = membership ? memberSessions(config, series, membership, lag) : staticSessions(config, series);
   const indexes = Object.fromEntries(universe.map((symbol) => [symbol, new Map(series[symbol].map((bar, index) => [bar.date, index]))]));
   const arrays = Object.fromEntries(universe.map((symbol) => [symbol, arraysFor(series[symbol])]));
   const previous: Record<string, number> = {};
   const longState: Record<string, boolean> = {};
+  const lastClose: Record<string, number> = {};
   const ledger: LedgerEntry[] = [];
   const path = [100];
   let trades = 0;
+  let previousDivisor = sessions[0]?.members.size ?? 0;
 
-  for (const date of dates) {
+  for (const { date, members } of sessions) {
+    const divisor = members.size;
+    // A change in N resizes every allocation, so the held exposure is restated in units of the new 1/N.
+    const resize = divisor / previousDivisor;
     let gross = 0;
     let net = 0;
     let turnover = 0;
@@ -121,25 +182,36 @@ export function runEngine(config: RunConfig, series: Series, strategySpec?: Stra
     let complete = true;
     const equity = path[path.length - 1] / 100 * capital;
     for (const symbol of universe) {
-      const index = indexes[symbol].get(date);
-      if (index === undefined || index < 1) { complete = false; break; }
       const closes = arrays[symbol].close;
       let exposure = 0;
-      if (traded.has(symbol)) {
-        const decision = decide(strategy, arrays[symbol], index, lag, longState[symbol] ?? false);
-        exposure = decision.exposure;
-        longState[symbol] = decision.long;
+      let marketReturn = 0;
+      let priorClose: number;
+      if (members.has(symbol)) {
+        const index = indexes[symbol].get(date);
+        if (index === undefined || index < 1) { complete = false; break; }
+        if (traded.has(symbol)) {
+          const decision = decide(strategy, arrays[symbol], index, lag, longState[symbol] ?? false);
+          exposure = decision.exposure;
+          longState[symbol] = decision.long;
+        }
+        priorClose = closes[index - 1];
+        marketReturn = closes[index] / priorClose - 1;
+        lastClose[symbol] = closes[index];
+      } else {
+        if (!previous[symbol]) continue;
+        // The symbol left: its position is closed at the prior close, so it needs no bar on this date.
+        priorClose = lastClose[symbol];
+        longState[symbol] = false;
       }
-      const marketReturn = closes[index] / closes[index - 1] - 1;
-      const symbolTurnover = Math.abs(exposure - (previous[symbol] ?? 0));
+      const symbolTurnover = Math.abs(exposure - (previous[symbol] ?? 0) * resize);
       let symbolCost: number;
       if (minFee > 0 && symbolTurnover > 0) {
-        const allocation = equity / universe.length;
+        const allocation = equity / divisor;
         const notional = symbolTurnover * allocation;
         const feeCash = Math.max(config.fee * notional, minFee);
-        symbolCost = feeCash / allocation + symbolTurnover * (config.slippage / Math.max(closes[index - 1], 0.01));
+        symbolCost = feeCash / allocation + symbolTurnover * (config.slippage / Math.max(priorClose, 0.01));
       } else {
-        symbolCost = symbolTurnover * (config.fee + config.slippage / Math.max(closes[index - 1], 0.01));
+        symbolCost = symbolTurnover * (config.fee + config.slippage / Math.max(priorClose, 0.01));
       }
       if (symbolTurnover > 0) trades += 1;
       const symbolGross = exposure * marketReturn;
@@ -151,7 +223,7 @@ export function runEngine(config: RunConfig, series: Series, strategySpec?: Stra
       previous[symbol] = exposure;
     }
     if (!complete) continue;
-    const divisor = universe.length;
+    previousDivisor = divisor;
     const netReturn = net / divisor;
     ledger.push({ date, grossReturn: gross / divisor, netReturn, turnover: turnover / divisor, executionCost: executionCost / divisor, activePositions });
     path.push(path[path.length - 1] * (1 + netReturn));

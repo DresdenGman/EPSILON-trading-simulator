@@ -47,6 +47,30 @@ to standard output.
 | `--summary FILE` | Append one Markdown table row per `run`. |
 | `--fail-on rejected,fragile` | Make `run` exit with status 3 on either verdict. The comma-separated list can also include `survives` and `inconclusive`. |
 
+## Point-in-time membership
+
+`runEngine` takes membership events as an option. Each session then holds only
+the symbols that were members at its information cutoff, so a delisted symbol
+counts until it left:
+
+```ts
+import { parseMembershipCsv, runEngine, syntheticData } from "@epsilon/core";
+
+const membership = parseMembershipCsv(`date,symbol,action
+2024-01-01,SPY,in
+2024-01-01,QQQ,in
+2024-06-14,QQQ,out
+2024-08-01,IWM,in`);
+const config = { strategy: "buy-and-hold", start: "2024-03-01", end: "2024-12-31", universe: ["SPY", "QQQ", "IWM"], fee: 0.001, slippage: 0.02 };
+const { series } = syntheticData(config.universe, "2024-01-01", config.end);
+const output = runEngine(config, series, undefined, { membership });
+```
+
+A member without a bar fails the run instead of shortening it. The
+[engine specification](../../spec/ENGINE.md#point-in-time-membership) has the
+full rules. The CLI, perturbations and evidence artifacts do not use membership
+events yet.
+
 ## Source map
 
 Start with [investigate.ts](src/investigate.ts) to follow a claim from input to evidence.
@@ -63,7 +87,7 @@ Start with [investigate.ts](src/investigate.ts) to follow a claim from input to 
 | [pyrandom.ts](src/pyrandom.ts) | Reproduces Python's seeded random sequences. |
 | [dsl.ts](src/dsl.ts) | Compiles strategy expressions and evaluates decisions. |
 | [stdlib.ts](src/stdlib.ts) | Defines built-in strategies. |
-| [engine.ts](src/engine.ts) | Simulates one strategy run. |
+| [engine.ts](src/engine.ts) | Simulates one strategy run, optionally with point-in-time membership. |
 | [perturb.ts](src/perturb.ts) | Builds variations of the base assumptions. |
 | [runner.ts](src/runner.ts) | Runs the perturbation field. |
 | [verdict.ts](src/verdict.ts) | Applies the falsification rule to the results. |
