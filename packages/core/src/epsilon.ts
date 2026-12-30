@@ -120,11 +120,16 @@ function scanLag(probe: Probe, base: RunConfig): AxisProfile {
   const unit = "bars of extra signal delay";
   if (scanned[0].pass === false) return { axis: "lag", unit, status: "baseline-fails", epsilonStar: 0, detail: null, bracket: null, nonMonotonic: false, transitions: transitionsOf(scanned), fragility: 1, scanned };
   if (scanned[0].pass === null) return { axis: "lag", unit, status: "error", epsilonStar: null, detail: null, bracket: null, nonMonotonic: false, transitions: 0, fragility: 0, scanned, note: scanned[0].error };
-  const firstFail = scanned.findIndex((sample) => sample.pass === false);
-  const transitions = transitionsOf(scanned);
-  if (firstFail < 0) return { axis: "lag", unit, status: "unbreakable", epsilonStar: null, detail: `holds up to +${LAG_GRID[LAG_GRID.length - 1]} bars`, bracket: null, nonMonotonic: transitions > 1, transitions, fragility: 0, scanned };
-  const epsilonStar = LAG_GRID[firstFail];
-  return { axis: "lag", unit, status: "breaks", epsilonStar, detail: null, bracket: [LAG_GRID[firstFail - 1], epsilonStar], nonMonotonic: transitions > 1, transitions, fragility: Number(Math.max(0, 1 - epsilonStar / 10).toFixed(3)), scanned };
+  const usable: AxisSample[] = [];
+  for (const sample of scanned) { if (sample.pass === null) break; usable.push(sample); }
+  const limited = usable.length < scanned.length;
+  const lastReached = usable[usable.length - 1].value as number;
+  const note = limited ? `Some lagged runs could not run (lag cap reached); the scan stopped at +${lastReached} bars.` : undefined;
+  const firstFail = usable.findIndex((sample) => sample.pass === false);
+  const transitions = transitionsOf(usable);
+  if (firstFail < 0) return { axis: "lag", unit, status: "unbreakable", epsilonStar: null, detail: `holds up to +${lastReached} bars`, bracket: null, nonMonotonic: transitions > 1, transitions, fragility: 0, scanned, ...(note ? { note } : {}) };
+  const epsilonStar = usable[firstFail].value as number;
+  return { axis: "lag", unit, status: "breaks", epsilonStar, detail: null, bracket: [usable[firstFail - 1].value as number, epsilonStar], nonMonotonic: transitions > 1, transitions, fragility: Number(Math.max(0, 1 - epsilonStar / 10).toFixed(3)), scanned, ...(note ? { note } : {}) };
 }
 
 function scanWindowDirection(probe: Probe, base: RunConfig, sign: 1 | -1) {

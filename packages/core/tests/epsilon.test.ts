@@ -45,6 +45,26 @@ test("lag axis detects a break at one bar and flags non-monotonicity", () => {
   assert.equal(profile.weakest?.axis, "lag");
 });
 
+test("lag axis reports the last lag actually reached when baseline lag hits the 20-bar cap", () => {
+  const series: Series = { A: barsFrom("2024-01-01", Array(160).fill(0.002)) };
+  const base: RunConfig = { strategy: "buy-and-hold", start: "2024-03-01", end: "2024-06-28", universe: ["A"], fee: 0, slippage: 0 };
+
+  const lag0 = epsilonProfile({ ...base, lag: 0 }, series, positive, undefined, ["lag"]).axes[0];
+  assert.equal(lag0.status, "unbreakable");
+  assert.equal(lag0.detail, "holds up to +10 bars");
+  assert.equal(lag0.note, undefined);
+
+  const lag15 = epsilonProfile({ ...base, lag: 15 }, series, positive, undefined, ["lag"]).axes[0];
+  assert.equal(lag15.status, "unbreakable");
+  assert.equal(lag15.detail, "holds up to +5 bars");
+  assert.match(lag15.note ?? "", /stopped at \+5 bars/);
+
+  const lag20 = epsilonProfile({ ...base, lag: 20 }, series, positive, undefined, ["lag"]).axes[0];
+  assert.equal(lag20.status, "unbreakable");
+  assert.equal(lag20.detail, "holds up to +0 bars");
+  assert.match(lag20.note ?? "", /stopped at \+0 bars/);
+});
+
 test("drop-asset finds the asset the claim depends on", () => {
   const series: Series = {
     UP: barsFrom("2024-01-01", Array(120).fill(0.004)),

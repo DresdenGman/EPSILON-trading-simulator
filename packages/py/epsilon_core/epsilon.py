@@ -207,30 +207,45 @@ def _scan_lag(probe: _Probe, base: dict[str, Any]) -> dict[str, Any]:
             note=scanned[0].get("error"),
         )
 
-    first_fail = next((i for i, sample in enumerate(scanned) if sample["pass"] is False), -1)
-    transitions = _transitions_of(scanned)
+    usable: list[dict[str, Any]] = []
+    for sample in scanned:
+        if sample["pass"] is None:
+            break
+        usable.append(sample)
+
+    limited = len(usable) < len(scanned)
+    last_reached = int(usable[-1]["value"])
+    note = (
+        f"Some lagged runs could not run (lag cap reached); the scan stopped at +{last_reached} bars."
+        if limited
+        else None
+    )
+    first_fail = next((i for i, sample in enumerate(usable) if sample["pass"] is False), -1)
+    transitions = _transitions_of(usable)
     if first_fail < 0:
         return _axis_result(
             "lag",
             unit,
             "unbreakable",
-            detail=f"holds up to +{LAG_GRID[-1]} bars",
+            detail=f"holds up to +{last_reached} bars",
             non_monotonic=transitions > 1,
             transitions=transitions,
             scanned=scanned,
+            note=note,
         )
 
-    epsilon_star = LAG_GRID[first_fail]
+    epsilon_star = int(usable[first_fail]["value"])
     return _axis_result(
         "lag",
         unit,
         "breaks",
         epsilon_star=epsilon_star,
-        bracket=[LAG_GRID[first_fail - 1], epsilon_star],
+        bracket=[int(usable[first_fail - 1]["value"]), epsilon_star],
         non_monotonic=transitions > 1,
         transitions=transitions,
         fragility=js_to_fixed(max(0.0, 1 - epsilon_star / 10), 3),
         scanned=scanned,
+        note=note,
     )
 
 

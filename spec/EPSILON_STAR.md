@@ -30,7 +30,10 @@ is `max(forwardTransitions, backwardTransitions)`). When the baseline fails,
 failing direction (breaking ties in favor of `forward`) and sets `ε*` to that
 integer day count; `not-applicable`, `error`, and `baseline-fails` keep
 `nonMonotonic` `false` and `ε*` `null` (or `0` when the baseline fails). A
-window scan stops at the data boundary and says so.
+window scan stops at the data boundary and says so. Likewise, a lag scan stops
+before the first lag step that cannot run (for example when total lag exceeds
+the engine's 20-bar cap), reports the last extra lag actually reached
+(`holds up to +k bars`), and notes the early stop.
 
 `fragility` ∈ [0, 1] ranks axes for presentation only (`1` when
 `baseline-fails`, `0` when `unbreakable`, `not-applicable`, or `error`), rounded
