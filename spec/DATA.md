@@ -56,6 +56,12 @@ date, and no delisting return is modelled.
 
 ## CSP-v1
 
+Synthetic claims must start on or after **2020-01-01**, the first available
+date. Both dates must be valid `YYYY-MM-DD` dates, with `start` no later than
+`end`. A claim that starts earlier is rejected even if part of its window is
+available. Warm-up and window shifts may request earlier dates, but no bars
+exist before the anchor. The anchor does not apply to user CSV data.
+
 Per ticker: `s = int(sha256(ticker)[0:8], big-endian)`; base price
 `50 + s mod 250`; drift `((s mod 900) − 450)/10⁷`; base volume
 `1 000 000 + s mod 500 000`. From the anchor 2020-01-01, for each weekday `d`
