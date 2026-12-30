@@ -7,7 +7,7 @@ import { epsilonProfile, survivalSurface, DEFAULT_SURFACE, AXES, type AxisId, ty
 import { resolveStrategy, runEngine } from "./engine.ts";
 import { requiredRange, standardSetV1, type Perturbation } from "./perturb.ts";
 import { runField } from "./runner.ts";
-import { deflatedSharpe, nullTwin, TrialLedger, type NullMethod } from "./stats.ts";
+import { deflatedSharpe, nullTwin, TrialLedger, validateNullTwinOptions, type NullTwinOptions } from "./stats.ts";
 import { syntheticData, WARMUP_DAYS } from "./data.ts";
 import { compileStrategy, type StrategySpec } from "./dsl.ts";
 import type { DataProvenance, FalsificationRule, RunConfig, Series } from "./types.ts";
@@ -23,7 +23,7 @@ export type InvestigationInput = {
   perturbations?: Perturbation[];
   epsilon?: boolean | readonly AxisId[];
   surface?: boolean | { x: SurfaceAxis; y: SurfaceAxis };
-  nullTwin?: false | { samples?: number; method?: NullMethod; seed?: string };
+  nullTwin?: false | NullTwinOptions;
   /** Trials already run in this session (for the deflated Sharpe). */
   ledger?: TrialLedger;
   lineage?: Lineage;
@@ -39,6 +39,7 @@ export function defaultDataRange(config: RunConfig, perturbations: Perturbation[
 }
 
 export function investigate(input: InvestigationInput): EvidenceV3 {
+  if (input.nullTwin !== false && input.nullTwin !== undefined) validateNullTwinOptions(input.nullTwin);
   const strategy = input.strategy ?? resolveStrategy(input.config.strategy);
   compileStrategy(strategy, input.config.params ?? {});
   const config: RunConfig = { ...input.config, strategy: strategy.id };
