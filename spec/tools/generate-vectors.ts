@@ -9,7 +9,8 @@ import { digest, sha256Hex, stableStringify } from "../../packages/core/src/hash
 import { evaluate, parse, type StrategySpec } from "../../packages/core/src/dsl.ts";
 import { deflatedSharpe, nullTwin } from "../../packages/core/src/stats.ts";
 import { mulberry32, seedFromString } from "../../packages/core/src/pyrandom.ts";
-import { runEngine } from "../../packages/core/src/engine.ts";
+import { runEngine, type EngineOutput } from "../../packages/core/src/engine.ts";
+import type { MembershipEvent } from "../../packages/core/src/membership.ts";
 import { survivalSurface, type SurfaceAxis } from "../../packages/core/src/epsilon.ts";
 import { STDLIB } from "../../packages/core/src/stdlib.ts";
 import { extendedSet, registerCustom, standardSetV1, type Edit, type RegimeTemplate, type TailModel } from "../../packages/core/src/perturb.ts";
@@ -121,6 +122,10 @@ write("dsl.json", { description: "DSL evaluation on CSP-v1 MSFT 2024-01-01..2024
 }
 
 // ---------- Engine ----------
+const engineRecord = (output: EngineOutput, pick: number[]) => ({
+  metrics: output.metrics, observations: output.observations, trades: output.trades, turnover: output.turnover, cost: output.cost,
+  finalPath: output.path[output.path.length - 1], ledgerSample: pick.map((index) => ({ index, ...output.ledger[index] })),
+});
 const engineConfigs: Array<RunConfig & { dataFrom: string }> = [
   { strategy: "buy-and-hold", start: "2024-03-01", end: "2024-12-31", universe: ["SPY", "QQQ"], fee: 0.0005, slippage: 0.01, dataFrom: "2024-01-01" },
   { strategy: "moving-average-20", start: "2024-03-01", end: "2024-12-31", universe: ["SPY", "QQQ", "IWM"], fee: 0.001, slippage: 0.02, dataFrom: "2024-01-01" },
@@ -137,9 +142,53 @@ write("engine.json", {
     const { series } = syntheticData(config.universe, dataFrom, config.end);
     const output = runEngine(config, series);
     const pick = [0, 1, Math.floor(output.ledger.length / 2), output.ledger.length - 1];
-    return { config, dataFrom, metrics: output.metrics, observations: output.observations, trades: output.trades, turnover: output.turnover, cost: output.cost, finalPath: output.path[output.path.length - 1], ledgerSample: pick.map((index) => ({ index, ...output.ledger[index] })) };
+    return { config, dataFrom, ...engineRecord(output, pick) };
   }),
 });
+
+// ---------- Point-in-time membership ----------
+{
+  const window = { start: "2024-03-01", end: "2024-12-31", fee: 0.001, slippage: 0.02 };
+  const universe = ["SPY", "QQQ", "IWM"];
+  const founding: MembershipEvent[] = universe.map((symbol) => ({ date: "2024-01-01", symbol, action: "in" }));
+  const [spy, qqq, iwm] = founding;
+  const qqqOut: MembershipEvent = { date: "2024-06-14", symbol: "QQQ", action: "out" };
+  const iwmIn: MembershipEvent = { date: "2024-08-01", symbol: "IWM", action: "in" };
+  type MembershipCase = { id: string; config: RunConfig; membership: MembershipEvent[]; lastBar?: Record<string, string>; missingBar?: { symbol: string; date: string } };
+  const cases: MembershipCase[] = [
+    { id: "all-members-throughout", config: { strategy: "moving-average-20", ...window, universe }, membership: founding },
+    { id: "exit-and-entry", config: { strategy: "buy-and-hold", ...window, universe }, membership: [spy, qqq, qqqOut, iwmIn], lastBar: { QQQ: "2024-06-14" } },
+    { id: "exit-and-entry-min-fee", config: { strategy: "buy-and-hold", ...window, universe, minFee: 5, capital: 50_000 }, membership: [spy, qqq, qqqOut, iwmIn], lastBar: { QQQ: "2024-06-14" } },
+    { id: "re-entry-stateful", config: { strategy: "legacy-service-ma-crossover", ...window, universe }, membership: [...founding, qqqOut, { date: "2024-09-16", symbol: "QQQ", action: "in" }] },
+    { id: "lag", config: { strategy: "momentum-2pct", ...window, universe, lag: 2 }, membership: [spy, qqq, qqqOut, iwmIn] },
+    { id: "weekend-event", config: { strategy: "buy-and-hold", ...window, universe: ["SPY", "QQQ"] }, membership: [spy, qqq, { ...qqqOut, date: "2024-06-15" }] },
+    { id: "member-without-a-bar", config: { strategy: "buy-and-hold", ...window, universe }, membership: founding, missingBar: { symbol: "QQQ", date: "2024-06-14" } },
+    { id: "prices-stop-before-the-exit", config: { strategy: "buy-and-hold", ...window, universe }, membership: [spy, qqq, iwm, qqqOut], lastBar: { QQQ: "2024-06-13" } },
+    { id: "prices-stop-while-lag-holds", config: { strategy: "buy-and-hold", ...window, universe, lag: 1 }, membership: [spy, qqq, iwm, qqqOut], lastBar: { QQQ: "2024-06-14" } },
+    { id: "member-outside-the-universe", config: { strategy: "buy-and-hold", ...window, universe: ["SPY", "IWM"] }, membership: [...founding, qqqOut] },
+    { id: "symbol-without-events", config: { strategy: "buy-and-hold", ...window, universe }, membership: [spy, qqq] },
+    { id: "no-members", config: { strategy: "buy-and-hold", ...window, universe: ["IWM"] }, membership: [iwmIn] },
+  ];
+  const dataFrom = "2024-01-01";
+  write("membership.json", {
+    description: "Weight-engine runs with point-in-time membership events on CSP-v1 data [dataFrom, end]. The membership is simulated. lastBar cuts a symbol's bars after a date and missingBar removes one bar. Failed runs match on status, not on the error message.",
+    dataFrom,
+    cases: cases.map((item) => {
+      const { config, membership, lastBar = {}, missingBar } = item;
+      const { series } = syntheticData(config.universe, dataFrom, config.end);
+      for (const [symbol, last] of Object.entries(lastBar)) series[symbol] = series[symbol].filter((bar) => bar.date <= last);
+      if (missingBar) series[missingBar.symbol] = series[missingBar.symbol].filter((bar) => bar.date !== missingBar.date);
+      let output: EngineOutput;
+      try { output = runEngine(config, series, undefined, { membership }); } catch { return { ...item, status: "failed" }; }
+      // The first and last sessions, and those on both sides of each change.
+      const last = output.ledger.length - 1;
+      const changes = membership.filter((event) => event.date >= config.start)
+        .map((event) => output.ledger.findIndex((entry) => entry.date >= event.date) + 1 + (config.lag ?? 0));
+      const pick = [...new Set([0, ...changes.flatMap((index) => [index - 1, index]), last])].sort((a, b) => a - b);
+      return { ...item, status: "succeeded", ...engineRecord(output, pick) };
+    }),
+  });
+}
 
 // ---------- Survival surface ----------
 {

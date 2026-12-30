@@ -1,0 +1,815 @@
+{
+ "description": "Weight-engine runs with point-in-time membership events on CSP-v1 data [dataFrom, end]. The membership is simulated. lastBar cuts a symbol's bars after a date and missingBar removes one bar. Failed runs match on status, not on the error message.",
+ "dataFrom": "2024-01-01",
+ "cases": [
+  {
+   "id": "all-members-throughout",
+   "config": {
+    "strategy": "moving-average-20",
+    "start": "2024-03-01",
+    "end": "2024-12-31",
+    "fee": 0.001,
+    "slippage": 0.02,
+    "universe": [
+     "SPY",
+     "QQQ",
+     "IWM"
+    ]
+   },
+   "membership": [
+    {
+     "date": "2024-01-01",
+     "symbol": "SPY",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "QQQ",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "IWM",
+     "action": "in"
+    }
+   ],
+   "status": "succeeded",
+   "metrics": {
+    "totalReturn": -0.00945029125611574,
+    "sharpe": -0.13387150221683047,
+    "maxDrawdown": -0.07187928605194294,
+    "annualizedVol": 0.0658616733906323,
+    "meanReturn": -0.000034988099822691255,
+    "stdReturn": 0.0041488954457660305,
+    "skew": 0.02590417263138135,
+    "kurtosis": 2.84729366265165
+   },
+   "observations": 218,
+   "trades": 80,
+   "turnover": 26.666666666666643,
+   "cost": 0.028830844968404858,
+   "finalPath": 99.05497087438843,
+   "ledgerSample": [
+    {
+     "index": 0,
+     "date": "2024-03-01",
+     "grossReturn": -0.007067655742938809,
+     "netReturn": -0.007768424933598407,
+     "turnover": 0.6666666666666666,
+     "executionCost": 0.0007007691906595974,
+     "activePositions": 2
+    },
+    {
+     "index": 217,
+     "date": "2024-12-31",
+     "grossReturn": 0.004494467529755131,
+     "netReturn": 0.004494467529755131,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 2
+    }
+   ]
+  },
+  {
+   "id": "exit-and-entry",
+   "config": {
+    "strategy": "buy-and-hold",
+    "start": "2024-03-01",
+    "end": "2024-12-31",
+    "fee": 0.001,
+    "slippage": 0.02,
+    "universe": [
+     "SPY",
+     "QQQ",
+     "IWM"
+    ]
+   },
+   "membership": [
+    {
+     "date": "2024-01-01",
+     "symbol": "SPY",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "QQQ",
+     "action": "in"
+    },
+    {
+     "date": "2024-06-14",
+     "symbol": "QQQ",
+     "action": "out"
+    },
+    {
+     "date": "2024-08-01",
+     "symbol": "IWM",
+     "action": "in"
+    }
+   ],
+   "lastBar": {
+    "QQQ": "2024-06-14"
+   },
+   "status": "succeeded",
+   "metrics": {
+    "totalReturn": -0.04044210771016765,
+    "sharpe": -0.3169773259131472,
+    "maxDrawdown": -0.12083223397504694,
+    "annualizedVol": 0.12570750693106497,
+    "meanReturn": -0.00015812075156435476,
+    "stdReturn": 0.007918828601750626,
+    "skew": -0.08662760270913487,
+    "kurtosis": 2.4471160264665452
+   },
+   "observations": 218,
+   "trades": 6,
+   "turnover": 3,
+   "cost": 0.0031932593836735564,
+   "finalPath": 95.95578922898324,
+   "ledgerSample": [
+    {
+     "index": 0,
+     "date": "2024-03-01",
+     "grossReturn": -0.010601483614408214,
+     "netReturn": -0.011652637400397611,
+     "turnover": 1,
+     "executionCost": 0.0010511537859893962,
+     "activePositions": 2
+    },
+    {
+     "index": 75,
+     "date": "2024-06-14",
+     "grossReturn": 0.005350308739978993,
+     "netReturn": 0.005350308739978993,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 2
+    },
+    {
+     "index": 76,
+     "date": "2024-06-17",
+     "grossReturn": -0.005148959188988833,
+     "netReturn": -0.006201323029343778,
+     "turnover": 1,
+     "executionCost": 0.0010523638403549449,
+     "activePositions": 1
+    },
+    {
+     "index": 109,
+     "date": "2024-08-01",
+     "grossReturn": -0.01744309270484512,
+     "netReturn": -0.01744309270484512,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 1
+    },
+    {
+     "index": 110,
+     "date": "2024-08-02",
+     "grossReturn": 0.003881375119529573,
+     "netReturn": 0.002791633362200358,
+     "turnover": 1,
+     "executionCost": 0.0010897417573292154,
+     "activePositions": 2
+    },
+    {
+     "index": 217,
+     "date": "2024-12-31",
+     "grossReturn": 0.006741701294632696,
+     "netReturn": 0.006741701294632696,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 2
+    }
+   ]
+  },
+  {
+   "id": "exit-and-entry-min-fee",
+   "config": {
+    "strategy": "buy-and-hold",
+    "start": "2024-03-01",
+    "end": "2024-12-31",
+    "fee": 0.001,
+    "slippage": 0.02,
+    "universe": [
+     "SPY",
+     "QQQ",
+     "IWM"
+    ],
+    "minFee": 5,
+    "capital": 50000
+   },
+   "membership": [
+    {
+     "date": "2024-01-01",
+     "symbol": "SPY",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "QQQ",
+     "action": "in"
+    },
+    {
+     "date": "2024-06-14",
+     "symbol": "QQQ",
+     "action": "out"
+    },
+    {
+     "date": "2024-08-01",
+     "symbol": "IWM",
+     "action": "in"
+    }
+   ],
+   "lastBar": {
+    "QQQ": "2024-06-14"
+   },
+   "status": "succeeded",
+   "metrics": {
+    "totalReturn": -0.04044210771016765,
+    "sharpe": -0.3169773259131472,
+    "maxDrawdown": -0.12083223397504694,
+    "annualizedVol": 0.12570750693106497,
+    "meanReturn": -0.00015812075156435476,
+    "stdReturn": 0.007918828601750626,
+    "skew": -0.08662760270913487,
+    "kurtosis": 2.4471160264665452
+   },
+   "observations": 218,
+   "trades": 6,
+   "turnover": 3,
+   "cost": 0.0031932593836735564,
+   "finalPath": 95.95578922898324,
+   "ledgerSample": [
+    {
+     "index": 0,
+     "date": "2024-03-01",
+     "grossReturn": -0.010601483614408214,
+     "netReturn": -0.011652637400397611,
+     "turnover": 1,
+     "executionCost": 0.0010511537859893962,
+     "activePositions": 2
+    },
+    {
+     "index": 75,
+     "date": "2024-06-14",
+     "grossReturn": 0.005350308739978993,
+     "netReturn": 0.005350308739978993,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 2
+    },
+    {
+     "index": 76,
+     "date": "2024-06-17",
+     "grossReturn": -0.005148959188988833,
+     "netReturn": -0.006201323029343778,
+     "turnover": 1,
+     "executionCost": 0.0010523638403549449,
+     "activePositions": 1
+    },
+    {
+     "index": 109,
+     "date": "2024-08-01",
+     "grossReturn": -0.01744309270484512,
+     "netReturn": -0.01744309270484512,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 1
+    },
+    {
+     "index": 110,
+     "date": "2024-08-02",
+     "grossReturn": 0.003881375119529573,
+     "netReturn": 0.002791633362200358,
+     "turnover": 1,
+     "executionCost": 0.0010897417573292154,
+     "activePositions": 2
+    },
+    {
+     "index": 217,
+     "date": "2024-12-31",
+     "grossReturn": 0.006741701294632696,
+     "netReturn": 0.006741701294632696,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 2
+    }
+   ]
+  },
+  {
+   "id": "re-entry-stateful",
+   "config": {
+    "strategy": "legacy-service-ma-crossover",
+    "start": "2024-03-01",
+    "end": "2024-12-31",
+    "fee": 0.001,
+    "slippage": 0.02,
+    "universe": [
+     "SPY",
+     "QQQ",
+     "IWM"
+    ]
+   },
+   "membership": [
+    {
+     "date": "2024-01-01",
+     "symbol": "SPY",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "QQQ",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "IWM",
+     "action": "in"
+    },
+    {
+     "date": "2024-06-14",
+     "symbol": "QQQ",
+     "action": "out"
+    },
+    {
+     "date": "2024-09-16",
+     "symbol": "QQQ",
+     "action": "in"
+    }
+   ],
+   "status": "succeeded",
+   "metrics": {
+    "totalReturn": -0.0016739148665663173,
+    "sharpe": -0.264647785078754,
+    "maxDrawdown": -0.007372809560705074,
+    "annualizedVol": 0.007219617840660692,
+    "meanReturn": -0.000007581967740658369,
+    "stdReturn": 0.00045479317541222223,
+    "skew": -0.0075441948248070635,
+    "kurtosis": 2.6486231950326724
+   },
+   "observations": 218,
+   "trades": 41,
+   "turnover": 1.433333333333335,
+   "cost": 0.00155016918828697,
+   "finalPath": 99.83260851334337,
+   "ledgerSample": [
+    {
+     "index": 0,
+     "date": "2024-03-01",
+     "grossReturn": -0.0008046668164158926,
+     "netReturn": -0.0009121562872369361,
+     "turnover": 0.10000000000000002,
+     "executionCost": 0.00010748947082104346,
+     "activePositions": 3
+    },
+    {
+     "index": 75,
+     "date": "2024-06-14",
+     "grossReturn": 0.00031656930256844794,
+     "netReturn": 0.00031656930256844794,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 1
+    },
+    {
+     "index": 76,
+     "date": "2024-06-17",
+     "grossReturn": 0,
+     "netReturn": -0.00003548859864649338,
+     "turnover": 0.03333333333333333,
+     "executionCost": 0.00003548859864649338,
+     "activePositions": 0
+    },
+    {
+     "index": 141,
+     "date": "2024-09-16",
+     "grossReturn": -0.000523929652067412,
+     "netReturn": -0.000523929652067412,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 2
+    },
+    {
+     "index": 142,
+     "date": "2024-09-17",
+     "grossReturn": -0.000029011867247393413,
+     "netReturn": -0.0000652150970772915,
+     "turnover": 0.03333333333333335,
+     "executionCost": 0.00003620322982989804,
+     "activePositions": 2
+    },
+    {
+     "index": 217,
+     "date": "2024-12-31",
+     "grossReturn": 0.000040623159263090496,
+     "netReturn": 0.000040623159263090496,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 1
+    }
+   ]
+  },
+  {
+   "id": "lag",
+   "config": {
+    "strategy": "momentum-2pct",
+    "start": "2024-03-01",
+    "end": "2024-12-31",
+    "fee": 0.001,
+    "slippage": 0.02,
+    "universe": [
+     "SPY",
+     "QQQ",
+     "IWM"
+    ],
+    "lag": 2
+   },
+   "membership": [
+    {
+     "date": "2024-01-01",
+     "symbol": "SPY",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "QQQ",
+     "action": "in"
+    },
+    {
+     "date": "2024-06-14",
+     "symbol": "QQQ",
+     "action": "out"
+    },
+    {
+     "date": "2024-08-01",
+     "symbol": "IWM",
+     "action": "in"
+    }
+   ],
+   "status": "succeeded",
+   "metrics": {
+    "totalReturn": -0.011039762640089656,
+    "sharpe": -0.17112545803881643,
+    "maxDrawdown": -0.051885764385086186,
+    "annualizedVol": 0.06332739162856266,
+    "meanReturn": -0.00004300368610651307,
+    "stdReturn": 0.003989250700656439,
+    "skew": 0.16059645620130691,
+    "kurtosis": 3.8884575140532536
+   },
+   "observations": 218,
+   "trades": 28,
+   "turnover": 14,
+   "cost": 0.015138630935338805,
+   "finalPath": 98.89602373599104,
+   "ledgerSample": [
+    {
+     "index": 0,
+     "date": "2024-03-01",
+     "grossReturn": -0.010601483614408214,
+     "netReturn": -0.011652637400397611,
+     "turnover": 1,
+     "executionCost": 0.0010511537859893962,
+     "activePositions": 2
+    },
+    {
+     "index": 77,
+     "date": "2024-06-18",
+     "grossReturn": -0.005584415584415581,
+     "netReturn": -0.005584415584415581,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 1
+    },
+    {
+     "index": 78,
+     "date": "2024-06-19",
+     "grossReturn": 0,
+     "netReturn": -0.0005328342526924087,
+     "turnover": 0.5,
+     "executionCost": 0.0005328342526924087,
+     "activePositions": 0
+    },
+    {
+     "index": 111,
+     "date": "2024-08-05",
+     "grossReturn": 0,
+     "netReturn": 0,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 0
+    },
+    {
+     "index": 112,
+     "date": "2024-08-06",
+     "grossReturn": -0.0006153425406809077,
+     "netReturn": -0.0011837139340899053,
+     "turnover": 0.5,
+     "executionCost": 0.0005683713934089977,
+     "activePositions": 1
+    },
+    {
+     "index": 217,
+     "date": "2024-12-31",
+     "grossReturn": 0,
+     "netReturn": 0,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 0
+    }
+   ]
+  },
+  {
+   "id": "weekend-event",
+   "config": {
+    "strategy": "buy-and-hold",
+    "start": "2024-03-01",
+    "end": "2024-12-31",
+    "fee": 0.001,
+    "slippage": 0.02,
+    "universe": [
+     "SPY",
+     "QQQ"
+    ]
+   },
+   "membership": [
+    {
+     "date": "2024-01-01",
+     "symbol": "SPY",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "QQQ",
+     "action": "in"
+    },
+    {
+     "date": "2024-06-15",
+     "symbol": "QQQ",
+     "action": "out"
+    }
+   ],
+   "status": "succeeded",
+   "metrics": {
+    "totalReturn": -0.09539832502682766,
+    "sharpe": -0.6901209076826689,
+    "maxDrawdown": -0.16347092204484204,
+    "annualizedVol": 0.15136977067660234,
+    "meanReturn": -0.0004145374743454533,
+    "stdReturn": 0.009535399267218263,
+    "skew": 0.027496127060279336,
+    "kurtosis": 2.1639415371350896
+   },
+   "observations": 218,
+   "trades": 4,
+   "turnover": 2,
+   "cost": 0.0021037598717032636,
+   "finalPath": 90.46016749731723,
+   "ledgerSample": [
+    {
+     "index": 0,
+     "date": "2024-03-01",
+     "grossReturn": -0.010601483614408214,
+     "netReturn": -0.011652637400397611,
+     "turnover": 1,
+     "executionCost": 0.0010511537859893962,
+     "activePositions": 2
+    },
+    {
+     "index": 76,
+     "date": "2024-06-17",
+     "grossReturn": -0.004708192254522847,
+     "netReturn": -0.004708192254522847,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 2
+    },
+    {
+     "index": 77,
+     "date": "2024-06-18",
+     "grossReturn": 0.015224746254229204,
+     "netReturn": 0.014172140168515339,
+     "turnover": 1,
+     "executionCost": 0.0010526060857138672,
+     "activePositions": 1
+    },
+    {
+     "index": 217,
+     "date": "2024-12-31",
+     "grossReturn": 0.012264707811372677,
+     "netReturn": 0.012264707811372677,
+     "turnover": 0,
+     "executionCost": 0,
+     "activePositions": 1
+    }
+   ]
+  },
+  {
+   "id": "member-without-a-bar",
+   "config": {
+    "strategy": "buy-and-hold",
+    "start": "2024-03-01",
+    "end": "2024-12-31",
+    "fee": 0.001,
+    "slippage": 0.02,
+    "universe": [
+     "SPY",
+     "QQQ",
+     "IWM"
+    ]
+   },
+   "membership": [
+    {
+     "date": "2024-01-01",
+     "symbol": "SPY",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "QQQ",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "IWM",
+     "action": "in"
+    }
+   ],
+   "missingBar": {
+    "symbol": "QQQ",
+    "date": "2024-06-14"
+   },
+   "status": "failed"
+  },
+  {
+   "id": "prices-stop-before-the-exit",
+   "config": {
+    "strategy": "buy-and-hold",
+    "start": "2024-03-01",
+    "end": "2024-12-31",
+    "fee": 0.001,
+    "slippage": 0.02,
+    "universe": [
+     "SPY",
+     "QQQ",
+     "IWM"
+    ]
+   },
+   "membership": [
+    {
+     "date": "2024-01-01",
+     "symbol": "SPY",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "QQQ",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "IWM",
+     "action": "in"
+    },
+    {
+     "date": "2024-06-14",
+     "symbol": "QQQ",
+     "action": "out"
+    }
+   ],
+   "lastBar": {
+    "QQQ": "2024-06-13"
+   },
+   "status": "failed"
+  },
+  {
+   "id": "prices-stop-while-lag-holds",
+   "config": {
+    "strategy": "buy-and-hold",
+    "start": "2024-03-01",
+    "end": "2024-12-31",
+    "fee": 0.001,
+    "slippage": 0.02,
+    "universe": [
+     "SPY",
+     "QQQ",
+     "IWM"
+    ],
+    "lag": 1
+   },
+   "membership": [
+    {
+     "date": "2024-01-01",
+     "symbol": "SPY",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "QQQ",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "IWM",
+     "action": "in"
+    },
+    {
+     "date": "2024-06-14",
+     "symbol": "QQQ",
+     "action": "out"
+    }
+   ],
+   "lastBar": {
+    "QQQ": "2024-06-14"
+   },
+   "status": "failed"
+  },
+  {
+   "id": "member-outside-the-universe",
+   "config": {
+    "strategy": "buy-and-hold",
+    "start": "2024-03-01",
+    "end": "2024-12-31",
+    "fee": 0.001,
+    "slippage": 0.02,
+    "universe": [
+     "SPY",
+     "IWM"
+    ]
+   },
+   "membership": [
+    {
+     "date": "2024-01-01",
+     "symbol": "SPY",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "QQQ",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "IWM",
+     "action": "in"
+    },
+    {
+     "date": "2024-06-14",
+     "symbol": "QQQ",
+     "action": "out"
+    }
+   ],
+   "status": "failed"
+  },
+  {
+   "id": "symbol-without-events",
+   "config": {
+    "strategy": "buy-and-hold",
+    "start": "2024-03-01",
+    "end": "2024-12-31",
+    "fee": 0.001,
+    "slippage": 0.02,
+    "universe": [
+     "SPY",
+     "QQQ",
+     "IWM"
+    ]
+   },
+   "membership": [
+    {
+     "date": "2024-01-01",
+     "symbol": "SPY",
+     "action": "in"
+    },
+    {
+     "date": "2024-01-01",
+     "symbol": "QQQ",
+     "action": "in"
+    }
+   ],
+   "status": "failed"
+  },
+  {
+   "id": "no-members",
+   "config": {
+    "strategy": "buy-and-hold",
+    "start": "2024-03-01",
+    "end": "2024-12-31",
+    "fee": 0.001,
+    "slippage": 0.02,
+    "universe": [
+     "IWM"
+    ]
+   },
+   "membership": [
+    {
+     "date": "2024-08-01",
+     "symbol": "IWM",
+     "action": "in"
+    }
+   ],
+   "status": "failed"
+  }
+ ]
+}
