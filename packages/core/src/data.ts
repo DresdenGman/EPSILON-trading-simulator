@@ -65,14 +65,15 @@ function splitCsvLine(line: string): string[] {
   return cells;
 }
 
-function normalizeDate(value: string): string {
+function normalizeDate(value: string, lineNumber: number): string {
   const trimmed = value.trim();
   if (isIsoDate(trimmed)) return trimmed;
   const slash = /^(\d{4})[/.](\d{1,2})[/.](\d{1,2})$/.exec(trimmed);
-  if (slash) return `${slash[1]}-${slash[2].padStart(2, "0")}-${slash[3].padStart(2, "0")}`;
+  const slashDate = slash ? `${slash[1]}-${slash[2].padStart(2, "0")}-${slash[3].padStart(2, "0")}` : "";
+  if (isIsoDate(slashDate)) return slashDate;
   const isoTime = /^(\d{4}-\d{2}-\d{2})[T ]/.exec(trimmed);
   if (isoTime && isIsoDate(isoTime[1])) return isoTime[1];
-  throw new Error(`Unrecognized date "${value}". Use YYYY-MM-DD.`);
+  throw new Error(`CSV row ${lineNumber}: unrecognized date "${value}". Use YYYY-MM-DD.`);
 }
 
 export const CSV_MISSING_MARKERS = ["", "null", "nan", "n/a", "-"] as const;
@@ -157,7 +158,7 @@ export function parseCsv(text: string, fallbackSymbol = "CSV"): { series: Series
       return parsed.value;
     };
     (grouped[symbol] ??= []).push({
-      date: normalizeDate(cells[dateIndex] ?? ""),
+      date: normalizeDate(cells[dateIndex] ?? "", lineNumber),
       open: readPrice(openIndex, "open"),
       high: readPrice(highIndex, "high"),
       low: readPrice(lowIndex, "low"),
