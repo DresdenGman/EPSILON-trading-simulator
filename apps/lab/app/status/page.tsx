@@ -1,4 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "System status",
+  alternates: { canonical: "/status" },
+};
 
 const checks = [
   ["Evidence engine", "Operational", "packages/core: baseline, eight perturbation families, ε* search on five axes, survival surface; identical in the browser, the CLI and the server"],
