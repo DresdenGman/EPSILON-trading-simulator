@@ -16,6 +16,7 @@ HAN_RANGES = (
     (0x20000, 0x2FA1F), (0x30000, 0x3347F),
 )
 ESCAPE = re.compile(r"\\u\{([0-9a-fA-F]{1,6})\}|\\u([0-9a-fA-F]{4})|\\U([0-9a-fA-F]{8})")
+SURROGATE_PAIR = re.compile(r"[\uD800-\uDBFF][\uDC00-\uDFFF]")
 
 
 def decode_escape(match):
@@ -23,8 +24,19 @@ def decode_escape(match):
     return chr(value) if value <= 0x10FFFF else match.group(0)
 
 
+def combine_surrogates(text):
+    return SURROGATE_PAIR.sub(
+        lambda match: chr(
+            0x10000
+            + ((ord(match.group(0)[0]) - 0xD800) << 10)
+            + (ord(match.group(0)[1]) - 0xDC00)
+        ),
+        text,
+    )
+
+
 def contains_han(text):
-    decoded = ESCAPE.sub(decode_escape, html.unescape(text))
+    decoded = combine_surrogates(ESCAPE.sub(decode_escape, html.unescape(text)))
     return any(low <= ord(char) <= high
                for char in decoded for low, high in HAN_RANGES)
 

@@ -14,12 +14,16 @@ class EnglishTextTests(unittest.TestCase):
         self.assertTrue(contains_han("\\" + "u4e2d"))
         self.assertTrue(contains_han("\\" + "u{4e2d}"))
         self.assertTrue(contains_han("\\" + "U00020000"))
+        self.assertTrue(contains_han("\\" + "ud840" + "\\" + "udc00"))
+        self.assertTrue(contains_han("\\" + "uD880" + "\\" + "uDC00"))
         self.assertTrue(contains_han("&" + "#20013;"))
         self.assertTrue(contains_han("&" + "#x4e2d;"))
 
     def test_english_symbols_and_invalid_escape(self):
         self.assertFalse(contains_han("EPSILON — 2.5-week cycle; ±4.5%; π"))
         self.assertFalse(contains_han("\\" + "UFFFFFFFF"))
+        self.assertFalse(contains_han("\\" + "ud83d" + "\\" + "ude00"))
+        self.assertFalse(contains_han("\\" + "ud840"))
 
 
 if __name__ == "__main__":
