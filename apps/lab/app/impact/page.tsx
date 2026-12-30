@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { recordImpactEvent } from "../../components/impact-tracker";
+import { PROTOCOL_LABELS } from "../../lib/impact-labels";
 
 type Count = { events: number; sessions: number };
 type Summary = {
@@ -12,13 +13,6 @@ type Summary = {
 
 const empty: Summary = { status: "initializing", updatedAt: "", metrics: {} };
 const POLL_MS = 20_000;
-
-const PROTOCOL_LABELS: Record<string, string> = {
-  field_run: "Evidence fields run", epsilon_profile: "ε* profiles computed", survival_surface: "Survival surfaces", null_twin: "Null-twin tests",
-  evidence_created: "Artifacts created", evidence_published: "Artifacts published", evidence_verified: "Permalinks verified in a browser",
-  evidence_forked: "Forks", evidence_signed: "Artifacts signed", prosecution_viewed: "Prosecutions read", court_case_viewed: "Court cases opened",
-  classroom_graded: "Classroom gradings", crisis_completed: "Crisis challenges finished", csv_loaded: "Own CSV data loaded",
-};
 
 function value(summary: Summary, event: string, field: keyof Count = "sessions") {
   if (summary.status !== "live") return "—";
