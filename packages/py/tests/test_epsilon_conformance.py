@@ -84,3 +84,30 @@ class EpsilonConformance(unittest.TestCase):
             {"breaks", "unbreakable", "baseline-fails", "not-applicable", "error"},
         )
         self.assertTrue(saw_non_monotonic)
+
+    def test_lag_axis_reports_last_reached_when_capped(self):
+        series = csp_series(["SPY"], "2024-06-01", "2025-12-31")
+        rule = {"metric": "net_return", "operator": "gt", "threshold": -100, "perturbationScope": "all"}
+        base = {
+            "strategy": "buy-and-hold",
+            "start": "2025-01-02",
+            "end": "2025-12-31",
+            "universe": ["SPY"],
+            "fee": 0,
+            "slippage": 0,
+        }
+
+        lag0 = epsilon_profile({**base, "lag": 0}, series, rule, axes=("lag",))["axes"][0]
+        self.assertEqual(lag0["status"], "unbreakable")
+        self.assertEqual(lag0["detail"], "holds up to +10 bars")
+        self.assertNotIn("note", lag0)
+
+        lag15 = epsilon_profile({**base, "lag": 15}, series, rule, axes=("lag",))["axes"][0]
+        self.assertEqual(lag15["status"], "unbreakable")
+        self.assertEqual(lag15["detail"], "holds up to +5 bars")
+        self.assertIn("stopped at +5 bars", lag15.get("note", ""))
+
+        lag20 = epsilon_profile({**base, "lag": 20}, series, rule, axes=("lag",))["axes"][0]
+        self.assertEqual(lag20["status"], "unbreakable")
+        self.assertEqual(lag20["detail"], "holds up to +0 bars")
+        self.assertIn("stopped at +0 bars", lag20.get("note", ""))
