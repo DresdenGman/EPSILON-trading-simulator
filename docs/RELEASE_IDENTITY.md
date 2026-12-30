@@ -4,9 +4,9 @@ These identifiers answer different questions; they are not interchangeable versi
 
 | Field | Meaning |
 |---|---|
-| `software.productRelease` | Named product release line, currently `v2.0.0`; not a claim that current code equals that tag |
+| `software.productRelease` | Named product release line, currently `v3.0.0`; not a claim that current code equals that tag |
 | `software.packageVersion` | Internal application package version |
-| `format` / `software.evidenceFormat` | Evidence schema family, `epsilon.evidence.v2` |
+| `format` / `software.evidenceFormat` | Evidence schema family, currently `epsilon.evidence.v3`; older v2 artifacts keep `epsilon.evidence.v2` |
 | `softwareRevision` / `software.engineRevision` | Declared engine revision; update deliberately for computation-semantic changes |
 | `software.commitSha` | Full build-checkout commit, or `null`; deployment-source and public repositories can have different SHAs |
 | `software.sourceState` | `clean`, `modified`, or `unavailable` for the application directory at build time |

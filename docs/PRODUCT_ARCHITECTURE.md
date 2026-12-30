@@ -37,12 +37,12 @@ The repository is a monorepo. One engine, two independent implementations, one p
 
 1. **Synthetic (CSP-v1):** deterministic per ticker and date; bit-identical in TypeScript and Python. A teaching and method instrument, never market history.
 2. **Your CSV:** parsed and computed entirely in the browser; the file never leaves the machine. The artifact records its fingerprint, so a reproducer needs the same file.
-3. **Open data packs:** a manifest plus CSV files, each hashed; the pack hash goes into the artifact.
+3. **Open data packs:** a single content-addressed JSON pack file holding the manifest and bars, built from `date,close` CSV files; the pack hash goes into the artifact.
 4. **Provider:** Massive adjusted daily bars fetched server-side where the deployment enables it. A failed provider request is an error, never synthetic fallback. Raw licensed bars are not redistributed.
 
 ## Computation
 
-Investigations run in a Web Worker (main-thread fallback). The same `investigate()` call powers the CLI, the browser, the server route, the court builder and the Action, so every surface produces the same artifact for the same input. The lab keeps a trial ledger in session storage so the deflated Sharpe reflects every configuration tried in the session.
+Investigations run in a Web Worker (main-thread fallback). The same `investigate()` call powers the CLI, the browser, the server route, the court builder and the Action, so every surface produces the same artifact for the same input. The lab keeps a trial ledger in local storage (a ledger left in session storage by an older version is adopted once) so the deflated Sharpe reflects every configuration tried in that browser.
 
 ## Compatibility
 
